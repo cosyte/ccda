@@ -29,6 +29,7 @@ import {
   type BuildCcdaInit,
   type TerminologyAdapter,
 } from "../src/index.js";
+import { checkProperty } from "./property/_property.js";
 
 /** Whether a code point matches production [2], written from the spec. */
 function specChar(code: number): boolean {
@@ -250,7 +251,8 @@ describe("buildCcda refuses a character XML 1.0 forbids", () => {
   });
 
   it("names every string field of any document input, and never its text (property)", () => {
-    fc.assert(
+    checkProperty(
+      "names every string field of any document input, and never its text (property)",
       fc.property(
         documentInit({ maxEntries: 2 }),
         fc.nat(),

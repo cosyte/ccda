@@ -22,6 +22,7 @@ import { readText, type TextElement } from "../src/edit/text-read.js";
 import { SDTC_NS, V3_NS, XSI_NS } from "../src/parser/namespaces.js";
 import { xmldom } from "../src/parser/xmldom.js";
 import { serializeNodes } from "../src/serialize/serialize-dom.js";
+import { checkProperty } from "./property/_property.js";
 
 const HTML = "http://www.w3.org/1999/xhtml";
 
@@ -113,7 +114,8 @@ function ids(): (prefix: string) => string {
 
 describe("LightWriter", () => {
   it("writes every editable section as serializeDocument writes it, in every namespace context", () => {
-    fc.assert(
+    checkProperty(
+      "writes every editable section as serializeDocument writes it, in every namespace context",
       fc.property(documentInit({ maxEntries: 2 }), (init) => {
         const sections: SectionInput[] = [
           { kind: "problems", content: init.problems ?? [] },
@@ -141,7 +143,6 @@ describe("LightWriter", () => {
           }
         }
       }),
-      { numRuns: 40, seed: 20261111 },
     );
   });
 
