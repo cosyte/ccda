@@ -32,7 +32,9 @@
  * ONE MORE FLOOR CASE, KEPT FROM THE SCANNER THIS REPLACES. The engine's floor clears a dashed SSN
  * whose digits an `ID` line declares. The scanner this file replaces flagged every dashed SSN shape
  * whatever the allow-list said, so the plug-in flags the ones the engine clears (`(ssn)`), and no
- * dashed SSN shape passes here that passed nothing before.
+ * dashed SSN shape passes here that passed nothing before. It also reads the text with its CDATA
+ * markers removed, as that scanner did, and reports a dashed SSN or an email that only that reading
+ * shows: one a CDATA boundary splits.
  *
  * SCOPE. Every route reads every file, Markdown included: this repository's scan has never exempted
  * Markdown, so `isWalkReadable` and `isStagedReadable` admit every path. One literal path is read
@@ -95,6 +97,7 @@ const PLACES = [
   "postalCode",
   "telecom@value",
   "(ssn)",
+  "(email)",
 ] as const;
 
 type Place = (typeof PLACES)[number];
@@ -305,12 +308,53 @@ function cdaFindings(source: string, allow: AllowList): PhiFinding[] {
   return found;
 }
 
+const DASHED_SSN = /\b\d{3}-\d{2}-\d{4}\b/g;
+const EMAIL = /\b[A-Za-z0-9._%+-]+@([A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/g;
+
 /** The dashed SSN shapes the engine's floor clears through an `ID` line. See the docblock above. */
 function declaredDashedSsnFindings(text: string, allow: AllowList): PhiFinding[] {
   const found: PhiFinding[] = [];
-  for (const m of text.matchAll(/\b\d{3}-\d{2}-\d{4}\b/g)) {
+  for (const m of text.matchAll(DASHED_SSN)) {
     const declared = allow.ids.has(m[0].toUpperCase()) || allow.ids.has(m[0].replace(/\D/g, ""));
     if (declared) found.push({ place: "(ssn)", rule: "ssn", line: lineAt(text, m.index) });
+  }
+  return found;
+}
+
+/** Each match of a pattern, counted by its text. */
+function matchCounts(text: string, pattern: RegExp): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const m of text.matchAll(pattern)) counts.set(m[0], (counts.get(m[0]) ?? 0) + 1);
+  return counts;
+}
+
+/**
+ * The dashed SSN shapes and the emails at an undeclared domain that only the text with its CDATA
+ * markers removed holds, such as a shape whose last group starts a CDATA section. The engine's floor reads the raw
+ * bytes, where the markers split the shape; the scanner this file replaces read the text without
+ * them. A match the raw text also holds is the floor's to report, and is skipped here. CDATA
+ * markers hold no line break, so a line number is the same in both texts.
+ */
+function cdataSplitFindings(text: string, allow: AllowList): PhiFinding[] {
+  const stripped = stripCdata(text);
+  if (stripped === text) return [];
+  const found: PhiFinding[] = [];
+  const rawSsns = matchCounts(text, DASHED_SSN);
+  for (const m of stripped.matchAll(DASHED_SSN)) {
+    const left = rawSsns.get(m[0]) ?? 0;
+    if (left > 0) rawSsns.set(m[0], left - 1);
+    else found.push({ place: "(ssn)", rule: "ssn", line: lineAt(stripped, m.index) });
+  }
+  const rawEmails = matchCounts(text, EMAIL);
+  for (const m of stripped.matchAll(EMAIL)) {
+    const left = rawEmails.get(m[0]) ?? 0;
+    if (left > 0) {
+      rawEmails.set(m[0], left - 1);
+      continue;
+    }
+    const domain = (m[1] ?? "").toLowerCase();
+    if (allow.emails.has(m[0].toLowerCase()) || allow.emailDomains.has(domain)) continue;
+    found.push({ place: "(email)", rule: "email", line: lineAt(stripped, m.index) });
   }
   return found;
 }
@@ -320,7 +364,7 @@ const CCDA_DETECTOR: PhiDetector = {
   name: "ccda",
   places: PLACES,
   detect({ path, text, allow }) {
-    const found = declaredDashedSsnFindings(text, allow);
+    const found = [...declaredDashedSsnFindings(text, allow), ...cdataSplitFindings(text, allow)];
     if (looksLikeCda(stripCdata(text), path) && !STRUCTURED_EXEMPT_PATHS.has(path)) {
       found.push(...cdaFindings(text, allow));
     }

@@ -306,6 +306,27 @@ describe("phi-scan: date of birth (birthTime@value)", () => {
 });
 
 describe("phi-scan: identifiers", () => {
+  it("flags a dashed SSN and an email split by a CDATA boundary, in any file", () => {
+    // A CDATA section's markers are not part of the text it carries, so a dashed SSN shape whose
+    // last group starts a CDATA section is that shape once read. The floor reads the raw bytes; the plug-in reads the
+    // text with the markers removed and reports what only that reading shows.
+    const repo = makeScanRepo({ git: false });
+    writeFileSync(
+      join(repo, "split.txt"),
+      "a 900-70<![CDATA[-1234]]> and quill<![CDATA[@quillmail]]>.com\n",
+    );
+    writeFileSync(
+      join(repo, "split.xml"),
+      doc("<section><text>900-70<![CDATA[-1234]]></text></section>"),
+    );
+    const text = runScannerArgsIn(repo, ["split.txt"]);
+    expect(text.code, `stderr: ${text.stderr}`).toBe(1);
+    expectLoci(text, ["(ssn)", "(email)"]);
+    const xml = runScannerArgsIn(repo, ["split.xml"]);
+    expect(xml.code, `stderr: ${xml.stderr}`).toBe(1);
+    expect(loci(xml)).toContain("(ssn)");
+  });
+
   it("flags every dashed SSN shape, one whose digits an ID line declares included", () => {
     // The shared engine's floor clears a dashed SSN whose digits an `ID` line declares. This
     // repository's scanner never did, so its plug-in reports the ones the floor clears: a
