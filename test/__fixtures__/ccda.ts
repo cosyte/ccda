@@ -1041,7 +1041,7 @@ export function buildCcda(opts: BuildOptions = {}): string {
 }
 
 /**
- * The three release-stamp shapes CCDA-5 is about, as parseable documents. Each
+ * The three release-stamp shapes the two stamp codes tell apart, as parseable documents. Each
  * is a CCD (root `…22.1.2`, the root the published C-CDA 5.0.0 guide patterns
  * `@extension="2024-05-01"` on) so the three differ in exactly **one
  * attribute**:
