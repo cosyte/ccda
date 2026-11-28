@@ -79,6 +79,9 @@ const DERIVED: readonly Range[] = (() => {
 
 const hex = (code: number): string => `U+${code.toString(16).toUpperCase().padStart(4, "0")}`;
 
+/** A case that reads every code point: about thirteen times the slower one under coverage. */
+const EVERY_CODE_POINT_BUDGET = 30_000;
+
 /** Every code point but the surrogates, which a string holds only in pairs or unpaired. */
 const everyCodePoint = (): number[] =>
   Array.from({ length: 0x110000 }, (_, code) => code).filter(
@@ -119,32 +122,44 @@ describe("the characters XML 1.0 allows in a document but not in markup", () => 
     }
   });
 
-  it("are exactly the ones hasMarkupExcluded finds, at every code point", () => {
-    const disagreements = everyCodePoint().filter(
-      (code) =>
-        hasMarkupExcluded(String.fromCodePoint(code)) !== derived(code) ||
-        isMarkupExcluded(code) !== derived(code),
-    );
-    expect(disagreements.map(hex)).toEqual([]);
-    expect(isMarkupExcluded(0xdb80)).toBe(false);
-    expect(hasMarkupExcluded(`a${String.fromCodePoint(0xa0)}`)).toBe(true);
-    expect(hasMarkupExcluded("a b")).toBe(false);
-  });
+  // The two cases below each read all 1,112,064 code points outside the surrogates: about 0.8 s
+  // and 0.5 s alone, 2.3 s and 1.4 s under coverage, and past Vitest's 5 s default when the
+  // coverage run shares a hosted runner with the rest of the suite. Their budget is sized for that
+  // work rather than inherited.
+  it(
+    "are exactly the ones hasMarkupExcluded finds, at every code point",
+    { timeout: EVERY_CODE_POINT_BUDGET },
+    () => {
+      const disagreements = everyCodePoint().filter(
+        (code) =>
+          hasMarkupExcluded(String.fromCodePoint(code)) !== derived(code) ||
+          isMarkupExcluded(code) !== derived(code),
+      );
+      expect(disagreements.map(hex)).toEqual([]);
+      expect(isMarkupExcluded(0xdb80)).toBe(false);
+      expect(hasMarkupExcluded(`a${String.fromCodePoint(0xa0)}`)).toBe(true);
+      expect(hasMarkupExcluded("a b")).toBe(false);
+    },
+  );
 
-  it("are, with the characters XML 1.0 forbids and the carriage return, what the gate scan finds", () => {
-    const gate = gatePattern();
-    const found = (code: number): boolean => {
-      gate.lastIndex = 0;
-      return gate.exec(String.fromCodePoint(code)) !== null;
-    };
-    const disagreements = everyCodePoint().filter(
-      (code) => found(code) !== (derived(code) || !isXmlChar(code) || code === 0x0d),
-    );
-    // With the `i` flag, MICRO SIGN (U+00B5) in the class also matches the Greek letters that
-    // fold to it: a text holding one of those runs the markup walk, which finds nothing.
-    expect(disagreements.map(hex)).toEqual(["U+039C", "U+03BC"]);
-    expect(found(0xd800)).toBe(true);
-  });
+  it(
+    "are, with the characters XML 1.0 forbids and the carriage return, what the gate scan finds",
+    { timeout: EVERY_CODE_POINT_BUDGET },
+    () => {
+      const gate = gatePattern();
+      const found = (code: number): boolean => {
+        gate.lastIndex = 0;
+        return gate.exec(String.fromCodePoint(code)) !== null;
+      };
+      const disagreements = everyCodePoint().filter(
+        (code) => found(code) !== (derived(code) || !isXmlChar(code) || code === 0x0d),
+      );
+      // With the `i` flag, MICRO SIGN (U+00B5) in the class also matches the Greek letters that
+      // fold to it: a text holding one of those runs the markup walk, which finds nothing.
+      expect(disagreements.map(hex)).toEqual(["U+039C", "U+03BC"]);
+      expect(found(0xd800)).toBe(true);
+    },
+  );
 
   const boundaries = [
     ...new Set(DERIVED.flatMap(([first, last]) => [first - 1, first, last, last + 1])),
