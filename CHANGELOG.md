@@ -89,6 +89,8 @@
 
 ## 0.1.8
 
+This version was tagged and never published to npm; its changes first shipped in 0.1.9.
+
 ### Patch Changes
 
 - 06fa9c1: `parseCcda` is faster and allocates less, and `editCcda` holds less memory at its peak. Every parsed
@@ -111,6 +113,8 @@
   - `editCcda` releases the tree it edits before it parses the result.
 
 ## 0.1.7
+
+This version was tagged and never published to npm; its changes first shipped in 0.1.9.
 
 ### Patch Changes
 
