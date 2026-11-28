@@ -330,6 +330,7 @@ export interface SectionInfo {
 }
 
 /** The recognized C-CDA section catalog. @internal */
+// Stryker disable next-line ArrayDeclaration: the catalog is built once, when the module loads, and a mutant run swaps the mutant in without reloading it, so an empty catalog is never seen there; loaded empty, it fails tests in test/parse.test.ts
 const SECTION_CATALOG: readonly SectionInfo[] = [
   {
     key: "allergies",
