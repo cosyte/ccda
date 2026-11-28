@@ -13,11 +13,11 @@
 
 import type { Element } from "@xmldom/xmldom";
 import { describe, expect, it } from "vitest";
-import { validateXML } from "xmllint-wasm";
 
 import { CcdaParseError, parseSecureXml, resolveLimits } from "../src/index.js";
 import { gatePattern, misplacedCharacter } from "../src/parser/secure-xml.js";
 import { hasMarkupExcluded, isMarkupExcluded, isXmlChar } from "../src/parser/xml-chars.js";
+import { wellFormedEach } from "./_helpers/libxml2.js";
 
 /** A run of code points, its first and its last included. */
 type Range = readonly [number, number];
@@ -84,15 +84,6 @@ const everyCodePoint = (): number[] =>
   Array.from({ length: 0x110000 }, (_, code) => code).filter(
     (code) => code < 0xd800 || code > 0xdfff,
   );
-
-/** libxml2's verdict on a text: well-formed or not. */
-async function wellFormed(xml: string): Promise<boolean> {
-  const result = await validateXML({
-    xml: [{ fileName: "doc.xml", contents: xml }],
-    normalization: "format",
-  });
-  return result.valid;
-}
 
 /** Whether `parseSecureXml` reads a text. */
 function parses(xml: string): boolean {
@@ -166,11 +157,13 @@ describe("the characters XML 1.0 allows in a document but not in markup", () => 
     { timeout: 60_000 },
     async () => {
       const disagreements: string[] = [];
-      for (const code of codes) {
-        const xml = `<r><a${String.fromCodePoint(code)}/></r>`;
-        const libxml2 = await wellFormed(xml);
+      const texts = codes.map((code) => `<r><a${String.fromCodePoint(code)}/></r>`);
+      const verdicts = await wellFormedEach(texts);
+      codes.forEach((code, index) => {
+        const xml = texts[index] ?? "";
+        const libxml2 = verdicts[index] === true;
         if (libxml2 === derived(code) || parses(xml) !== libxml2) disagreements.push(hex(code));
-      }
+      });
       expect(disagreements).toEqual([]);
     },
   );

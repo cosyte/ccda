@@ -133,15 +133,17 @@ function doc(body: string, prolog = ""): string {
 }
 
 describe("the compact reader against @xmldom/xmldom", () => {
-  it("reads every corpus document either as @xmldom/xmldom does or not at all", () => {
-    const outcomes = outputCorpus().map((d) => ({ name: d.name, outcome: check(d.text) }));
-    // The documents a sender writes are read here, not handed back: the bench shapes, every
-    // fixture, and every document drawn from the generators.
-    const handedBack = outcomes
-      .filter((o) => /^(?:bench|fixture|document):/u.test(o.name) && o.outcome !== "read")
-      .map((o) => o.name);
-    expect(handedBack).toEqual([]);
-  }, 120_000);
+  // One case per corpus document, so a mutation run tests a mutant against just the documents
+  // that reach it, and stops at the first that differs.
+  it.each(outputCorpus().map((d) => [d.name, d.text] as const))(
+    "reads a corpus document either as @xmldom/xmldom does or not at all: %s",
+    (name, text) => {
+      const outcome = check(text);
+      // The documents a sender writes are read here, not handed back: the bench shapes, every
+      // fixture, and every document drawn from the generators.
+      if (/^(?:bench|fixture|document):/u.test(name)) expect(outcome).toBe("read");
+    },
+  );
 
   it.each([
     ["an XML declaration and white space", '<?xml version="1.0" encoding="UTF-8"?>\n'],
