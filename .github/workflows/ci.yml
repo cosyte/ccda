@@ -51,12 +51,10 @@ jobs:
   # A skipped job satisfies a required check, so require any of these, or `scaling-gate`, only while
   # its input below stays on. The full reading, the budgets and the profile are in bench-reading.yml.
   #
-  # This caller, weekly-mutation.yml and nightly-properties.yml name the release of commit
-  # 398cd4ded647, one ahead of the other callers here. `release.yml` stays where it is: from this
-  # release on the shared release gates a publish on a recent weekly mutation result, and there is
-  # none until the first weekly run on `main`. The other callers move with the next change to them.
+  # Every caller of a shared workflow in this directory names the same published reference, as the
+  # full commit SHA with the reference name beside it, and they all move together.
   ci:
-    uses: cosyte/.github/.github/workflows/ci.yml@398cd4ded647dddd9f2e220ceb042840f59e1426 # the release of 398cd4ded647
+    uses: cosyte/.github/.github/workflows/ci.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 # workflows-2026-11-28-ee3e8abed802
     with:
       os: '["ubuntu-latest", "windows-latest", "macos-latest"]'
       run-coverage-ratchet: true
