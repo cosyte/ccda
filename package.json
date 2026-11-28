@@ -126,6 +126,7 @@
     "clean": "rm -rf dist coverage",
     "pack:docs": "cosyte-process pack-docs",
     "attw": "cosyte-attw",
+    "api-surface": "tsx scripts/api-surface.ts",
     "version": "changeset version && cosyte-process sync-version && tsx scripts/sync-readme-version.ts && cosyte-process format",
     "release": "changeset publish",
     "prepublishOnly": "pnpm clean && pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm attw",
