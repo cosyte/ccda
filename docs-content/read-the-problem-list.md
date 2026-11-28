@@ -77,9 +77,9 @@ act's status is mapped to the problem's state, and the problem itself is still t
 
 ## Reference
 
-- [`parseCcda`](./api/README.md#parseccda) and [`CcdaDocument`](./api/README.md#ccdadocument), whose
+- [`parseCcda`](./api/src.md#parseccda) and [`CcdaDocument`](./api/src.md#ccdadocument), whose
   `getProblems()` returns the concerns.
-- [`ProblemConcern`](./api/README.md#problemconcern): the concern's `status`, and the problems it
+- [`ProblemConcern`](./api/src.md#problemconcern): the concern's `status`, and the problems it
   holds, each with its coded `value`.
 
 ## Related

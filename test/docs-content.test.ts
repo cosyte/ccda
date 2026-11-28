@@ -363,11 +363,14 @@ describe("the README usage example prints exactly what the page says it prints",
   test("CONTROL: a changed input value changes what it prints", () => {
     const [code, shown] = fences(section(README_TEXT, "## Usage"));
     const body = code?.body ?? "";
-    expect(body.split('mrn: "MRN001"').length - 1).toBe(1);
-    const run = runAsProgram(body.replace('mrn: "MRN001"', 'mrn: "MRN002"'), "usage-control.mts");
+    expect(body.split('drug: { code: "314076"').length - 1).toBe(1);
+    const run = runAsProgram(
+      body.replace('drug: { code: "314076"', 'drug: { code: "314077"'),
+      "usage-control.mts",
+    );
     expect(run.status).toBe(0);
     expect(run.stdout).not.toBe(`${shown?.body ?? ""}\n`);
-    expect(run.stdout).toContain("ccd MRN002 Doe");
+    expect(run.stdout).toContain("medication 314077");
   }, 60_000);
 });
 

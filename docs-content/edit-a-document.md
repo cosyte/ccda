@@ -129,12 +129,12 @@ relationships are not implemented: an edit stamps `RPLC` only.
 
 ## Reference
 
-- [`editCcda`](./api/README.md#editccda), its options [`EditCcdaOptions`](./api/README.md#editccdaoptions)
-  and one edit, [`SectionEdit`](./api/README.md#sectionedit).
-- [`CcdaEditError`](./api/README.md#ccdaediterror) and its codes,
-  [`CcdaEditErrorCode`](./api/README.md#ccdaediterrorcode).
-- [`isSyntheticSetId`](./api/README.md#issyntheticsetid) and
-  [`SYNTHETIC_SETID_PREFIX`](./api/README.md#synthetic_setid_prefix).
+- [`editCcda`](./api/src.md#editccda), its options [`EditCcdaOptions`](./api/src.md#editccdaoptions)
+  and one edit, [`SectionEdit`](./api/src.md#sectionedit).
+- [`CcdaEditError`](./api/src.md#ccdaediterror) and its codes,
+  [`CcdaEditErrorCode`](./api/src.md#ccdaediterrorcode).
+- [`isSyntheticSetId`](./api/src.md#issyntheticsetid) and
+  [`SYNTHETIC_SETID_PREFIX`](./api/src.md#synthetic_setid_prefix).
 
 ## Related
 

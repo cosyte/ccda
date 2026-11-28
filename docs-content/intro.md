@@ -15,8 +15,8 @@ Its single runtime dependency is the W3C-DOM substrate `@xmldom/xmldom` (exact-p
 configured XXE-safe.
 
 > **Status:** `0.1`, **published on npm**, and **public**. The exported names, options, return
-> shapes, and warning codes are the surface we keep stable, and below 1.0 a breaking change bumps
-> the minor version and is called out in the changelog with its migration. Run
+> shapes, and warning codes are the surface we keep stable. Every release is a patch, so a breaking
+> change can ship in a patch: pin an exact version, and read the changelog before you move it. Run
 > `npm view @cosyte/ccda version` for the current version. The parser ships
 > document recognition (all 12 US Realm types), the US Realm header + patient demographics, section
 > framing, the reconciliation triad (Problems / Medications / Allergies), the discrete-data families
@@ -37,7 +37,7 @@ configured XXE-safe.
 ## Install
 
 ```bash
-npm install @cosyte/ccda
+npm install --save-exact @cosyte/ccda
 ```
 
 ## Parse a document

@@ -33,12 +33,10 @@ to 9 on Node 22, 24 and 26, on Linux, Windows and macOS; the other steps are CI 
 10. `pnpm conformance` (the `conformance` job; it fetches its pinned artifacts, so it needs the
     network)
 11. `pnpm typecheck:examples`, `pnpm lint:examples`, `pnpm examples` (the `examples` job)
-12. `pnpm check:readme`, `pnpm check:claude-card`, `pnpm check:catalog`, `pnpm check:process` (the
-    `standards` job)
+12. `pnpm check:readme`, `pnpm check:claude-card`, `pnpm check:catalog`, `pnpm check:process`,
+    `pnpm check:docs-content`, `pnpm check:docs-reference` (the `standards` job)
 13. `pnpm check:no-emdash`, `pnpm check:no-internal-refs` (the `no-emdash` and `no-internal-refs`
     workflows)
-14. `pnpm exec cosyte-docs-content`, the docs-content structure check (the sidebar, front matter and
-    links into the generated reference). Local only: CI does not run it yet.
 
 ## Rules
 

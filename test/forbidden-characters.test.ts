@@ -15,8 +15,7 @@
  */
 
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
-import { validateXML } from "xmllint-wasm";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { documentInit } from "../src/arbitraries/document.js";
 import { el, textEl } from "../src/builder/dom.js";
@@ -29,6 +28,8 @@ import {
   type BuildCcdaInit,
   type TerminologyAdapter,
 } from "../src/index.js";
+import { prefetch, wellFormed, wellFormedEach } from "./_helpers/libxml2.js";
+import { checkProperty } from "./property/_property.js";
 
 /** Whether a code point matches production [2], written from the spec. */
 function specChar(code: number): boolean {
@@ -62,15 +63,6 @@ function holdsForbidden(value: string): boolean {
     if (!specChar(ch.codePointAt(0) ?? 0)) return true;
   }
   return false;
-}
-
-/** libxml2's verdict on a text: well-formed or not. */
-async function wellFormed(xml: string): Promise<boolean> {
-  const result = await validateXML({
-    xml: [{ fileName: "doc.xml", contents: xml }],
-    normalization: "format",
-  });
-  return result.valid;
 }
 
 /** A marker that must never appear in a refusal: the refusal names the field, not the text. */
@@ -250,7 +242,8 @@ describe("buildCcda refuses a character XML 1.0 forbids", () => {
   });
 
   it("names every string field of any document input, and never its text (property)", () => {
-    fc.assert(
+    checkProperty(
+      "names every string field of any document input, and never its text (property)",
       fc.property(
         documentInit({ maxEntries: 2 }),
         fc.nat(),
@@ -305,22 +298,31 @@ describe("buildCcda refuses a character XML 1.0 forbids", () => {
 
 describe("every code point, through the builder, libxml2 and the parser", () => {
   it("builds every allowed code point into text and an attribute that libxml2 and parseCcda read", async () => {
+    const planes: number[] = [];
+    const texts: string[] = [];
     for (let plane = 0; plane < 0x110000; plane += 0x10000) {
       let chunk = "";
       for (let code = plane; code < plane + 0x10000; code++) {
         if (specChar(code)) chunk += charOf(code);
       }
-      const xml = serializeCcda(
-        buildCcda({
-          documentType: "dischargeSummary",
-          patient: PATIENT,
-          hospitalCourse: `x${chunk}x`,
-          problems: [{ ...PROBLEM, problem: { code: "59621000", displayName: `x${chunk}x` } }],
-        }),
+      planes.push(plane);
+      texts.push(
+        serializeCcda(
+          buildCcda({
+            documentType: "dischargeSummary",
+            patient: PATIENT,
+            hospitalCourse: `x${chunk}x`,
+            problems: [{ ...PROBLEM, problem: { code: "59621000", displayName: `x${chunk}x` } }],
+          }),
+        ),
       );
-      expect(await wellFormed(xml), label(plane)).toBe(true);
-      expect(() => parseCcda(xml), label(plane)).not.toThrow();
     }
+    const verdicts = await wellFormedEach(texts);
+    planes.forEach((plane, index) => {
+      const xml = texts[index] ?? "";
+      expect(verdicts[index], label(plane)).toBe(true);
+      expect(() => parseCcda(xml), label(plane)).not.toThrow();
+    });
   }, 120_000);
 
   it("refuses every forbidden code point, in text and in an attribute", () => {
@@ -341,11 +343,15 @@ describe("every code point, through the builder, libxml2 and the parser", () => 
   });
 
   it("agrees with libxml2: each forbidden code point a UTF-8 text can carry is not XML", async () => {
-    for (const code of FORBIDDEN_ENCODABLE) {
-      expect(await wellFormed(`<a b="${charOf(code)}">x</a>`), label(code)).toBe(false);
-      expect(await wellFormed(`<a>x${charOf(code)}</a>`), label(code)).toBe(false);
-      expect(await wellFormed(`<a>&#x${code.toString(16)};</a>`), label(code)).toBe(false);
-    }
+    const forms = (code: number): string[] => [
+      `<a b="${charOf(code)}">x</a>`,
+      `<a>x${charOf(code)}</a>`,
+      `<a>&#x${code.toString(16)};</a>`,
+    ];
+    const verdicts = await wellFormedEach(FORBIDDEN_ENCODABLE.flatMap(forms));
+    FORBIDDEN_ENCODABLE.forEach((code, index) => {
+      expect(verdicts.slice(index * 3, index * 3 + 3), label(code)).toEqual([false, false, false]);
+    });
   }, 60_000);
 });
 
@@ -432,6 +438,10 @@ describe("parseCcda refuses a text that holds a character XML 1.0 forbids", () =
       `${ROOT}<title><![CDATA[<!-- &#1;]]></title></ClinicalDocument>`,
     ],
   ];
+
+  beforeAll(async () => {
+    await prefetch([...NOT_EXPANDED, ...EXPANDED_AFTER].map(([, text]) => text));
+  });
 
   it.each(NOT_EXPANDED)(
     "reads a reference to a forbidden code point in %s, where XML does not expand it",

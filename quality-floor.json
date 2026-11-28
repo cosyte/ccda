@@ -1,4 +1,5 @@
 {
+  "$comment": "The mutation floor is the score of the full run over every source file stryker.config.mjs names, with static mutants ignored (ignoreStatic: true): the score is of the other mutants. Measured on GitHub-hosted runners in one full run on 2026-11-28 (weekly-mutation.yml run 46152348752, 14 shards), 74.94, and set with cosyte-ratchet raise.",
   "packages": {
     ".": {
       "coverage": {
@@ -6,7 +7,8 @@
         "branches": 100,
         "functions": 100,
         "statements": 100
-      }
+      },
+      "mutation": 74.94
     }
   }
 }

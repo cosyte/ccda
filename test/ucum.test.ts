@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 
 import { isUcumCaseSuspect, isValidUcumUnit } from "../src/model/ucum.js";
+import { checkProperty } from "./property/_property.js";
 
 describe("isValidUcumUnit, well-formed units", () => {
   it.each([
@@ -88,7 +89,8 @@ describe("UCUM grammar, property invariants", () => {
   }
 
   it("accepts any prefix+atom term joined by '.' and '/'", () => {
-    fc.assert(
+    checkProperty(
+      "accepts any prefix+atom term joined by '.' and '/'",
       fc.property(fc.array(simpleUnit(), { minLength: 1, maxLength: 4 }), (units) => {
         const expr = units.join("/");
         expect(isValidUcumUnit(expr)).toBe(true);
@@ -97,7 +99,8 @@ describe("UCUM grammar, property invariants", () => {
   });
 
   it("a canonical unit is never reported as case-suspect", () => {
-    fc.assert(
+    checkProperty(
+      "a canonical unit is never reported as case-suspect",
       fc.property(simpleUnit(), (unit) => {
         // By construction `unit` is canonical UCUM, so the case-suspect detector
         // must stay silent (it only fires on a non-canonical lowercase match).
@@ -107,7 +110,8 @@ describe("UCUM grammar, property invariants", () => {
   });
 
   it("an annotation suffix never changes a unit's validity", () => {
-    fc.assert(
+    checkProperty(
+      "an annotation suffix never changes a unit's validity",
       fc.property(simpleUnit(), (unit) => {
         expect(isValidUcumUnit(`${unit}{tag}`)).toBe(isValidUcumUnit(unit));
       }),

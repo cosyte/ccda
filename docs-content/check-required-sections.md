@@ -94,10 +94,10 @@ and `stamp` inputs), `RequiredSectionSource` (the normative artifact and its own
 with `UnassertedSectionReason` (a named SHALL section this package does not assert, and which of the
 three reasons above applies).
 
-- [`requiredSectionStatus`](./api/README.md#requiredsectionstatus),
-  [`requiredSectionStatuses`](./api/README.md#requiredsectionstatuses),
-  [`requiredSectionKeys`](./api/README.md#requiredsectionkeys) and
-  [`missingRequiredSections`](./api/README.md#missingrequiredsections).
+- [`requiredSectionStatus`](./api/src.md#requiredsectionstatus),
+  [`requiredSectionStatuses`](./api/src.md#requiredsectionstatuses),
+  [`requiredSectionKeys`](./api/src.md#requiredsectionkeys) and
+  [`missingRequiredSections`](./api/src.md#missingrequiredsections).
 
 ## Related
 
