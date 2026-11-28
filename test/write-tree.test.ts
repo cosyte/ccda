@@ -74,13 +74,15 @@ function doc(body: string, prolog = ""): string {
 }
 
 describe("the compact tree's writer against serializeDocument", () => {
-  it("writes every corpus document as serializeDocument does or not at all", () => {
-    const outcomes = outputCorpus().map((d) => ({ name: d.name, outcome: check(d.text) }));
-    const handedBack = outcomes
-      .filter((o) => /^(?:bench|fixture|document):/u.test(o.name) && o.outcome !== "written")
-      .map((o) => o.name);
-    expect(handedBack).toEqual([]);
-  }, 120_000);
+  // One case per corpus document, so a mutation run tests a mutant against just the documents
+  // that reach it, and stops at the first that differs.
+  it.each(outputCorpus().map((d) => [d.name, d.text] as const))(
+    "writes a corpus document as serializeDocument does or not at all: %s",
+    (name, text) => {
+      const outcome = check(text);
+      if (/^(?:bench|fixture|document):/u.test(name)) expect(outcome).toBe("written");
+    },
+  );
 
   it.each([
     ["no declaration", doc("<a/>")],

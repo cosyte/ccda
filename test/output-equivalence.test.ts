@@ -38,12 +38,13 @@ describe("output equivalence with the base tree", () => {
     expect(corpus.map((doc) => doc.name).sort()).toEqual(Object.keys(captured.documents).sort());
   });
 
-  // Every document is parsed seven ways and edited six, about 3,500 operations; a loaded runner
-  // takes tens of seconds over them, so this case carries its own budget.
-  it("outputs exactly what the base tree output, for every document", { timeout: 180_000 }, () => {
-    const differing = corpus
-      .filter((doc) => digestOf(recordOf(head, doc)) !== captured.documents[doc.name])
-      .map((doc) => doc.name);
-    expect(differing).toEqual([]);
-  });
+  // One case per document: each is parsed seven ways and edited six. A mutation run then tests a
+  // mutant against just the documents that reach it, and stops at the first that differs, where
+  // one case over the whole corpus ran every document for every mutant.
+  it.each(corpus.map((doc) => [doc.name, doc] as const))(
+    "outputs exactly what the base tree output: %s",
+    (name, doc) => {
+      expect(digestOf(recordOf(head, doc))).toBe(captured.documents[name]);
+    },
+  );
 });
