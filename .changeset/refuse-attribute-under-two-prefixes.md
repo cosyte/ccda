@@ -8,4 +8,4 @@
 - Such a document now throws `CcdaParseError` with code `NOT_WELL_FORMED_XML`, the same fatal any other text that is not XML gets, with no position and no document text in the message. The check is one comparison per element as it is built, so a parse stays linear and inside the limits it already has.
 - One local name in two different namespaces, and an unprefixed attribute beside a prefixed one, are allowed by XML and read as before.
 
-What a caller may need to change: a parse of such a document used to return it and now throws `NOT_WELL_FORMED_XML`. If a sender produces one, remove one of the two attributes, or rename it, before you parse.
+What a caller must change: a parse of such a document used to return it and now throws `NOT_WELL_FORMED_XML`. If a sender produces one, remove one of the two attributes, or rename it, before you parse.

@@ -10,7 +10,7 @@
 - Every built document of the three types reparses with zero warnings, and `pnpm conformance` validates a minimal and a populated document of each against the pinned R2.1 Schematron and the CDA R2 schema with zero error-severity results.
 - `document()` and `documentInit()` from `@cosyte/ccda/arbitraries` now generate all six types by default. Pass `documentTypes` to keep the old three.
 
-What a caller may need to change:
+What a caller must change:
 
 - `BuildableDocumentType` has three more members, so an exhaustive `switch` over it needs three more cases.
 - Every input the builder refuses on a type that does not carry it now throws with one message shape, `` `field` is not carried by documentType "type" ``, naming the types that do carry it. A caller that matched the old text (`` is dischargeSummary content and documentType ``) updates the match; the error is still a `TypeError`.
