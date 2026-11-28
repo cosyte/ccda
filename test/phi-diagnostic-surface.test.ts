@@ -50,7 +50,7 @@ describe("PHI: no consumer-controlled input reaches a diagnostic surface", () =>
   /**
    * AC13, and the half the slot table above structurally cannot reach.
    *
-   * CCDA-5 added the first message in this package that may NAME a version
+   * TEMPLATE_EXTENSION_UNMODELED_RELEASE is the first message in this package that may NAME a version
    * stamp, so it added the first place a document's own `@extension` could be
    * echoed. Two layers stop it and they are probed separately here, because
    * either one alone would look green while the other was gone:

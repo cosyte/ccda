@@ -51,7 +51,7 @@ describe("parseCcda, document recognition", () => {
 });
 
 /**
- * CCDA-5. A stamp naming a release later than R2.1 is a different fact from no
+ * A stamp naming a release later than R2.1 is a different fact from no
  * stamp at all, and through `0.0.15` both drew `TEMPLATE_EXTENSION_ABSENT`,
  * whose frozen message says the templateId carries no stamp and may pre-date
  * R2.1: false in both halves for a `2024-05-01` document.
@@ -379,7 +379,7 @@ describe("parseCcda, the Interventions Section joins the catalog", () => {
     //    "no recognized templateId was present, the code was used instead";
     //    after this change that sentence is simply false about this document, so
     //    emitting it would be a warning misdescribing what it is about. This is
-    //    a subject correction of the same kind the planned-medication slice
+    //    a subject correction of the same kind the planned-medication change
     //    made, not a signal traded away -- and the reading it replaces was the
     //    worse one: base handed back an Interventions Section framed as a
     //    patient's Problems list.

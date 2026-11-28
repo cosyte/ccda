@@ -1119,7 +1119,7 @@ describe("the arithmetic is per section and sums over the document", () => {
   });
 
   it("F8: a declaring section whose only governed entries sit in a nested subsection counts 2", () => {
-    // Reading B, which decision 6 and A16's own exclusion clause both pick: the
+    // Reading B, which the override rule's own exclusion clause picks: the
     // section-locus instance is owed only to a section that governs no entry
     // ANYWHERE beneath it, so this document is two entry-locus instances and no
     // third one for the declaring section.

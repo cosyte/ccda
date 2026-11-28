@@ -1,6 +1,6 @@
 /**
  * Discrete-data extraction tests, Results, Vital Signs, and Immunizations (the
- * Phase 3 sections). Covers happy-path extraction with units intact, the
+ * discrete-data sections). Covers happy-path extraction with units intact, the
  * UCUM unit warnings (never normalized away), reference-range handling, the
  * polymorphic observation `value`, deprecated-LOINC flagging, and the
  * immunization refused/CVX paths. Every fixture is synthetic ("Jane Doe").

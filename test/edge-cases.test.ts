@@ -521,7 +521,7 @@ describe("identifiers, a nullFlavor asserted on a patientRole/id", () => {
 });
 
 /**
- * AC10. CCDA-5 split one stamp diagnostic into two, so the degenerate
+ * AC10. One stamp diagnostic is now two, so the degenerate
  * `@extension` values need an answer that is stated rather than discovered:
  * exactly one of the two fires, the same one every time, and neither shape
  * throws with default options.

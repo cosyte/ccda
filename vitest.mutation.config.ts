@@ -1,5 +1,7 @@
 import type { ViteUserConfig } from "vitest/config";
 import { configDefaults } from "vitest/config";
+import type { TestSpecification } from "vitest/node";
+import { BaseSequencer } from "vitest/node";
 
 import base from "./vitest.config.js";
 
@@ -41,8 +43,37 @@ const config = base as ViteUserConfig;
  * The instrumented code runs several times slower than the plain build, so a test's budget here is
  * 60 s. StrykerJS sets each mutant's own timeout from the time the test took in its first run
  * (`stryker.config.mjs`), so this budget does not slow the mutant runs.
+ *
+ * Files run cheapest first ({@link CheapestFirst}). StrykerJS stops a mutant's run at the first
+ * failing test, so the order decides how long a caught mutant takes; Vitest's own order runs the
+ * slowest file first, which in a mutation run made almost every caught mutant pay for the slowest
+ * file before a test that catches it in milliseconds ran.
  */
 const { projects: _projects, ...suite } = config.test ?? {};
+
+/**
+ * The file order of a mutation run: a file with a test that failed in an earlier run first, as
+ * Vitest does, then the rest by the time they took, the shortest first, where Vitest puts the
+ * longest first. A file with no time yet runs last. The times are those of StrykerJS's first,
+ * unmutated run, which runs every test; a mutant's run runs only some, so Vitest keeps the times
+ * and records only which tests failed.
+ */
+class CheapestFirst extends BaseSequencer {
+  override sort(files: TestSpecification[]): Promise<TestSpecification[]> {
+    const rank = (spec: TestSpecification): readonly [number, number] => {
+      const last = this.ctx.cache.getTestSpecificationResult(spec);
+      if (last === undefined) return [2, 0];
+      return [last.failed ? 0 : 1, last.duration];
+    };
+    return Promise.resolve(
+      [...files].sort((a, b) => {
+        const [groupA, timeA] = rank(a);
+        const [groupB, timeB] = rank(b);
+        return groupA - groupB || timeA - timeB;
+      }),
+    );
+  }
+}
 
 const mutation: ViteUserConfig = {
   ...config,
@@ -68,6 +99,7 @@ const mutation: ViteUserConfig = {
     },
     testTimeout: 60_000,
     hookTimeout: 60_000,
+    sequence: { ...suite.sequence, sequencer: CheapestFirst },
   },
 };
 

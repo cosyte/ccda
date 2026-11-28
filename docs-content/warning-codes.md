@@ -175,6 +175,6 @@ wrote.
 - [Apply a vendor profile](./apply-a-vendor-profile.md), to quiet the ones a sender is known for.
 - [Tolerance and the warning model](./spec-notes-tolerance.md), on why a deviation is a warning and
   not an error.
-- [`WARNING_CODES`](./api/README.md#warning_codes), [`FATAL_CODES`](./api/README.md#fatal_codes),
-  [`SAFETY_CRITICAL_CODES`](./api/README.md#safety_critical_codes) and
-  [`CcdaEditError`](./api/README.md#ccdaediterror) in the API reference.
+- [`WARNING_CODES`](./api/src.md#warning_codes), [`FATAL_CODES`](./api/src.md#fatal_codes),
+  [`SAFETY_CRITICAL_CODES`](./api/src.md#safety_critical_codes) and
+  [`CcdaEditError`](./api/src.md#ccdaediterror) in the API reference.

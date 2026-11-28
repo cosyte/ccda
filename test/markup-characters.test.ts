@@ -14,8 +14,7 @@
  */
 
 import type { CharacterData, Element } from "@xmldom/xmldom";
-import { describe, expect, it } from "vitest";
-import { validateXML } from "xmllint-wasm";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import {
   CcdaParseError,
@@ -24,6 +23,7 @@ import {
   parseSecureXml,
   resolveLimits,
 } from "../src/index.js";
+import { prefetch, wellFormed } from "./_helpers/libxml2.js";
 
 /**
  * The two characters this check was written for, then four more of the characters it covers:
@@ -81,15 +81,6 @@ function placesOf(root: Element | null): Record<string, string> {
   };
 }
 
-/** libxml2's verdict on a text: well-formed or not. */
-async function wellFormed(xml: string): Promise<boolean> {
-  const result = await validateXML({
-    xml: [{ fileName: "doc.xml", contents: xml }],
-    normalization: "format",
-  });
-  return result.valid;
-}
-
 /** `parsed`, or the code of the fatal a parse threw, for `parseSecureXml` and `parseCcda` alike. */
 function outcomeOf(xml: string): string {
   const outcomes = [() => parseSecureXml(xml, resolveLimits(), () => {}), () => parseCcda(xml)].map(
@@ -144,7 +135,12 @@ describe.each(CHARACTERS)("%s", (_name, ch) => {
   const doc = (inner: string, before = "", after = ""): string =>
     `${before}${ROOT}${inner}</ClinicalDocument>${after}`;
 
-  it.each([
+  // One xmllint run for every case below; each case then reads its verdict.
+  beforeAll(async () => {
+    await prefetch([...REFUSED, ...READ].map(([, xml]) => xml));
+  });
+
+  const REFUSED: readonly (readonly [string, string])[] = [
     ["between an element name and an attribute", doc(`<id${ch}root="1"/>`)],
     ["between two attributes", doc(`<id root="1"${ch}extension="2"/>`)],
     ["between two attributes in single quotes", doc(`<id root='1'${ch}extension='2'/>`)],
@@ -162,12 +158,14 @@ describe.each(CHARACTERS)("%s", (_name, ch) => {
     ["in the XML declaration", doc("", `<?xml version="1.0"${ch}encoding="UTF-8"?>`)],
     ["before the root", doc("", ch)],
     ["after the root", doc("", "", ch)],
-  ])("refuses it %s, as libxml2 does", async (_label, xml) => {
+  ];
+
+  it.each(REFUSED)("refuses it %s, as libxml2 does", async (_label, xml) => {
     expect(await wellFormed(xml)).toBe(false);
     expect(outcomeOf(xml)).toBe("NOT_WELL_FORMED_XML");
   });
 
-  it.each([
+  const READ: readonly (readonly [string, string])[] = [
     ["in text after an empty element", doc(`<id root="1"/>x${ch}y`)],
     ["in an attribute value in single quotes", doc(`<id root='1' extension='x${ch}y'/>`)],
     ["in an attribute value holding the other quote", doc(`<id root='"' extension="x${ch}'y"/>`)],
@@ -176,7 +174,9 @@ describe.each(CHARACTERS)("%s", (_name, ch) => {
     ["in a processing instruction's data, before the root", doc("", `<?synthetic x${ch}y?>`)],
     ["in text after an XML declaration", doc(`<title>x${ch}y</title>`, '<?xml version="1.0"?>')],
     ["in a CDATA section that holds a <", doc(`<title><![CDATA[<a${ch}b>]]></title>`)],
-  ])("reads it %s, as libxml2 does", async (_label, xml) => {
+  ];
+
+  it.each(READ)("reads it %s, as libxml2 does", async (_label, xml) => {
     expect(await wellFormed(xml)).toBe(true);
     expect(outcomeOf(xml)).toBe("parsed");
   });

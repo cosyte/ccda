@@ -18,8 +18,8 @@ pnpm test
 
 ## The gate
 
-Run these from the repo root, in this order, before you push. CI runs steps 1 to 9 on Node 22, 24,
-and 26.
+Run these from the repo root, in this order, before you push. The `verify` job of CI runs steps 1
+to 9 on Node 22, 24 and 26, on Linux, Windows and macOS; the other steps are CI jobs of their own.
 
 1. `pnpm install --frozen-lockfile`
 2. `pnpm typecheck`
@@ -30,18 +30,24 @@ and 26.
 7. `pnpm test:coverage`
 8. `pnpm build`
 9. `pnpm attw`
-10. `pnpm conformance` (fetches its pinned artifacts, so it needs the network)
-11. `pnpm typecheck:examples`, `pnpm lint:examples`, `pnpm examples`
-12. `pnpm check:readme`, `pnpm check:claude-card`, `pnpm check:catalog`, `pnpm check:process`
-    (the `standards` job)
-13. `pnpm check:no-emdash`, `pnpm check:no-internal-refs`
-14. `pnpm exec cosyte-docs-content` (the docs-content structure check: the sidebar, front matter and
-    links into the generated reference; CI does not run it yet)
+10. `pnpm conformance` (the `conformance` job; it fetches its pinned artifacts, so it needs the
+    network)
+11. `pnpm typecheck:examples`, `pnpm lint:examples`, `pnpm examples` (the `examples` job)
+12. `pnpm check:readme`, `pnpm check:claude-card`, `pnpm check:catalog`, `pnpm check:process`,
+    `pnpm check:docs-content`, `pnpm check:docs-reference` (the `standards` job)
+13. `pnpm check:no-emdash`, `pnpm check:no-internal-refs` (the `no-emdash` and `no-internal-refs`
+    workflows)
 
-## Data
+## Rules
 
-Synthetic data only: real patient data never enters this repository, in a fixture, a test, an
-example, an issue, or a log.
+- Synthetic data only: real patient data never enters this repository, in a fixture, a test, an
+  example, an issue, or a log. Declare every synthetic identifier a fixture uses in
+  `scripts/phi-allow-list.txt`.
+- No value from a document reaches a warning, an error message, or a log line: say where, never
+  what.
+- Every changeset is a `patch`. A change a caller must act on says so in a paragraph that opens
+  `What a caller must change:`.
+- An explanation of how something works belongs in `docs-content/`, not in this file or the card.
 
 ## Contributing
 

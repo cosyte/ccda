@@ -11,6 +11,7 @@ import {
 } from "../src/index.js";
 import { FATAL_MESSAGES } from "../src/parser/errors.js";
 import { ALLERGY_ENTRY_SECTION, buildCcda } from "./__fixtures__/ccda.js";
+import { checkProperty } from "./property/_property.js";
 
 const fatalCodes = new Set<string>(Object.values(FATAL_CODES));
 
@@ -64,7 +65,8 @@ describe("fuzz, parseCcda never throws a non-fatal", () => {
   it(
     "survives arbitrary strings (only Tier-3 fatals may escape)",
     () => {
-      fc.assert(
+      checkProperty(
+        "survives arbitrary strings (only Tier-3 fatals may escape)",
         fc.property(fc.string(), (raw) => {
           try {
             parseCcda(raw);
@@ -83,7 +85,8 @@ describe("fuzz, parseCcda never throws a non-fatal", () => {
     "survives truncations of a valid document",
     () => {
       const full = buildCcda();
-      fc.assert(
+      checkProperty(
+        "survives truncations of a valid document",
         fc.property(fc.integer({ min: 0, max: full.length }), (cut) => {
           try {
             parseCcda(full.slice(0, cut));
@@ -102,7 +105,8 @@ describe("fuzz, parseCcda never throws a non-fatal", () => {
     "survives random byte injection into a valid document",
     () => {
       const full = buildCcda();
-      fc.assert(
+      checkProperty(
+        "survives random byte injection into a valid document",
         fc.property(
           fc.integer({ min: 0, max: full.length - 1 }),
           fc.string({ minLength: 1, maxLength: 4 }),

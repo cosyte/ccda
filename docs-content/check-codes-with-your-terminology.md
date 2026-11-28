@@ -96,9 +96,9 @@ Types you will import here: `TerminologyAdapter` (the contract you implement), `
 `CodeSlot` (the five slot names an adapter is consulted at). `checkCodeSlot` is the structural check
 that runs regardless of whether you supply an adapter.
 
-- [`TerminologyAdapter`](./api/README.md#terminologyadapter), [`TerminologyCoding`](./api/README.md#terminologycoding),
-  [`CodeValidationResult`](./api/README.md#codevalidationresult),
-  [`CodeTranslationResult`](./api/README.md#codetranslationresult) and [`CodeSlot`](./api/README.md#codeslot).
+- [`TerminologyAdapter`](./api/src.md#terminologyadapter), [`TerminologyCoding`](./api/src.md#terminologycoding),
+  [`CodeValidationResult`](./api/src.md#codevalidationresult),
+  [`CodeTranslationResult`](./api/src.md#codetranslationresult) and [`CodeSlot`](./api/src.md#codeslot).
 
 ## Related
 

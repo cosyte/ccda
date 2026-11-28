@@ -1,5 +1,5 @@
 /**
- * Clinical-entry extraction tests, the Phase 2 reconciliation triad (Problems,
+ * Clinical-entry extraction tests, the reconciliation triad (Problems,
  * Medications, Allergies). Covers Tier-1 happy-path extraction, the
  * safety-critical distinctions (negation vs nullFlavor, code vs narrative, dose/
  * route presence, concern status), and the code-system slot warnings. Every
@@ -1836,7 +1836,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
     });
 
     /**
-     * `CCDA-ARM-MULTI-CODE`. The residual `#62`'s refuters found and confirmed
+     * Every `<code>` on an arm is compared. The residual `#62`'s refuters found and confirmed
      * `PRE-EXISTING`: `armCodes` read only the FIRST `<code>` per arm, so an arm
      * carrying two had its second never compared and never mentioned. Same harm
      * class as the rest of this area, a silent pick between two products, one
@@ -2000,7 +2000,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
     });
 
     it("keeps the translation-only warning pointing where the coding actually is", () => {
-      // The trap #62 shipped once and this slice must not re-open. The
+      // The trap #62 shipped once and this change must not re-open. The
       // translation-only scan runs over the LEAD <code>s, the same list
       // selection drew from, so the element it returns is the selected one
       // exactly when the selected arm holds the coding: `position` and the
@@ -2012,9 +2012,9 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       // asserts a primary @code", which is FALSE on this very fixture, whose arm
       // asserts one on its second <code>, and it called the translation the
       // ONLY place the product was named, false on the same shape.
-      // CCDA-ARM-MULTI-CODE improved the disclosure around it (a
+      // Comparing every `<code>` on an arm improved the disclosure around it (a
       // MEDICATION_PRODUCT_CODE_REPEATED now fires beside it) and deliberately
-      // left the clause; CCDA-PLANNED-MED-ARM-CONFLICT-UNREACHABLE narrows it to
+      // left the clause; the planned-medication arm-conflict fix narrows it to
       // the LEAD <code>s, which is what selection actually reads.
       const doc = parseCcda(
         buildCcda({
@@ -2058,7 +2058,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       // product code stops being reported" is a false way to state this
       // invariant. Firing more means WITHHOLDING more.
       //
-      // `CCDA-ARM-MULTI-CODE` (every `<code>` on an arm reaches the COMPARISON,
+      // Comparing every `<code>` on an arm (every `<code>` reaches the COMPARISON,
       // selection deliberately untouched) left all nineteen of those rows
       // BYTE-IDENTICAL and moved only the eight it added. Every one of those
       // eight gained warnings, and **every one of them reads exactly what base
@@ -2215,7 +2215,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
             `<code nullFlavor="OTH"><translation code="${LISINOPRIL_INGREDIENT}" codeSystem="${RXNORM}"/><translation code="${LISINOPRIL_20MG}" codeSystem="${RXNORM}"/></code>`,
           ),
         ],
-        // CCDA-ARM-MULTI-CODE's rows: two <code>s on ONE arm, the elements
+        // The multi-code rows: two <code>s on ONE arm, the elements
         // `armCodes` used to drop before anything compared them.
         [
           "one material, two codes agreeing",
@@ -2370,7 +2370,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         );
         expect(withinKind.getMedications()[0]?.drug).toBeUndefined();
         expect(codes(withinKind.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
-        // And the same pair as two <code>s inside ONE arm (CCDA-ARM-MULTI-CODE).
+        // And the same pair as two <code>s inside ONE arm.
         // Every disagreeing shape above has to survive the innermost nesting
         // too, or the second <code> is back to being dropped in silence.
         const withinArm = parseCcda(buildCcda({ sections: materialCode(`${material}${labeled}`) }));
@@ -2397,7 +2397,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
 });
 
 /**
- * `CCDA-PLANNED-MED-ARM-CONFLICT-UNREACHABLE`. The Plan of Treatment is the
+ * The arm-conflict check on a planned medication. The Plan of Treatment is the
  * third `consumable` call site, and it was the one where none of the product
  * warnings could fire.
  *
@@ -2640,7 +2640,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
   });
 
   it("restores the tolerability argument: a drugless planned medication now carries an unquietable code", () => {
-    // `CCDA-PLANNED-CODE-SLOT`. This block used to pin the OPPOSITE, as a
+    // The drug code slot of a planned medication. This block used to pin the OPPOSITE, as a
     // measured PRE-EXISTING limit: `checkCodeSlot` was never called on a
     // PlannedItem.code, so MISSING_CODE_VALUE could not fire here, and the
     // conditional tolerability argument for MEDICATION_PRODUCT_ARM_UNEXPECTED
@@ -2715,7 +2715,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
     //
     // 1. THE NINE "no act code" ROWS COME BACK BYTE-IDENTICAL. Nothing on that
     //    path changed, and the performed-medication matrix above is unchanged
-    //    too, so this slice moves one call site and no other.
+    //    too, so this change moves one call site and no other.
     //
     // 2. THE NINE "act code present" ROWS ARE PURE GAIN. Base reads
     //    code=18629005 (a value in the ActSubstanceAdministrationCode slot: the
@@ -2737,7 +2737,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
     //    was said about it.
     //
     // 3. THE NINE "act code + narrative" ROWS MOVE ONLY ON CODE_NARRATIVE_MISMATCH,
-    //    AND THAT IS THIS SLICE'S EXCEPTION TO THE INVARIANT. Base fires it on
+    //    AND THAT IS THIS CHANGE'S EXCEPTION TO THE INVARIANT. Base fires it on
     //    NINE OF NINE, including the clean single arm and including the row
     //    whose structured drug contradicts the narrative. It could not do
     //    otherwise: it was comparing an act type's displayName against a
@@ -2766,13 +2766,13 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
     //    refuses, with no de-identified document to ground it. Stated, not
     //    quietly excluded.
     //
-    // 4. `CCDA-PLANNED-CODE-SLOT` MOVED THREE OF THESE TWENTY-SEVEN ROWS, ALL IN
-    //    ONE DIRECTION, measured by running this block against that slice's base
+    // 4. CHECKING THE PLANNED DRUG'S CODE SLOT MOVED THREE OF THESE TWENTY-SEVEN ROWS, ALL IN
+    //    ONE DIRECTION, measured by running this block against that change's base
     //    `src/`. The three "single arm, empty code" rows each GAINED
     //    MISSING_CODE_VALUE; the other twenty-four came back BYTE-IDENTICAL, and
     //    so did the performed-medication matrix above. No row's reading changed
     //    at all: `checkCodeSlot` only emits, it selects nothing and withholds
-    //    nothing, so unlike the two slices before it this one cannot break the
+    //    nothing, so unlike the two changes before it this one cannot break the
     //    invariant in either of its halves. State it plainly: no row goes from
     //    warned to silent, no row trades a safety-critical code for a weaker one,
     //    and no row stops handing back a code.
@@ -2801,7 +2801,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
         `<manufacturedMaterial><code nullFlavor="OTH"><translation code="${LISINOPRIL}" codeSystem="${RXNORM}"/></code></manufacturedMaterial>`,
       ],
       [
-        // THE ROW `CCDA-PLANNED-CODE-SLOT` MOVED, and the ONLY shape here it
+        // THE ROW THE CODE-SLOT CHECK MOVED, and the ONLY shape here it
         // moves. An arm whose <code> asserts neither a symbol nor a nullFlavor
         // used to come back as a truthy but empty CD in TOTAL SILENCE, where the
         // performed twin drew MISSING_CODE_VALUE. It now draws it too, in all
@@ -2835,7 +2835,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
         //
         // MISSING_CODE_SYSTEM and MISSING_CODE_VALUE are in the frame because
         // this is where wiring the slot shows, and it did:
-        // `CCDA-PLANNED-CODE-SLOT` moved exactly the three "single arm, empty
+        // The code-slot check moved exactly the three "single arm, empty
         // code" rows, each purely gaining MISSING_CODE_VALUE. Their absence from
         // the other twenty-four is a MEASUREMENT, not an assumption: every one of
         // those either names an RxNorm product (the `medication` binding expects
@@ -2895,12 +2895,12 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
 });
 
 /**
- * `CCDA-PLANNED-CODE-SLOT`. A `PlannedItem.code` on the `medicationActivity`
+ * The drug code slot of a planned medication. A `PlannedItem.code` on the `medicationActivity`
  * variant IS the drug, read from the same `consumable/manufacturedProduct` a
  * performed Medication Activity reads, but it was never handed to
  * `checkCodeSlot`, so the whole slot-check tier was unreachable there.
  *
- * The sharpest consequence, and the reason this is a slice rather than a tidy:
+ * The sharpest consequence, and the reason this is a behavior change rather than a tidy:
  * `MEDICATION_PRODUCT_ARM_UNEXPECTED` and `MEDICATION_PRODUCT_ARM_REPEATED` are
  * deliberately tolerable, and that rests on the claim that wherever they fire
  * without a `<code>` having been selected and read normally, an **unquietable**
@@ -3055,7 +3055,7 @@ describe("clinical entries, the drug slot on a Planned Medication Activity", () 
       material(`<code code="${LISINOPRIL}" nullFlavor="UNK"/>`),
     ],
     [
-      // THE SHARPEST FORM, verbatim from the item. Before this slice: one
+      // THE SHARPEST FORM. Before this change: one
       // profile-quietable warning over a planned drug with NO identity at all.
       "labeled arm only, empty code",
       `<manufacturedLabeledDrug><code/></manufacturedLabeledDrug>`,
@@ -3064,7 +3064,7 @@ describe("clinical entries, the drug slot on a Planned Medication Activity", () 
   ];
 
   it("pins the drug-slot matrix, planned against its performed twin, arm for arm", () => {
-    // THE BASE-MEASURED MATRIX for this slice, twenty-six rows over thirteen
+    // THE BASE-MEASURED MATRIX for this change, twenty-six rows over thirteen
     // shapes. Measured by running this block against base `src/` rather than
     // argued.
     //
@@ -3083,7 +3083,7 @@ describe("clinical entries, the drug slot on a Planned Medication Activity", () 
     // touches the `CD`, so no document can go from warned to silent here, no row
     // can trade a safety-critical code for a weaker one, and no row can stop
     // handing back a drug. That is the strongest form of the invariant this area
-    // states, and this is the first slice in the series able to satisfy it whole.
+    // states, and this is the first change in the series able to satisfy it whole.
     //
     // AFTER, THE TWO COLUMNS OF ALL THIRTEEN SHAPES AGREE EXACTLY, which is the
     // acceptance bar: a planned drug is the same coded value in the same
@@ -3188,7 +3188,7 @@ describe("clinical entries, the drug slot on a Planned Medication Activity", () 
 });
 
 /**
- * `CCDA-PLANNED-IMMUNIZATION-DROPPED`. A Planned Immunization Activity
+ * A dropped Planned Immunization Activity. A Planned Immunization Activity
  * (`…22.4.120`) matched no root in `PLANNED_VARIANTS`, so `getPlannedItems()`
  * returned **nothing** for it and raised **no warning at all**. A scheduled
  * vaccination vanished from the model in complete silence while round-tripping
@@ -3213,7 +3213,7 @@ describe("clinical entries, the drug slot on a Planned Medication Activity", () 
  * calls neither performed nor planned, so returning it here would contradict
  * this package's own mood model.
  *
- * The bar this block measures is **parity**, exactly as `CCDA-PLANNED-CODE-SLOT`
+ * The bar this block measures is **parity**, exactly as the code-slot check
  * measured it for the drug: a planned vaccine is the same coded value in the
  * same terminology at the same slot as a performed one, so it must draw the same
  * codes, arm for arm.
@@ -3361,14 +3361,14 @@ describe("clinical entries, a Planned Immunization Activity", () => {
   ];
 
   it("pins the vaccine-slot matrix, planned against its performed twin, arm for arm", () => {
-    // THE BASE-MEASURED MATRIX for this slice, twenty-six rows over thirteen
+    // THE BASE-MEASURED MATRIX for this change, twenty-six rows over thirteen
     // shapes, measured by running this block against base `src/` rather than
-    // argued. Unlike CCDA-PLANNED-CODE-SLOT, this slice changes what is
+    // argued. Unlike the code-slot check, this change alters what is
     // EXTRACTED, so it could move rows in both directions and was budgeted as if
     // it would.
     //
     // AGAINST BASE, ALL THIRTEEN `performed` ROWS COME BACK BYTE-IDENTICAL: this
-    // slice touches no performed path.
+    // change touches no performed path.
     //
     // ALL THIRTEEN `planned` ROWS MOVE, and every one of them moves from the
     // SAME base reading: `DROPPED (no PlannedItem)  | silent`. Base matched no
@@ -3531,7 +3531,7 @@ describe("clinical entries, a Planned Immunization Activity", () => {
     // The builder gained this variant with the parser, deliberately: until it
     // could emit the shape, no round-trip fixture could exercise it, and an
     // un-emittable shape is exactly what hid the defect this series' previous
-    // slice fixed. `effectiveTime` is required on this variant because the
+    // change fixed. `effectiveTime` is required on this variant because the
     // template makes it [1..1]. That is NOT unique to it: `…22.4.42` is [1..1]
     // too (CONF:1098-30468); the five non-substanceAdministration planned
     // templates are the [0..1] ones.
@@ -3565,13 +3565,13 @@ describe("clinical entries, a Planned Immunization Activity", () => {
 });
 
 /**
- * `CCDA-NESTED-PLANNED-ENTRIES`. `extractPlannedItems` read an `<entry>`'s own
+ * Nested planned entries. `extractPlannedItems` read an `<entry>`'s own
  * act and went no deeper, so every one of the seven planned templates vanished
  * without a word when it sat inside a **Planned Intervention Act**
  * (`…22.4.146`), the act R2.1 uses to group the interventions planned toward a
  * goal.
  *
- * **It is the same failure as `CCDA-PLANNED-IMMUNIZATION-DROPPED`, one markup
+ * **It is the same failure as the dropped Planned Immunization Activity, one markup
  * layer in and seven times the surface.** A planned drug or vaccination hanging
  * off an intervention came back as no item and no warning, round-tripping
  * byte-for-byte through `serializeCcda`, so a consumer asking
@@ -3966,7 +3966,7 @@ describe("clinical entries, planned entries nested in a Planned Intervention Act
     // MEASURED against base `src/`, not argued. Fourteen rows, one per kind per
     // placement, each placement holding the SAME act element.
     //
-    // 1. THE SEVEN "direct entry" ROWS COME BACK BYTE-IDENTICAL. This slice
+    // 1. THE SEVEN "direct entry" ROWS COME BACK BYTE-IDENTICAL. This change
     //    leaves the direct path untouched, and every pre-existing inline
     //    snapshot in this file still passes unchanged.
     //

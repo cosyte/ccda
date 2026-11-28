@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { cosyteVitest } from "@cosyte/vitest-config";
@@ -6,10 +7,9 @@ import { configDefaults } from "vitest/config";
 /**
  * Vitest config for @cosyte/ccda from the shared @cosyte/vitest-config standard.
  *
- * Per-directory >= 90 coverage gates on the core dir(s), under a repo-wide 100 floor on all four
- * metrics (`coverageThresholds` below). Add directories to `coverageDirs` as the
- * parser grows (e.g. "model", "serialize", "helpers", "builder"), mirror @cosyte/hl7's layout once
- * the corresponding source lands.
+ * The coverage floor is read from `quality-floor.json`, the one place the number is written, and
+ * held for `src/` as a whole and for each directory in `COVERAGE_DIRS` (`coverageThresholds`
+ * below). Add a directory there when one is added under `src/`.
  *
  * **THERE IS DELIBERATELY NO GLOBAL `testTimeout` HERE, AND PUTTING ONE BACK IS A REGRESSION.**
  * This file set `testTimeout: 10_000` and `hookTimeout: 10_000` until 2026-08-03. A global timeout
@@ -36,8 +36,8 @@ import { configDefaults } from "vitest/config";
  * that one test its own budget.
  *
  * Which tests carry a budget, and why each one's cost is not fixed, is stated at each of them.
- * The measurement that sized them is in the `CHANGELOG.md` entry for
- * `PARSER-TESTTIMEOUT-ASSERTS-AN-IDLE-BOX`, dated, where it cannot drift out from under this file.
+ * The measurement that sized them is in the `CHANGELOG.md` entry "The test suite no longer asserts
+ * an idle box", dated, where it cannot drift out from under this file.
  * Re-measure rather than inherit it, and do not put a number back here.
  *
  * **THE WORKING-TREE SNAPSHOT RUNS ALONE, AFTER EVERY OTHER FILE, AND THAT IS WHAT MAKES IT A
@@ -70,23 +70,51 @@ const WORKING_TREE_SNAPSHOT = "test/conformance/working-tree-is-clean.test.ts";
 const WINDOWS_ONLY_EXCLUDE: readonly string[] =
   process.platform === "win32" ? ["test/scripts/phi-scan.test.ts"] : [];
 
+/** The directories under `src/` that each carry the coverage floor on their own. */
+const COVERAGE_DIRS = [
+  "parser",
+  "model",
+  "model/types",
+  "helpers",
+  "serialize",
+  "profiles",
+  "builder",
+  "edit",
+  "arbitraries",
+];
+
+interface CoverageFloor {
+  readonly lines: number;
+  readonly branches: number;
+  readonly functions: number;
+  readonly statements: number;
+}
+
+/**
+ * The coverage floor in `quality-floor.json`. `pnpm quality:raise` raises it there and
+ * `ci / coverage-ratchet` refuses a lower one, so this file never writes a number of its own. A
+ * line no input can reach carries an inline `v8 ignore` comment naming why, rather than a lower
+ * number.
+ */
+function coverageFloor(): CoverageFloor {
+  const parsed = JSON.parse(
+    readFileSync(new URL("quality-floor.json", import.meta.url), "utf8"),
+  ) as { packages?: Record<string, { coverage?: CoverageFloor }> };
+  const floor = parsed.packages?.["."]?.coverage;
+  if (floor === undefined) throw new Error('quality-floor.json holds no coverage floor for "."');
+  const { lines, branches, functions, statements } = floor;
+  return { lines, branches, functions, statements };
+}
+
+const floor = coverageFloor();
+
 const config = cosyteVitest({
-  coverageDirs: [
-    "parser",
-    "model",
-    "model/types",
-    "helpers",
-    "serialize",
-    "profiles",
-    "builder",
-    "edit",
-    "arbitraries",
-  ],
-  // The repo-wide floor sits above the shared 90 gate: every metric is at 100, so a change that
-  // leaves a line, branch, function or statement unexercised fails here. A line no input can reach
-  // carries an inline `v8 ignore` comment naming why, rather than a lower number. The floor only
-  // rises; when the shared coverage ratchet lands in `@cosyte/vitest-config`, it starts from these.
-  coverageThresholds: { lines: 100, branches: 100, functions: 100, statements: 100 },
+  coverageDirs: COVERAGE_DIRS,
+  // The floor for `src/` as a whole and, replacing the shared 90 gate, for each directory.
+  coverageThresholds: {
+    ...floor,
+    ...Object.fromEntries(COVERAGE_DIRS.map((dir) => [`src/${dir}/**`, { ...floor }])),
+  },
   test: {
     globals: false,
     environment: "node",

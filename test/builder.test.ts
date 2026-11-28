@@ -1,5 +1,5 @@
 /**
- * Tests for the `buildCcda` document builder (CCDA-P7). The builder emits a
+ * Tests for the `buildCcda` document builder. The builder emits a
  * spec-clean C-CDA R2.1 CCD through the *same DOM the parser reads*, so the
  * central guarantees are:
  *
@@ -1393,7 +1393,7 @@ describe("buildCcda, functional/mental status organizers", () => {
     expect(functional.map((f) => f.code?.code)).toContain("54520-2");
     expect(functional.filter((f) => f.code?.code === "54522-8")).toHaveLength(3);
     expect(mental.every((f) => f.code?.code === "373930000")).toBe(true);
-    // Nothing is flagged as an assessment scale (none emitted this slice).
+    // Nothing is flagged as an assessment scale (this document emits none).
     expect(functional.every((f) => f.assessmentScale === undefined)).toBe(true);
     expect(doc.warnings).toEqual([]);
   });
@@ -3458,17 +3458,17 @@ describe("buildCcda, a narrative label is refused rather than fabricated", () =>
       expect(xml, field).not.toContain("No known allergies");
     }
   });
-  // S0352-ccda-7's own suite follows the closing brace below.
+  // The Discharge Summary suite follows the closing brace below.
 });
 
 /**
- * S0352-ccda-7: the inpatient Discharge Summary, the third document type `buildCcda` emits.
+ * The inpatient Discharge Summary, the third document type `buildCcda` emits.
  *
  * Every test below names the criterion it grades QUALIFIED with this spec's id (`S0352 AC-n`).
  * The conformance suite already carries bare `AC-1` through `AC-8` names from an earlier spec,
  * so an unqualified id here would grade nothing anybody could find (`testing` T1).
  */
-describe("S0352-ccda-7: buildCcda emits an inpatient Discharge Summary", () => {
+describe("buildCcda emits an inpatient Discharge Summary", () => {
   /** The Discharge Summary document template, read off the pinned normative R2.1 Schematron. */
   const DISCHARGE_SUMMARY_TEMPLATE = "2.16.840.1.113883.10.20.22.1.8";
   /**
