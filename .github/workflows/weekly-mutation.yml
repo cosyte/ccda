@@ -35,7 +35,10 @@ jobs:
     uses: cosyte/.github/.github/workflows/weekly-mutation.yml@398cd4ded647dddd9f2e220ceb042840f59e1426 # the release of 398cd4ded647
     with:
       mutate-cmd: "pnpm mutate:full"
-      # A file is in exactly one shard, by the hash of its path. 16, the most the shared job takes:
-      # the builder alone is a fifth of `src/`, and a first run on fewer shards would near the
-      # shared job's bound of 340 minutes.
-      shard-count: 16
+      # A file is in exactly one shard, by the hash of its path, so the count decides which files
+      # share a shard. At 16, `src/parser/xml-tree.ts` (the XML reader, whose mutants nearly every
+      # test covers) shared one with `src/parser/required-sections.ts` and `src/edit/text-surface.ts`,
+      # and that shard ran past the shared job's bound of 340 minutes. At 14 the reader shares its
+      # shard only with files whose mutants few tests cover, and no other shard holds two such files
+      # but the builder's. Changing the count starts every shard from nothing once.
+      shard-count: 14
