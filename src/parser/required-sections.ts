@@ -265,12 +265,12 @@ const R21_SCOPED_SECTIONS: Partial<Readonly<Record<DocumentType, ReadonlySet<str
  * How a required-section lookup should treat version-scoped SHALL constraints.
  *
  * **Two routes, and the newer one is a superset.** `r21Stamped` is the published
- * two-state option and its behavior is a compatibility contract: it is
+ * two-state option and its behaviour is a compatibility contract: it is
  * unchanged, and `requiredSectionKeys("ccd", { r21Stamped: false })` returns
  * exactly what it always returned. `stamp` is the three-state route, added
  * because a boolean cannot express the third state at all (see
  * {@link TemplateStampReading}) and repurposing it would have moved a published
- * behavior rather than adding one. When both are supplied, `stamp` wins: it is
+ * behaviour rather than adding one. When both are supplied, `stamp` wins: it is
  * strictly more specific.
  */
 export interface RequiredSectionOptions {
@@ -488,7 +488,7 @@ export interface TracedRequiredSection {
 /**
  * Why a SHALL section the source names is **not** asserted. Three reasons
  * exist. The first two are facts about the parser or the source, and neither is
- * a judgment call; the third is a decision, and says so:
+ * a judgement call; the third is a decision, and says so:
  *
  * - `outside-section-catalog`: this parser does not recognize the section at
  *   all, so it can neither find it nor honestly report it missing.

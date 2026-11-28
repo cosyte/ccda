@@ -142,7 +142,7 @@ export const SAFETY_CRITICAL_CODES: ReadonlySet<WarningCode> = immutableSet<Warn
   // for the same reason: an undeclared absence at a safety-critical slot,
   // where a reader cannot tell an absent concept from one lost in
   // transformation. It is also effectively the lone signal: with no symbol there
-  // is nothing for a TerminologyAdapter to recognize, so SEMANTIC_CODE_INVALID
+  // is nothing for a TerminologyAdapter to recognise, so SEMANTIC_CODE_INVALID
   // is not a signal that can be relied on behind it.
   WARNING_CODES.MISSING_CODE_VALUE,
   // A substanceAdministration with no coded product on any arm the parser

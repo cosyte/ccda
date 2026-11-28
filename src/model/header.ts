@@ -216,7 +216,7 @@ export interface CcdaCustodian {
 
 /**
  * A parsed `componentOf/encompassingEncounter`: the encounter the document
- * summarizes, which an inpatient Discharge Summary carries (CONF:1198-8471,
+ * summarises, which an inpatient Discharge Summary carries (CONF:1198-8471,
  * -8472).
  *
  * `effectiveTime` is the encounter period as an {@link IVL_TS}, so each bound
@@ -289,7 +289,7 @@ export interface RelatedDocument {
  * {@link RelatedDocument}.
  *
  * The three participation readings answer "who wrote it, who holds it, and what
- * encounter it summarizes". `authorship` is the document-level author reading
+ * encounter it summarises". `authorship` is the document-level author reading
  * (its `inherited` is always `false`: the document is the outermost level, so
  * there is nothing for it to inherit from), `custodian` the organization
  * responsible for the document, and `encompassingEncounter` the
@@ -418,7 +418,7 @@ export function buildHeader(root: Element, ctx: ParseCtx): CcdaHeader {
  * absent rather than empty and nothing else in the header is substituted for it.
  *
  * An `enclosing` reading that was itself inherited stays `inherited` on the way
- * down: it is still not this level's own, however many levels it has traveled.
+ * down: it is still not this level's own, however many levels it has travelled.
  *
  * @internal
  */

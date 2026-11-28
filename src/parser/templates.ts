@@ -526,7 +526,7 @@ const SECTION_CATALOG: readonly SectionInfo[] = [
     // `CONF:1198-15378` and stamped the LOINC name "LOINC 2.82", an unverified
     // release number that could not be checked from this repo (LOINC ships each
     // February and August). Both were invented precision and were removed rather
-    // than re-guessed. Nothing here matches on a display string, so no behavior
+    // than re-guessed. Nothing here matches on a display string, so no behaviour
     // depends on either. What IS load-bearing and IS verified in-repo is the
     // OID's distinctness from `…22.2.3` (Results) and the root-primary matching
     // contract, both pinned in `test/parse.test.ts`. **The OID itself is this

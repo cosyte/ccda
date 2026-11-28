@@ -8,7 +8,7 @@
  * {@link parseV3DateTime}, the function behind `TS.date`, zero-fills every component a
  * truncated value did not state and resolves an offset-less value **as if it were UTC**, so
  * a `TS` whose `raw` is `"20260628"` arrives carrying the instant `2026-06-28T00:00:00.000Z`
- * whatever zone the sending system wrote it in. That behavior is unchanged here and stays
+ * whatever zone the sending system wrote it in. That behaviour is unchanged here and stays
  * unchanged: it is a published field, and a consumer reading `ts.date` today reads exactly
  * what it read before.
  *
@@ -216,7 +216,7 @@ function statedTs(value: TS | null | undefined): StatedTs | undefined {
  *
  * A `-0000` token arithmetically yields negative zero, and `Object.is(-0, 0)` is `false`, so a
  * caller writing the obvious `parts.offsetMinutes === 0` check (or a test writing `toBe(0)`)
- * would be told a stated zero offset is not zero. It is normalized to positive zero here.
+ * would be told a stated zero offset is not zero. It is normalised to positive zero here.
  * Nothing is lost: `TS.raw` still carries the token the sender wrote.
  *
  * @internal

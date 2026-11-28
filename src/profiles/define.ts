@@ -2,7 +2,7 @@
  * `defineCcdaProfile()`, the public factory for building immutable
  * {@link CcdaProfile} objects with the safety rules enforced and `describe()`
  * attached. Mirrors the sibling `@cosyte/hl7` `defineProfile()` shape (name /
- * lineage / `extends`-merge / `describe`) while modeling C-CDA quirks
+ * lineage / `extends`-merge / `describe`) while modelling C-CDA quirks
  * (tolerated warning codes with provenance) rather than HL7 v2 Z-segments.
  *
  * Zero runtime deps. No `any`; immutability at the return boundary via
