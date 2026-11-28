@@ -37,4 +37,8 @@ jobs:
     uses: cosyte/.github/.github/workflows/release.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1 # workflows-2026-11-28-ee3e8abed802
     with:
       package-name: "@cosyte/ccda"
+      # Before the publish: the packed tarball installs into a clean directory and every entry
+      # loads, and every docs sample runs against that tarball.
+      run-package-checks: true
+      run-tarball-samples: true
     secrets: inherit
