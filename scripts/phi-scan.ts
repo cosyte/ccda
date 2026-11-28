@@ -165,7 +165,10 @@ function parseAttrs(tagBody: string): Record<string, string> {
 }
 
 /** The attributes of every `<localName ...>` start tag, with its offset. */
-function* elementTags(text: string, localName: string): Generator<[Record<string, string>, number]> {
+function* elementTags(
+  text: string,
+  localName: string,
+): Generator<[Record<string, string>, number]> {
   const n = reEscape(localName);
   const re = new RegExp(`<(?:[\\w.-]+:)?${n}\\b([^>]*?)/?>`, "gi");
   for (const m of text.matchAll(re)) yield [parseAttrs(m[1] ?? ""), m.index];
