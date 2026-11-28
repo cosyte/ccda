@@ -39,6 +39,6 @@ jobs:
       # share a shard. At 16, `src/parser/xml-tree.ts` (the XML reader, whose mutants nearly every
       # test covers) shared one with `src/parser/required-sections.ts` and `src/edit/text-surface.ts`,
       # and that shard ran past the shared job's bound of 340 minutes. At 14 the reader shares its
-      # shard only with files whose mutants few tests cover, and no other shard holds two such files
-      # but the builder's. Changing the count starts every shard from nothing once.
+      # shard only with files whose mutants few tests cover. Changing the count starts every shard
+      # from nothing once.
       shard-count: 14
