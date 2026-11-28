@@ -111,5 +111,5 @@ version at or before `0.0.4`, treat those log lines as potentially carrying docu
 - [Warning and error codes](./warning-codes.md) gives the meaning of every warning, fatal and edit
   error code.
 - [Tolerance and the warning model](./spec-notes-tolerance.md) explains the warning codes, and the
-  reference lists every one under [`WARNING_CODES`](./api/README.md#warning_codes) and every fatal
-  code under [`FATAL_CODES`](./api/README.md#fatal_codes).
+  reference lists every one under [`WARNING_CODES`](./api/src.md#warning_codes) and every fatal
+  code under [`FATAL_CODES`](./api/src.md#fatal_codes).

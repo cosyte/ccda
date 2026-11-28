@@ -87,13 +87,13 @@ factory's input), `QuirkTolerance` (one declared deviation, with its `rationale`
 optional structural narrowing, on `sectionCode` or `templateId` only), `ProfileProvenance` (the cited
 grounding) and `ProfileAttribution` (what a parsed document records about the profile that shaped it).
 
-- [`defineCcdaProfile`](./api/README.md#defineccdaprofile), [`ccdaProfiles`](./api/README.md#ccdaprofiles),
-  [`getCcdaProfile`](./api/README.md#getccdaprofile), [`listCcdaProfiles`](./api/README.md#listccdaprofiles),
-  [`setDefaultCcdaProfile`](./api/README.md#setdefaultccdaprofile) and
-  [`isSafetyCriticalCode`](./api/README.md#issafetycriticalcode).
-- [`CcdaProfile`](./api/README.md#ccdaprofile), [`DefineCcdaProfileOptions`](./api/README.md#defineccdaprofileoptions),
-  [`QuirkTolerance`](./api/README.md#quirktolerance) and
-  [`ProfileAttribution`](./api/README.md#profileattribution).
+- [`defineCcdaProfile`](./api/src.md#defineccdaprofile), [`ccdaProfiles`](./api/src.md#ccdaprofiles),
+  [`getCcdaProfile`](./api/src.md#getccdaprofile), [`listCcdaProfiles`](./api/src.md#listccdaprofiles),
+  [`setDefaultCcdaProfile`](./api/src.md#setdefaultccdaprofile) and
+  [`isSafetyCriticalCode`](./api/src.md#issafetycriticalcode).
+- [`CcdaProfile`](./api/src.md#ccdaprofile), [`DefineCcdaProfileOptions`](./api/src.md#defineccdaprofileoptions),
+  [`QuirkTolerance`](./api/src.md#quirktolerance) and
+  [`ProfileAttribution`](./api/src.md#profileattribution).
 
 ## Related
 

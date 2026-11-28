@@ -63,13 +63,13 @@ into a thrown `CcdaParseError` carrying the same code: a spec-conformance gate f
 
 ## Reference
 
-- [`parseCcda`](./api/README.md#parseccda) and its [`ParseCcdaOptions`](./api/README.md#parseccdaoptions)
+- [`parseCcda`](./api/src.md#parseccda) and its [`ParseCcdaOptions`](./api/src.md#parseccdaoptions)
   (`onWarning`, `strict`).
-- [`CcdaWarning`](./api/README.md#ccdawarning) and [`CcdaPosition`](./api/README.md#ccdaposition):
+- [`CcdaWarning`](./api/src.md#ccdawarning) and [`CcdaPosition`](./api/src.md#ccdaposition):
   what each warning carries.
 - [Warning and error codes](./warning-codes.md): what every code means, and which a profile may
   never quiet.
-- [`WARNING_CODES`](./api/README.md#warning_codes) and [`FATAL_CODES`](./api/README.md#fatal_codes).
+- [`WARNING_CODES`](./api/src.md#warning_codes) and [`FATAL_CODES`](./api/src.md#fatal_codes).
 
 ## Related
 
