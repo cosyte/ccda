@@ -16,6 +16,8 @@
  *   - a dashed-SSN and a non-test email in narrative
  *   - three bypass vectors the refuter hunts: XML entity encoding, CDATA, and a
  *     namespace-prefixed / mixed-case element name
+ *   - a report that names the place and the rule and never prints the text it
+ *     matched, whichever detector matched it
  *   - the committed corpus (all-mode) is clean
  *   - coded values + a template OID matching the SSN OID do NOT trip
  *   - the --allow-fixture override-log gate
@@ -137,6 +139,23 @@ function scan(name: string, content: string): RunResult {
   return runScanner([path]);
 }
 
+/** The locus of every finding a run reported, one entry per finding. */
+function loci(r: RunResult): string[] {
+  return [...r.stderr.matchAll(/^ {2}locus=(\S+) \(/gm)].map((m) => m[1] ?? "");
+}
+
+/**
+ * Assert a run reported exactly these findings, by locus, in any order.
+ *
+ * A finding names the place and the rule and never the text it matched, so the report
+ * cannot say WHICH token was caught. The exact set of loci can: every fixture here is a
+ * clean synthetic document plus the tokens the case plants, so a finding at each planted
+ * locus, and no other finding, is the planted tokens being caught.
+ */
+function expectLoci(r: RunResult, expected: string[]): void {
+  expect(loci(r).sort(), `stderr: ${r.stderr}`).toEqual([...expected].sort());
+}
+
 beforeAll(() => {
   dir = mkdtempSync(join(tmpdir(), "ccda-phi-scan-"));
 });
@@ -240,8 +259,7 @@ describe("phi-scan: names", () => {
   it("catches a real patient family name", () => {
     const r = scan("name.xml", doc(`<section><text><family>Anderson</family></text></section>`));
     expect(r.code).toBe(1);
-    expect(r.stderr).toMatch(/name\/family/);
-    expect(r.stderr).toMatch(/Anderson/);
+    expectLoci(r, ["name/family"]);
   });
 
   it("skips a single-letter middle initial (not identifying)", () => {
@@ -258,8 +276,7 @@ describe("phi-scan: names", () => {
       </name></assignedPerson></assignedAuthor></author>`),
     );
     expect(r.code).toBe(1);
-    expect(r.stderr).toMatch(/Kowalski/);
-    expect(r.stderr).toMatch(/Ewa/);
+    expectLoci(r, ["name/given", "name/family"]);
   });
 
   it("catches a bare (unstructured) name element", () => {
@@ -268,7 +285,8 @@ describe("phi-scan: names", () => {
       doc(`<informant><relatedEntity><name>Chidi Okafor</name></relatedEntity></informant>`),
     );
     expect(r.code).toBe(1);
-    expect(r.stderr).toMatch(/Okafor/);
+    // One finding per word of the bare name.
+    expectLoci(r, ["name", "name"]);
   });
 });
 
@@ -276,14 +294,13 @@ describe("phi-scan: date of birth (birthTime@value)", () => {
   it("catches a DOB not in the allow-list", () => {
     const r = scan("dob.xml", doc(`<observation><birthTime value="19770707"/></observation>`));
     expect(r.code).toBe(1);
-    expect(r.stderr).toMatch(/birthTime@value/);
-    expect(r.stderr).toMatch(/19770707/);
+    expectLoci(r, ["birthTime@value"]);
   });
 
   it("catches a partial (YYYYMM) DOB", () => {
     const r = scan("dob6.xml", doc(`<subject><birthTime value="197711"/></subject>`));
     expect(r.code).toBe(1);
-    expect(r.stderr).toMatch(/197711/);
+    expectLoci(r, ["birthTime@value"]);
   });
 });
 
@@ -306,7 +323,7 @@ describe("phi-scan: identifiers", () => {
       doc(`<patientRole><id root="2.16.840.1.113883.19.5" extension="48291043"/></patientRole>`),
     );
     expect(r.code).toBe(1);
-    expect(r.stderr).toMatch(/48291043/);
+    expectLoci(r, ["id@extension"]);
     expect(r.stderr).toMatch(/MRN/);
   });
 
@@ -316,7 +333,8 @@ describe("phi-scan: identifiers", () => {
       doc(`<patientRole><id root="2.16.840.1.113883.19.5" extension="1234509876"/></patientRole>`),
     );
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toMatch(/1234509876/);
+    expectLoci(r, ["id@extension"]);
+    expect(r.stderr).toMatch(/MRN/);
   });
 });
 
@@ -330,13 +348,13 @@ describe("phi-scan: a real document is caught regardless of extension", () => {
   it("catches PHI in a native .cda document", () => {
     const r = scan("record.cda", doc(`<section><family>Anderson</family></section>`));
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toMatch(/Anderson/);
+    expectLoci(r, ["name/family"]);
   });
 
   it("catches PHI in a native .ccda document", () => {
     const r = scan("record.ccda", doc(`<observation><birthTime value="19770707"/></observation>`));
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toMatch(/19770707/);
+    expectLoci(r, ["birthTime@value"]);
   });
 
   it("catches a document by content marker even under a non-CDA extension", () => {
@@ -344,7 +362,7 @@ describe("phi-scan: a real document is caught regardless of extension", () => {
     // detection follows the bytes, not the file name.
     const r = scan("pasted.txt", doc(`<section><family>Kowalski</family></section>`));
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toMatch(/Kowalski/);
+    expectLoci(r, ["name/family"]);
   });
 });
 
@@ -359,10 +377,7 @@ describe("phi-scan: address", () => {
       </addr>`),
     );
     expect(r.code).toBe(1);
-    expect(r.stderr).toMatch(/streetAddressLine/);
-    expect(r.stderr).toMatch(/Evergreen/);
-    expect(r.stderr).toMatch(/Springfield/);
-    expect(r.stderr).toMatch(/62704/);
+    expectLoci(r, ["streetAddressLine", "city", "postalCode"]);
   });
 });
 
@@ -400,28 +415,35 @@ describe("phi-scan: free-text shape checks", () => {
 
 describe("phi-scan: structured scan is not silently bypassed (refuter regressions)", () => {
   it("decodes XML character references before matching a name", () => {
-    // <family>&#x53;mith</family> -> "Smith"
-    const r = scan("entity.xml", doc(`<section><family>&#x53;mith</family></section>`));
+    // Every letter of "Smith" is written as a character reference. A finding names the
+    // locus and never the token, so the report cannot show that the name was decoded,
+    // and the fixture has to: undecoded, this text holds no two adjacent letters, which
+    // is nothing the name detector flags, and the document would scan clean. With one
+    // letter encoded (`&#x53;mith`) the undecoded rest would be flagged at the same
+    // locus, and the case would pass whether or not the scanner decoded anything.
+    const encoded = "&#x53;&#x6d;&#x69;&#x74;&#x68;";
+    expect(encoded, "premise: undecoded, it holds no name token").not.toMatch(/\p{L}{2}/u);
+    const r = scan("entity.xml", doc(`<section><family>${encoded}</family></section>`));
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toMatch(/Smith/);
+    expectLoci(r, ["name/family"]);
   });
 
   it("reads a name wrapped in a CDATA section", () => {
     const r = scan("cdata.xml", doc(`<section><family><![CDATA[Nakamura]]></family></section>`));
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toMatch(/Nakamura/);
+    expectLoci(r, ["name/family"]);
   });
 
   it("matches a namespace-prefixed element name", () => {
     const r = scan("prefixed.xml", doc(`<section><v3:family>Petrov</v3:family></section>`));
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toMatch(/Petrov/);
+    expectLoci(r, ["name/family"]);
   });
 
   it("matches an element name case-insensitively", () => {
     const r = scan("case.xml", doc(`<section><FAMILY>Ivanova</FAMILY></section>`));
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toMatch(/Ivanova/);
+    expectLoci(r, ["name/family"]);
   });
 
   it("keeps hand-written src-style .ts (no CDA marker) on the text-only pass", () => {
@@ -431,6 +453,87 @@ describe("phi-scan: structured scan is not silently bypassed (refuter regression
     writeFileSync(path, 'export const label = "family: Anderson";\n');
     const r = runScanner([path]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// A finding names the place and the rule, never the text it matched
+// ---------------------------------------------------------------------------
+
+describe("phi-scan: a finding never carries the text it matched", () => {
+  it("prints none of the planted tokens, on either stream, whichever detector caught them", () => {
+    // The report goes to stderr, and in CI that is the log of a public repository: a
+    // finding that quoted its match would publish the identifier the scan caught. One
+    // synthetic token is planted for each detector, so no detector's line goes
+    // unchecked. Every token is one this file already plants elsewhere, and the two
+    // SSN shapes are built from parts so no literal one lives in this source.
+    const planted = {
+      given: "Corvin",
+      family: "Ashgrove",
+      bareName: "Okafor",
+      dob: "19731105",
+      ssnByOid: ["529", "44", "7311"].join(""),
+      mrn: "4471902238",
+      street: "4417 Kestrel Hollow Way",
+      city: "Marlingford",
+      zip: "44107",
+      phone: "tel:+1-216-448-7712",
+      dashedSsn: ["9", "00", "55", "00", "00"]
+        .join("")
+        .replace(/^(\d{3})(\d{2})(\d{4})$/, "$1-$2-$3"),
+      email: "a@realclinic.example",
+    };
+    const r = scan(
+      "no-matched-text.xml",
+      `<?xml version="1.0"?>
+<ClinicalDocument xmlns="urn:hl7-org:v3">
+  <recordTarget><patientRole>
+    <id root="2.16.840.1.113883.4.1" extension="${planted.ssnByOid}"/>
+    <id root="1.2.3.4" extension="${planted.mrn}"/>
+    <addr>
+      <streetAddressLine>${planted.street}</streetAddressLine>
+      <city>${planted.city}</city>
+      <postalCode>${planted.zip}</postalCode>
+    </addr>
+    <telecom value="${planted.phone}"/>
+    <patient>
+      <name><given>${planted.given}</given><family>${planted.family}</family></name>
+      <birthTime value="${planted.dob}"/>
+    </patient>
+  </patientRole></recordTarget>
+  <informant><relatedEntity><name>${planted.bareName}</name></relatedEntity></informant>
+  <component><structuredBody><section>
+    <text>${planted.dashedSsn} ${planted.email}</text>
+  </section></structuredBody></component>
+</ClinicalDocument>
+`,
+    );
+
+    // Premise: every planted token was caught, one finding each. An output that leaves
+    // out a token the scanner never flagged would prove nothing.
+    expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+    expect(r.stderr).toContain("12 hit(s) across 1 file(s)");
+
+    const output = `${r.stdout}${r.stderr}`;
+    for (const [what, token] of Object.entries(planted)) {
+      expect(output, `the planted ${what} is in the scanner's output`).not.toContain(token);
+    }
+
+    // What a finding does carry: the locus each token was found at.
+    expectLoci(r, [
+      "name/given",
+      "name/family",
+      "name",
+      "birthTime@value",
+      "id@extension", // the SSN by OID
+      "id@extension", // the bare-numeric MRN
+      "streetAddressLine",
+      "city",
+      "postalCode",
+      "telecom@value",
+      "(ssn)",
+      "(email)",
+    ]);
   });
 });
 
@@ -685,7 +788,7 @@ describe("phi-scan: enumeration TOCTOU", () => {
     writeFileSync(join(repo, "leak.xml"), doc(`<section><family>Anderson</family></section>`));
     const r = runScannerIn(repo, null);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toMatch(/Anderson/);
+    expectLoci(r, ["name/family"]);
   });
 });
 
@@ -722,7 +825,7 @@ describe("phi-scan: a non-regular entry refuses the scan", () => {
     writeFileSync(join(repo, "copy.xml"), readFileSync(file, "utf8"));
     const r = runScannerIn(repo, null);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toMatch(/Anderson/);
+    expectLoci(r, ["name/family"]);
   });
 
   it("all-mode REFUSES a symlink to a PHI-bearing file (base read it as clean)", () => {
@@ -902,7 +1005,7 @@ describe("phi-scan: a non-regular entry refuses the scan", () => {
     gitIn(repo, ["add", "leak.xml"]);
     const r = runScannerArgsIn(repo, ["--staged"]);
     expect(r.code, `stdout: ${r.stdout}`).toBe(1);
-    expect(r.stderr).toMatch(/Anderson/);
+    expectLoci(r, ["name/family"]);
   });
 });
 
@@ -988,7 +1091,7 @@ describe("phi-scan: a staged rename is enumerated", () => {
     const r = runScannerArgsIn(repo, ["--staged"]);
     expect(r.code, `stdout: ${r.stdout}`).toBe(1);
     expect(r.stderr).toMatch(/renamed\.xml/);
-    expect(r.stderr).toMatch(/Anderson/);
+    expectLoci(r, ["name/family"]);
   });
 
   it.each([
@@ -1269,15 +1372,15 @@ describe("phi-scan: the corpus both routes used to skip", () => {
 
     const all = runScannerIn(repo, null);
     expect(all.code, `all stderr: ${all.stderr}`).toBe(1);
-    expect(all.stderr).toMatch(/Anderson/);
+    expectLoci(all, ["name/family"]);
 
     const staged = runScannerArgsIn(repo, ["--staged"]);
     expect(staged.code, `staged stderr: ${staged.stderr}`).toBe(1);
-    expect(staged.stderr).toMatch(/Anderson/);
+    expectLoci(staged, ["name/family"]);
 
     const paths = runScannerArgsIn(repo, ["notes.md"]);
     expect(paths.code, `paths stderr: ${paths.stderr}`).toBe(1);
-    expect(paths.stderr).toMatch(/Anderson/);
+    expectLoci(paths, ["name/family"]);
   });
 
   it("exempts CHANGELOG.md from the STRUCTURED scan only, and keeps the shape pass on it", () => {
@@ -1299,7 +1402,8 @@ describe("phi-scan: the corpus both routes used to skip", () => {
     const shaped = runScannerIn(repo, null);
     expect(shaped.code, `stderr: ${shaped.stderr}`).toBe(1);
     expect(shaped.stderr).toContain("CHANGELOG.md");
-    expect(shaped.stderr).not.toMatch(/Anderson/);
+    // The dashed SSN and nothing else: no name finding, so the structured scan did not run.
+    expectLoci(shaped, ["(ssn)"]);
 
     // ...and the exemption does not leak to a neighbour.
     writeFileSync(join(repo, "CHANGELOG.md"), "# changelog\n");
@@ -1307,7 +1411,7 @@ describe("phi-scan: the corpus both routes used to skip", () => {
     gitIn(repo, ["add", "CHANGELOG.md", "HISTORY.md"]);
     const neighbour = runScannerIn(repo, null);
     expect(neighbour.code, `stderr: ${neighbour.stderr}`).toBe(1);
-    expect(neighbour.stderr).toMatch(/Anderson/);
+    expectLoci(neighbour, ["name/family"]);
     expect(neighbour.stderr).toContain("HISTORY.md");
   });
 
@@ -1331,7 +1435,7 @@ describe("phi-scan: the corpus both routes used to skip", () => {
     gitIn(repo, ["add", ".changeset/sour-pandas-clap.md"]);
     const withMarker = runScannerIn(repo, null);
     expect(withMarker.code, `stderr: ${withMarker.stderr}`).toBe(1);
-    expect(withMarker.stderr).toMatch(/Anderson/);
+    expectLoci(withMarker, ["name/family"]);
 
     // (b) marker-free: the structured detectors do NOT run. The bound stops here.
     writeFileSync(cs, '---\n"@cosyte/ccda": patch\n---\n\n<family>Anderson</family>\n');
@@ -1367,7 +1471,7 @@ describe("phi-scan: the corpus both routes used to skip", () => {
     gitIn(repo, ["add", "package.json"]);
     const sibling = runScannerIn(repo, null);
     expect(sibling.code, `stderr: ${sibling.stderr}`).toBe(1);
-    expect(sibling.stderr).toMatch(/j\.doe@cosyte\.com/);
+    expectLoci(sibling, ["(email)"]);
   });
 });
 
@@ -1421,15 +1525,17 @@ describe("phi-scan: the all-mode sweep reads the bytes git carries", () => {
 
   /** Every locus the payload above is meant to trip, asserted together. */
   function expectWholeIdentityCaught(r: RunResult): void {
-    expect(r.stderr).toMatch(/Corvin/);
-    expect(r.stderr).toMatch(/Ashgrove/);
-    expect(r.stderr).toMatch(/19731105/);
-    expect(r.stderr).toMatch(/name\/given/);
-    expect(r.stderr).toMatch(/birthTime@value/);
-    expect(r.stderr).toMatch(/id@extension/);
-    expect(r.stderr).toMatch(/streetAddressLine/);
-    expect(r.stderr).toMatch(/postalCode/);
-    expect(r.stderr).toMatch(/telecom@value/);
+    expectLoci(r, [
+      "name/given",
+      "name/family",
+      "birthTime@value",
+      "id@extension", // the SSN by OID
+      "id@extension", // the bare-numeric MRN
+      "streetAddressLine",
+      "city",
+      "postalCode",
+      "telecom@value",
+    ]);
   }
 
   /** Commit `content` at `rel` in a throwaway repo, then hand the repo back. */
@@ -1726,7 +1832,7 @@ describe("phi-scan: positive control over the corpus this repo claims to clear",
     const fired = runScannerIn(clone, null);
     expect(fired.code, `stderr: ${fired.stderr}`).toBe(1);
     expect(fired.stderr).toMatch(/control-record\.xml/);
-    expect(fired.stderr).toMatch(/Ashgrove/);
+    expectLoci(fired, ["name/family"]);
   });
 
   it("fires on the copied corpus when the marker is reachable ONLY through git", () => {
@@ -1747,7 +1853,7 @@ describe("phi-scan: positive control over the corpus this repo claims to clear",
     const fired = runScannerIn(clone, null);
     expect(fired.code, `stderr: ${fired.stderr}`).toBe(1);
     expect(fired.stderr).toMatch(/control-record\.xml \(as git carries it\)/);
-    expect(fired.stderr).toMatch(/Ashgrove/);
+    expectLoci(fired, ["name/family"]);
   });
 });
 
@@ -1788,7 +1894,11 @@ describe("phi-scan: the completeness rule", () => {
   const ABSENT = "test/fixtures/completeness-absent.txt";
   /** A dashed SSN: the shape pass finds it at any path, under any extension. */
   const PAYLOAD = "patient ssn 123-45-6789 on file\n";
-  const MARKER = "123-45-6789";
+  /**
+   * All a report says about the violator: its path and the rule that fired, never the
+   * SSN itself. These two lines are the evidence that a run opened the violator.
+   */
+  const VIOLATOR_HIT = `[phi-scan] HIT: ${VIOLATOR}\n  locus=(ssn) (dashed SSN pattern)\n`;
   const CLEAN = "nothing to see here\n";
 
   /**
@@ -1848,7 +1958,7 @@ describe("phi-scan: the completeness rule", () => {
     const corpus = makeCorpus();
     const hit = runIn(corpus, SCANNER_PATH, [VIOLATOR]);
     expect(hit.code, `stderr: ${hit.stderr}`).toBe(1);
-    expect(hit.stderr).toContain(MARKER);
+    expect(hit.stderr).toContain(VIOLATOR_HIT);
 
     const clean = runIn(corpus, SCANNER_PATH, [DECOY]);
     expect(clean.code, `stderr: ${clean.stderr}`).toBe(0);
@@ -1863,7 +1973,7 @@ describe("phi-scan: the completeness rule", () => {
     expect(r.stderr).toContain(DECOY);
     // The bypass got PAST the override-log gate and the run DID open the other
     // target: without this the refusal above could be any earlier failure.
-    expect(r.stderr).toContain(MARKER);
+    expect(r.stderr).toContain(VIOLATOR_HIT);
     // A hit is never swallowed by the refusal that follows it.
     expect(r.stderr).toMatch(/HIT: /);
     expect(r.stdout).not.toMatch(/OK, no hits/);
@@ -1962,7 +2072,7 @@ describe("phi-scan: the completeness rule", () => {
     const corpus = makeCorpus();
     const r = runIn(corpus, SCANNER_PATH, []);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
-    expect(r.stderr).toContain(MARKER);
+    expect(r.stderr).toContain(VIOLATOR_HIT);
     expect(r.stderr).not.toMatch(/were enumerated and never read/);
   });
 
@@ -1998,10 +2108,10 @@ describe("phi-scan: the completeness rule", () => {
     expect(withdrawnDecoy.code, `stderr: ${withdrawnDecoy.stderr}`).toBe(1);
     // NODE ALSO EXITS 1 ON AN UNCAUGHT THROW, which is this gate's code for HITS
     // FOUND, so the code alone cannot tell a mutant that scanned from a mutant
-    // that failed to run. The marker is the evidence it actually opened the
+    // that failed to run. The hit is the evidence it actually opened the
     // violator. Without this line the control could pass on a broken mutant,
     // which is the shape (`#111`) that let a crash stand in for a premise here.
-    expect(withdrawnDecoy.stderr).toContain(MARKER);
+    expect(withdrawnDecoy.stderr).toContain(VIOLATOR_HIT);
     expect(withdrawnDecoy.stderr).not.toMatch(/were enumerated and never read/);
 
     // And the headline false green, reproduced rather than described: the run's

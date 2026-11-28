@@ -574,7 +574,7 @@ const EXCLUDED_PATHS = new Set<string>(["test/scripts/phi-scan.test.ts"]);
 // `CHANGELOG.md` is generated output that must not be hand-edited, and it quotes
 // this scanner's own negative-control literals verbatim, including the
 // entity-encoded `<family>&#x53;mith</family>` that exists to prove the decoder
-// works. Decoding it and reporting `Smith` is the gate flagging its own
+// works. Decoding it and raising a hit on `Smith` is the gate flagging its own
 // documentation of itself, on a file whose content cannot be edited to fix it.
 //
 // WHAT THIS COSTS: THE WHOLE OF `scanCda`, ALL FIVE STRUCTURED DETECTORS, NOT
@@ -660,10 +660,15 @@ const NAME_NOISE_TOKENS = new Set<string>([
 // Types
 // ---------------------------------------------------------------------------
 
+/**
+ * A finding: the place and the rule, and nothing the scan read. It has no field for the text that
+ * matched, and that is deliberate. The report goes to stderr, which in CI is the log of a public
+ * repository, so a finding that quoted its match would put the identifier the scan caught into
+ * that log. With no field to carry the text, no report can print it.
+ */
 interface Hit {
   path: string;
   locus: string; // element/attribute locus (e.g. "patient/name/given") or "(ssn)"
-  value: string;
   reason: string;
 }
 
@@ -1584,7 +1589,6 @@ function checkNames(path: string, text: string, allow: AllowList, hits: Hit[]): 
           hits.push({
             path,
             locus: `name/${loc}`,
-            value: tok,
             reason: "person-name token not in synthetic allow-list",
           });
         }
@@ -1607,7 +1611,6 @@ function checkNames(path: string, text: string, allow: AllowList, hits: Hit[]): 
         hits.push({
           path,
           locus: "name",
-          value: tok,
           reason: "unstructured name token not in synthetic allow-list",
         });
       }
@@ -1625,7 +1628,6 @@ function checkBirthTime(path: string, text: string, allow: AllowList, hits: Hit[
       hits.push({
         path,
         locus: "birthTime@value",
-        value: dob,
         reason: "date of birth not in synthetic allow-list",
       });
     }
@@ -1645,7 +1647,6 @@ function checkIds(path: string, text: string, allow: AllowList, hits: Hit[]): vo
         hits.push({
           path,
           locus: "id@extension",
-          value: ext,
           reason: "SSN (id@root is the US SSN OID) not in synthetic allow-list",
         });
       }
@@ -1660,7 +1661,6 @@ function checkIds(path: string, text: string, allow: AllowList, hits: Hit[]): vo
       hits.push({
         path,
         locus: "id@extension",
-        value: ext,
         reason: "bare-numeric MRN / account identifier not in synthetic allow-list",
       });
     }
@@ -1676,7 +1676,6 @@ function checkAddress(path: string, text: string, allow: AllowList, hits: Hit[])
       hits.push({
         path,
         locus: "streetAddressLine",
-        value: street,
         reason: "street address not in synthetic allow-list",
       });
     }
@@ -1687,7 +1686,6 @@ function checkAddress(path: string, text: string, allow: AllowList, hits: Hit[])
         hits.push({
           path,
           locus: "city",
-          value: tok,
           reason: "city not in synthetic allow-list",
         });
       }
@@ -1700,7 +1698,6 @@ function checkAddress(path: string, text: string, allow: AllowList, hits: Hit[])
       hits.push({
         path,
         locus: "postalCode",
-        value: zip,
         reason: "postal code not in synthetic allow-list",
       });
     }
@@ -1720,7 +1717,6 @@ function checkTelecom(path: string, text: string, hits: Hit[]): void {
       hits.push({
         path,
         locus: "telecom@value",
-        value: v,
         reason: "phone number without the 555 fake-exchange convention",
       });
     }
@@ -1732,9 +1728,10 @@ function checkTelecom(path: string, text: string, hits: Hit[]): void {
 // ---------------------------------------------------------------------------
 
 function scanCommonShapes(path: string, content: string, allow: AllowList, hits: Hit[]): void {
-  // Dashed SSN anywhere (covers narrative text and non-CDA targets).
-  for (const m of content.matchAll(/\b\d{3}-\d{2}-\d{4}\b/g)) {
-    hits.push({ path, locus: "(ssn)", value: m[0], reason: "dashed SSN pattern" });
+  // Dashed SSN anywhere (covers narrative text and non-CDA targets). One finding per match; the
+  // match itself is left unread, because a finding never carries the text (see `Hit`).
+  for (const _match of content.matchAll(/\b\d{3}-\d{2}-\d{4}\b/g)) {
+    hits.push({ path, locus: "(ssn)", reason: "dashed SSN pattern" });
   }
   // Emails whose domain is not an allow-listed reserved / test domain (also
   // catches `mailto:` telecoms, which the telecom detector defers to here).
@@ -1742,7 +1739,7 @@ function scanCommonShapes(path: string, content: string, allow: AllowList, hits:
     const domain = (m[1] ?? "").toLowerCase();
     if (allow.emails.has(m[0].toLowerCase())) continue;
     if (!allow.emailDomains.has(domain)) {
-      hits.push({ path, locus: "(email)", value: m[0], reason: "email with non-test domain" });
+      hits.push({ path, locus: "(email)", reason: "email with non-test domain" });
     }
   }
 }
@@ -1888,6 +1885,11 @@ function scanTarget(target: Target, allow: AllowList, hits: Hit[]): Buffer | nul
  * carrying hits prints both rather than swallowing one. The clean line is
  * written by `main` only once every refusal tier has passed, so `OK, no hits`
  * can never appear beside a refusal.
+ *
+ * A line names the file, the locus inside it, and the rule that fired. It never
+ * prints the matched text, which a `Hit` does not carry. The file and the locus
+ * are what locate the token: open the file and look at the element or the shape
+ * the locus names.
  */
 function reportHits(hits: Hit[]): void {
   if (hits.length === 0) return;
@@ -1900,7 +1902,7 @@ function reportHits(hits: Hit[]): void {
   for (const [path, group] of byPath) {
     process.stderr.write(`[phi-scan] HIT: ${path}\n`);
     for (const h of group) {
-      process.stderr.write(`  locus=${h.locus} value=${JSON.stringify(h.value)} (${h.reason})\n`);
+      process.stderr.write(`  locus=${h.locus} (${h.reason})\n`);
     }
   }
   // THE FOOTER NO LONGER ADVERTISES `--allow-fixture`, AND THAT IS A DECISION,
