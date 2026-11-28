@@ -6856,9 +6856,9 @@ const d: EventDisposition = "planned";
 > **FatalCode** = *typeof* [`FATAL_CODES`](#fatal_codes)\[keyof *typeof* [`FATAL_CODES`](#fatal_codes)\]
 
 Discriminant type for `CcdaParseError.code`. Narrowing a caught error by
-this code lets consumers write exhaustive `switch` blocks (enabled by the
-`switch-exhaustiveness-check` lint rule) and guarantees a typo-free
-comparison against the `FATAL_CODES` registry.
+this code guarantees a typo-free comparison against the `FATAL_CODES`
+registry. The set is open: a release may add a code, so a `switch` over it
+keeps a `default` branch.
 
 #### Example
 
@@ -6880,6 +6880,8 @@ function describe(code: FatalCode): string {
       return "XML did not parse";
     case "NOT_A_CLINICAL_DOCUMENT":
       return "root element is not ClinicalDocument";
+    default:
+      return `fatal: ${String(code)}`;
   }
 }
 ```
@@ -7329,9 +7331,9 @@ const strength: ValueSetBindingStrength = valueSetBinding("medication").strength
 > **WarningCode** = *typeof* [`WARNING_CODES`](#warning_codes)\[keyof *typeof* [`WARNING_CODES`](#warning_codes)\]
 
 Discriminant type for `CcdaWarning.code`. Narrowing a warning by this code
-lets consumers write exhaustive `switch` blocks (enabled by the
-`switch-exhaustiveness-check` lint rule) and guarantees a typo-free
-comparison against the `WARNING_CODES` registry.
+guarantees a typo-free comparison against the `WARNING_CODES` registry. The
+set is open: a release may add a code, so a `switch` over it keeps a
+`default` branch.
 
 #### Example
 
@@ -7823,7 +7825,7 @@ console.log(VERSION);
 > `const` **WARNING\_CODES**: `object`
 
 Stable string codes for every Tier-2 warning the parser may emit. The
-registry is frozen via `as const` so TypeScript infers the exact string
+registry is typed `as const` so TypeScript infers the exact string
 literal union for `WarningCode`, there is zero runtime cost and no
 magic-string comparisons for consumers. Each code is its own value
 (`key === value`) so the set survives `Object.values(...)` into a snapshot
@@ -8630,7 +8632,7 @@ A frozen, immutable profile with `describe()` attached.
 
 #### Throws
 
-[CcdaProfileDefinitionError](#ccdaprofiledefinitionerror) on any invalid definition.
+on any invalid definition.
 
 #### Example
 
@@ -8715,7 +8717,7 @@ A new [CcdaDocument](#ccdadocument), the re-parse of the edited XML, plus any
 
 #### Throws
 
-[CcdaEditError](#ccdaediterror) when the source is not a `CcdaDocument` or has
+when the source is not a `CcdaDocument` or has
   no retained XML, has no
   `structuredBody` to edit, violates an add/replace precondition, would drop a
   SHALL required section, or (when stamping a revision) has no usable
@@ -9798,7 +9800,7 @@ The parsed document plus any recovered Tier-2 warnings.
 
 #### Throws
 
-[CcdaParseError](#ccdaparseerror) on any Tier-3 fatal, or, when `options.strict`
+on any Tier-3 fatal, or, when `options.strict`
   is `true`, on the first Tier-2 deviation.
 
 #### Example
@@ -10821,7 +10823,7 @@ const w = semanticCodeInvalid({ path: "value" }, "problem");
 
 > **serializeCcda**(`doc`): `string`
 
-Serialize a parsed [CcdaDocument](#ccdadocument) back to spec-clean C-CDA XML.
+Serialize a parsed [CcdaDocument](#ccdadocument) back to C-CDA XML, as it was read.
 
 The output is the faithful re-emission of the document the parser read, no
 silent loss of unmodeled content, with a guaranteed XML declaration.
@@ -10840,7 +10842,8 @@ A document produced by [parseCcda](#parseccda).
 
 `string`
 
-The spec-clean XML text.
+The XML text. A quirk the parser tolerated is written back as it
+  was, not repaired.
 
 #### Throws
 
