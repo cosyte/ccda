@@ -307,9 +307,9 @@ are R2.1's ([C-CDA change log](https://hl7.org/cda/us/ccda/changes.html), read 2
 
 ## Reference
 
-- [`CCDA_CONFORMANCE_RELEASE`](./api/README.md#ccda_conformance_release),
-  [`CCDA_RELEASE_STAMPS`](./api/README.md#ccda_release_stamps),
-  [`readTemplateStamp`](./api/README.md#readtemplatestamp),
-  [`releaseForTemplateExtension`](./api/README.md#releasefortemplateextension) and
-  [`requiredSectionStatus`](./api/README.md#requiredsectionstatus).
+- [`CCDA_CONFORMANCE_RELEASE`](./api/src.md#ccda_conformance_release),
+  [`CCDA_RELEASE_STAMPS`](./api/src.md#ccda_release_stamps),
+  [`readTemplateStamp`](./api/src.md#readtemplatestamp),
+  [`releaseForTemplateExtension`](./api/src.md#releasefortemplateextension) and
+  [`requiredSectionStatus`](./api/src.md#requiredsectionstatus).
 - [Validation against C-CDA R2.1](./validation.md) and [known limitations](./limitations.md).

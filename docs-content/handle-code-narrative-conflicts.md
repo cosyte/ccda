@@ -65,9 +65,9 @@ conflicted; // => true
 
 ## Reference
 
-- [`WARNING_CODES`](./api/README.md#warning_codes) holds `CODE_NARRATIVE_MISMATCH` beside every other
+- [`WARNING_CODES`](./api/src.md#warning_codes) holds `CODE_NARRATIVE_MISMATCH` beside every other
   warning code.
-- [`ProblemConcern`](./api/README.md#problemconcern): each problem it holds carries the coded `value`
+- [`ProblemConcern`](./api/src.md#problemconcern): each problem it holds carries the coded `value`
   and the `narrative` it references.
 
 ## Related

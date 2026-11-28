@@ -60,7 +60,7 @@ serializeCcda(parseCcda(out)) === out; // => true
 
 ## Reference
 
-- [`serializeCcda`](./api/README.md#serializeccda) and [`CcdaDocument`](./api/README.md#ccdadocument)
+- [`serializeCcda`](./api/src.md#serializeccda) and [`CcdaDocument`](./api/src.md#ccdadocument)
   (`toString()`, `withWarnings()`).
 
 ## Related

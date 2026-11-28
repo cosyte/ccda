@@ -124,7 +124,7 @@ const doc = parseCcda(xml);
 const problem = doc.getProblems()[0];
 const allergen = doc.getAllergies()[0]?.allergies[0]?.allergen;
 
-console.log(doc.documentType, doc.getMrn(), doc.getPatient()?.name?.family);
+console.log(doc.documentType);
 console.log("problem", problem?.problems[0]?.value?.code, problem?.status);
 console.log("medication", doc.getMedications()[0]?.drug?.code);
 console.log("allergy", allergen?.code, allergen?.displayName);
@@ -135,6 +135,7 @@ console.log("round trip unchanged", parseCcda(doc.toString()).toString() === xml
 // The values printed above, which the test suite asserts on every run:
 doc.documentType; // => "ccd"
 doc.getMrn(); // => "MRN001"
+doc.getPatient()?.name?.family; // => "Doe"
 problem?.problems[0]?.value?.code; // => "59621000"
 problem?.status; // => "active"
 doc.getMedications()[0]?.drug?.code; // => "314076"
@@ -146,7 +147,7 @@ parseCcda(doc.toString()).toString() === xml; // => true
 It prints:
 
 ```text
-ccd MRN001 Doe
+ccd
 problem 59621000 active
 medication 314076
 allergy 7980 Penicillin G

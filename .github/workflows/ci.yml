@@ -192,3 +192,8 @@ jobs:
       - run: pnpm check:claude-card
       - run: pnpm check:catalog
       - run: pnpm check:process
+      # The docs-content structure check (sidebar, front matter, links into the generated
+      # reference, and no sample printing an identifying value), and the generated API reference
+      # under docs-content/api compared with what the source generates.
+      - run: pnpm check:docs-content
+      - run: pnpm check:docs-reference

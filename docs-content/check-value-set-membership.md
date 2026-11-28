@@ -140,9 +140,9 @@ and its own revision) and `BoundValueSet` (the closed set of value set OIDs a fi
 `valueSetBindingNotEvaluated` are the warning factories behind the two codes, exported for the same
 reason `semanticCodeInvalid` is.
 
-- [`valueSetBinding`](./api/README.md#valuesetbinding), [`valueSetBindings`](./api/README.md#valuesetbindings),
-  [`ValueSetSource`](./api/README.md#valuesetsource) and
-  [`ValueSetMembershipAnswer`](./api/README.md#valuesetmembershipanswer).
+- [`valueSetBinding`](./api/src.md#valuesetbinding), [`valueSetBindings`](./api/src.md#valuesetbindings),
+  [`ValueSetSource`](./api/src.md#valuesetsource) and
+  [`ValueSetMembershipAnswer`](./api/src.md#valuesetmembershipanswer).
 
 ## Related
 

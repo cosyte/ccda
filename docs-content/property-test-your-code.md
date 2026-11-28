@@ -199,8 +199,8 @@ environment variable, as we do with `COSYTE_PROPERTY_RUNS`.
 
 ## Reference
 
-- [`parseCcda`](./api/README.md#parseccda), [`buildCcda`](./api/README.md#buildccda),
-  [`CcdaDocument`](./api/README.md#ccdadocument), [`CcdaParseError`](./api/README.md#ccdaparseerror)
+- [`parseCcda`](./api/src.md#parseccda), [`buildCcda`](./api/src.md#buildccda),
+  [`CcdaDocument`](./api/src.md#ccdadocument), [`CcdaParseError`](./api/src.md#ccdaparseerror)
 - The generators' options are in their TSDoc comments, which an editor shows on hover.
 - [Testing and quality](./testing-and-quality.md) says how we use these generators on this
   library, and [Tolerance and the warning model](./spec-notes-tolerance.md) explains what

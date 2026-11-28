@@ -455,10 +455,10 @@ rule your own review owns.
 
 ## Reference
 
-- [`buildCcda`](./api/README.md#buildccda), its input [`BuildCcdaInit`](./api/README.md#buildccdainit)
-  and options [`BuildCcdaOptions`](./api/README.md#buildccdaoptions).
-- [`BuildableDocumentType`](./api/README.md#buildabledocumenttype) and
-  [`BuildCcdaEncompassingEncounter`](./api/README.md#buildccdaencompassingencounter).
+- [`buildCcda`](./api/src.md#buildccda), its input [`BuildCcdaInit`](./api/src.md#buildccdainit)
+  and options [`BuildCcdaOptions`](./api/src.md#buildccdaoptions).
+- [`BuildableDocumentType`](./api/src.md#buildabledocumenttype) and
+  [`BuildCcdaEncompassingEncounter`](./api/src.md#buildccdaencompassingencounter).
 
 ## Related
 
