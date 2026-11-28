@@ -45,8 +45,9 @@ silence.
 
 **The `0.1` line.** From 0.1 the public API is settled and safe to depend on:
 the behavior documented on this page is implemented and covered by tests, the exported names,
-options, return shapes, and warning codes are the surface we keep stable, and below 1.0 a breaking
-change bumps the minor version and is called out in the changelog with its migration. Some
+options, return shapes, and warning codes are the surface we keep stable. Every release is a patch,
+so a breaking change can ship in a patch: pin an exact version, and read the changelog, where a
+break says what a caller must change, before you move it. Some
 surfaces are still partial, and they are named rather than implied:
 
 - **The conformance target is C-CDA R2.1 with Companion Guide R4.1** (USCDI v3): we build R2.1,
@@ -74,10 +75,12 @@ each one rather than talking around it.
 ## Install
 
 ```bash
-npm install @cosyte/ccda
+npm install --save-exact @cosyte/ccda
 ```
 
-`pnpm add @cosyte/ccda` and `yarn add @cosyte/ccda` install the same package.
+`pnpm add --save-exact @cosyte/ccda` and `yarn add --exact @cosyte/ccda` install the same package.
+`--save-exact` writes the version itself into `package.json`, since a caret range does not keep a
+breaking patch out.
 
 **Node.js 22 or later, tested on 22, 24, and 26.** `package.json` declares `>=22.0.0` in `engines.node`. The package
 ships a **dual ESM and CJS** build with per-condition type declarations, so both `import` and
