@@ -21,7 +21,7 @@
  * produced a 500,106-byte `.message`, and in strict mode it reached `err.stack`.
  * A parser cannot tell a structural value from a clinical one at the point it
  * echoes one, because a sender controls both. **The bound is the absence of the
- * parameter, not the good behaviour of the caller.**
+ * parameter, not the good behavior of the caller.**
  *
  * Consumers locate a deviation from `code` + {@link CcdaPosition}. The position
  * is bounded in its own right (`../parser/tokens.ts`): its `path` is a member of
@@ -195,6 +195,8 @@ export interface CcdaWarning {
 /**
  * The five coded slots a {@link TerminologyAdapter} and the code-system checks
  * are wired to. A closed set the parser owns: no document text can become one.
+ *
+ * @internal
  */
 export const CODE_SLOTS = ["problem", "medication", "allergen", "route", "vaccine"] as const;
 
@@ -214,6 +216,8 @@ export type CodeSlot = (typeof CODE_SLOTS)[number];
  * The coded slots that are reconciled against the section narrative. Wider than
  * {@link CODE_SLOTS} (narrative reconciliation runs at slots no
  * {@link TerminologyAdapter} is bound to) and closed in the same way.
+ *
+ * @internal
  */
 export const NARRATIVE_SLOTS = [
   "problem",
@@ -227,7 +231,7 @@ export const NARRATIVE_SLOTS = [
   "familyHistory",
 ] as const;
 
-/** Which coded slot a `CODE_NARRATIVE_MISMATCH` is about. Closed by construction. */
+/** Which coded slot a `CODE_NARRATIVE_MISMATCH` is about. Closed by construction. @internal */
 export type NarrativeSlot = (typeof NARRATIVE_SLOTS)[number];
 
 /**
@@ -247,6 +251,8 @@ export type NarrativeSlot = (typeof NARRATIVE_SLOTS)[number];
  * `@codeSystem` OID a sender controls is not assignable to
  * {@link BoundValueSet}, and `MISSING_CODE_SYSTEM` says what happens to a value
  * whose system is anything else.
+ *
+ * @internal
  */
 export const BOUND_VALUE_SETS = [
   /** Problem, bound to the Problem Observation's `value`. */
@@ -284,6 +290,8 @@ export type BoundValueSet = (typeof BOUND_VALUE_SETS)[number];
  * The unit is the TOP-LEVEL ENTRY and nothing smaller: a statement nested inside
  * a governed entry never gets a locus of its own, because the whole entry is
  * withheld rather than the entry returned one statement short.
+ *
+ * @internal
  */
 export const SUBJECT_LOCI = ["entry", "section"] as const;
 
@@ -291,6 +299,8 @@ export const SUBJECT_LOCI = ["entry", "section"] as const;
  * Which structural locus a `SUBJECT_CONTEXT_OVERRIDE` is about. Closed by
  * construction. (No `@example` import here, deliberately: this type is not on
  * the package entry point.)
+ *
+ * @internal
  */
 export type SubjectLocus = (typeof SUBJECT_LOCI)[number];
 
@@ -312,6 +322,8 @@ export type SubjectLocus = (typeof SUBJECT_LOCI)[number];
  * planned, and it is reported wherever it is a section's direct entry (a Goals
  * section above all), not only where planned items are read; see
  * {@link goalObservationNotModeled}.
+ *
+ * @internal
  */
 export const UNMODELED_PLAN_ENTRIES = [
   "instruction",
@@ -324,6 +336,8 @@ export const UNMODELED_PLAN_ENTRIES = [
  * Closed by construction. (No `@example` import here, deliberately: this type is
  * not on the package entry point, and citing one that does not resolve is the
  * open `@example` defect this repo already has filed.)
+ *
+ * @internal
  */
 export type UnmodeledPlanEntry = (typeof UNMODELED_PLAN_ENTRIES)[number];
 
@@ -673,6 +687,8 @@ export const ALL_WARNING_MESSAGES: ReadonlySet<string> = new Set([
  * import { unknownDocumentTemplate } from "./warnings.js";
  * const w = unknownDocumentTemplate({ path: "/ClinicalDocument" });
  * ```
+ *
+ * @internal
  */
 export function unknownDocumentTemplate(position: CcdaPosition): CcdaWarning {
   return {
@@ -692,6 +708,8 @@ export function unknownDocumentTemplate(position: CcdaPosition): CcdaWarning {
  * import { missingTemplateId } from "./warnings.js";
  * const w = missingTemplateId({ path: "/ClinicalDocument" });
  * ```
+ *
+ * @internal
  */
 export function missingTemplateId(position: CcdaPosition): CcdaWarning {
   return {
@@ -714,6 +732,8 @@ export function missingTemplateId(position: CcdaPosition): CcdaWarning {
  * ```ts
  * const w = missingEntryTemplateId({ path: "substanceAdministration" });
  * ```
+ *
+ * @internal
  */
 export function missingEntryTemplateId(position: CcdaPosition): CcdaWarning {
   return {
@@ -734,6 +754,8 @@ export function missingEntryTemplateId(position: CcdaPosition): CcdaWarning {
  * import { templateExtensionAbsent } from "./warnings.js";
  * const w = templateExtensionAbsent({ path: "/ClinicalDocument" });
  * ```
+ *
+ * @internal
  */
 export function templateExtensionAbsent(position: CcdaPosition): CcdaWarning {
   return {
@@ -772,6 +794,8 @@ export function templateExtensionAbsent(position: CcdaPosition): CcdaWarning {
  * const w = templateExtensionUnmodeledRelease({ path: "/ClinicalDocument" }, "2024-05-01");
  * w.code; // "TEMPLATE_EXTENSION_UNMODELED_RELEASE"
  * ```
+ *
+ * @internal
  */
 export function templateExtensionUnmodeledRelease(
   position: CcdaPosition,
@@ -812,6 +836,8 @@ export function templateExtensionUnmodeledRelease(
  * const w = requiredSectionsNotEvaluated({ path: "/ClinicalDocument" });
  * w.code; // "REQUIRED_SECTIONS_NOT_EVALUATED"
  * ```
+ *
+ * @internal
  */
 export function requiredSectionsNotEvaluated(position: CcdaPosition): CcdaWarning {
   return {
@@ -832,6 +858,8 @@ export function requiredSectionsNotEvaluated(position: CcdaPosition): CcdaWarnin
  * import { unknownSectionCode } from "./warnings.js";
  * const w = unknownSectionCode({ sectionCode: "99999-9" });
  * ```
+ *
+ * @internal
  */
 export function unknownSectionCode(position: CcdaPosition): CcdaWarning {
   return {
@@ -851,6 +879,8 @@ export function unknownSectionCode(position: CcdaPosition): CcdaWarning {
  * import { sectionMatchedByLoincFallback } from "./warnings.js";
  * const w = sectionMatchedByLoincFallback({ sectionCode: "48765-2" });
  * ```
+ *
+ * @internal
  */
 export function sectionMatchedByLoincFallback(position: CcdaPosition): CcdaWarning {
   return {
@@ -871,6 +901,8 @@ export function sectionMatchedByLoincFallback(position: CcdaPosition): CcdaWarni
  * import { invalidNullFlavor } from "./warnings.js";
  * const w = invalidNullFlavor({ path: "effectiveTime" });
  * ```
+ *
+ * @internal
  */
 export function invalidNullFlavor(position: CcdaPosition): CcdaWarning {
   return {
@@ -918,6 +950,8 @@ export function invalidNullFlavor(position: CcdaPosition): CcdaWarning {
  * import { contradictoryNullFlavor } from "./warnings.js";
  * const w = contradictoryNullFlavor({ path: "doseQuantity" }, "PQ");
  * ```
+ *
+ * @internal
  */
 export function contradictoryNullFlavor(position: CcdaPosition, datatype: string): CcdaWarning {
   return {
@@ -952,6 +986,8 @@ export function contradictoryNullFlavor(position: CcdaPosition, datatype: string
  * import { unknownNamespacePrefix } from "./warnings.js";
  * const w = unknownNamespacePrefix({ path: "/ClinicalDocument" });
  * ```
+ *
+ * @internal
  */
 export function unknownNamespacePrefix(position: CcdaPosition): CcdaWarning {
   return {
@@ -972,6 +1008,8 @@ export function unknownNamespacePrefix(position: CcdaPosition): CcdaWarning {
  * import { malformedDateTime } from "./warnings.js";
  * const w = malformedDateTime({ path: "effectiveTime" });
  * ```
+ *
+ * @internal
  */
 export function malformedDateTime(position: CcdaPosition): CcdaWarning {
   return {
@@ -991,6 +1029,8 @@ export function malformedDateTime(position: CcdaPosition): CcdaWarning {
  * import { multipleRecordTargets } from "./warnings.js";
  * const w = multipleRecordTargets({ path: "/ClinicalDocument" });
  * ```
+ *
+ * @internal
  */
 export function multipleRecordTargets(position: CcdaPosition): CcdaWarning {
   return {
@@ -1010,6 +1050,8 @@ export function multipleRecordTargets(position: CcdaPosition): CcdaWarning {
  * import { missingAssigningAuthority } from "./warnings.js";
  * const w = missingAssigningAuthority({ path: "patientRole" });
  * ```
+ *
+ * @internal
  */
 export function missingAssigningAuthority(position: CcdaPosition): CcdaWarning {
   return {
@@ -1047,6 +1089,8 @@ export function missingAssigningAuthority(position: CcdaPosition): CcdaWarning {
  * const w = unidentifiedAuthor({ path: "author" });
  * w.code; // "UNIDENTIFIED_AUTHOR"
  * ```
+ *
+ * @internal
  */
 export function unidentifiedAuthor(position: CcdaPosition): CcdaWarning {
   return {
@@ -1066,6 +1110,8 @@ export function unidentifiedAuthor(position: CcdaPosition): CcdaWarning {
  * import { encodingBomStripped } from "./warnings.js";
  * const w = encodingBomStripped({});
  * ```
+ *
+ * @internal
  */
 export function encodingBomStripped(position: CcdaPosition): CcdaWarning {
   return {
@@ -1086,6 +1132,8 @@ export function encodingBomStripped(position: CcdaPosition): CcdaWarning {
  * import { negationVsNullFlavorAmbiguous } from "./warnings.js";
  * const w = negationVsNullFlavorAmbiguous({ path: "observation" });
  * ```
+ *
+ * @internal
  */
 export function negationVsNullFlavorAmbiguous(position: CcdaPosition): CcdaWarning {
   return {
@@ -1106,6 +1154,8 @@ export function negationVsNullFlavorAmbiguous(position: CcdaPosition): CcdaWarni
  * import { allergenGranularitySuspect } from "./warnings.js";
  * const w = allergenGranularitySuspect({ path: "playingEntity" });
  * ```
+ *
+ * @internal
  */
 export function allergenGranularitySuspect(position: CcdaPosition): CcdaWarning {
   return {
@@ -1126,6 +1176,8 @@ export function allergenGranularitySuspect(position: CcdaPosition): CcdaWarning 
  * import { codeNarrativeMismatch } from "./warnings.js";
  * const w = codeNarrativeMismatch({ path: "value" }, "problem");
  * ```
+ *
+ * @internal
  */
 export function codeNarrativeMismatch(position: CcdaPosition, slot: NarrativeSlot): CcdaWarning {
   return {
@@ -1150,6 +1202,8 @@ export function codeNarrativeMismatch(position: CcdaPosition, slot: NarrativeSlo
  * import { narrativeReferenceBroken } from "./warnings.js";
  * const w = narrativeReferenceBroken({ path: "reference" });
  * ```
+ *
+ * @internal
  */
 export function narrativeReferenceBroken(position: CcdaPosition): CcdaWarning {
   return {
@@ -1170,6 +1224,8 @@ export function narrativeReferenceBroken(position: CcdaPosition): CcdaWarning {
  * import { unexpectedCodeSystem } from "./warnings.js";
  * const w = unexpectedCodeSystem({ path: "value" }, "problem");
  * ```
+ *
+ * @internal
  */
 export function unexpectedCodeSystem(position: CcdaPosition, slot: CodeSlot): CcdaWarning {
   return {
@@ -1189,6 +1245,8 @@ export function unexpectedCodeSystem(position: CcdaPosition, slot: CodeSlot): Cc
  * import { deprecatedCodeSystem } from "./warnings.js";
  * const w = deprecatedCodeSystem({ path: "value" }, "problem");
  * ```
+ *
+ * @internal
  */
 export function deprecatedCodeSystem(position: CcdaPosition, slot: CodeSlot): CcdaWarning {
   return {
@@ -1216,13 +1274,15 @@ export function deprecatedCodeSystem(position: CcdaPosition, slot: CodeSlot): Cc
  * invented. The rule rests on the datatype's own semantics, a `@code` is a
  * symbol defined *by* a code system, so the pair is what carries meaning, and on
  * the parser's stated promise at these slots: a coded clinical value is either
- * recognised or flagged, never silently accepted.
+ * recognized or flagged, never silently accepted.
  *
  * @example
  * ```ts
  * import { missingCodeSystem } from "./warnings.js";
  * const w = missingCodeSystem({ path: "value" }, "problem");
  * ```
+ *
+ * @internal
  */
 export function missingCodeSystem(position: CcdaPosition, slot: CodeSlot): CcdaWarning {
   return {
@@ -1250,7 +1310,7 @@ export function missingCodeSystem(position: CcdaPosition, slot: CodeSlot): CcdaW
  * **Provenance:** no normative SHALL is cited and none is invented. The CD
  * datatype leaves `@code` optional, which is exactly why a `nullFlavor`-only CD
  * is well-formed. The warning rests on the parser's stated promise at these
- * five slots, a coded clinical value is either recognised or flagged, and on
+ * five slots, a coded clinical value is either recognized or flagged, and on
  * the same harm ordering that puts `MISSING_DOSE_QUANTITY` in
  * `SAFETY_CRITICAL_CODES`: an undeclared absence at a safety-critical slot.
  *
@@ -1259,6 +1319,8 @@ export function missingCodeSystem(position: CcdaPosition, slot: CodeSlot): CcdaW
  * import { missingCodeValue } from "./warnings.js";
  * const w = missingCodeValue({ path: "value" }, "problem");
  * ```
+ *
+ * @internal
  */
 export function missingCodeValue(position: CcdaPosition, slot: CodeSlot): CcdaWarning {
   return {
@@ -1293,6 +1355,8 @@ export function missingCodeValue(position: CcdaPosition, slot: CodeSlot): CcdaWa
  * import { missingProductCode } from "./warnings.js";
  * const w = missingProductCode({ path: "substanceAdministration" });
  * ```
+ *
+ * @internal
  */
 export function missingProductCode(position: CcdaPosition): CcdaWarning {
   return {
@@ -1319,7 +1383,7 @@ export function missingProductCode(position: CcdaPosition): CcdaWarning {
  *
  * **When this warning stands alone, the arm's `<code>` is read rather than
  * refused**, which is Postel's Law on the parse side: the alternate arm is a
- * valid CDA R2 shape carrying the same `CE`, and the previous behaviour of
+ * valid CDA R2 shape carrying the same `CE`, and the previous behavior of
  * returning `drug: undefined` in silence was strictly worse than reading it and
  * flagging the deviation. The selected element is then handed to whatever the
  * call site does with a product code, unchanged by which arm it came off.
@@ -1382,6 +1446,8 @@ export function missingProductCode(position: CcdaPosition): CcdaWarning {
  * import { medicationProductArmUnexpected } from "./warnings.js";
  * const w = medicationProductArmUnexpected({ path: "consumable" });
  * ```
+ *
+ * @internal
  */
 export function medicationProductArmUnexpected(position: CcdaPosition): CcdaWarning {
   return {
@@ -1491,6 +1557,8 @@ export function medicationProductArmUnexpected(position: CcdaPosition): CcdaWarn
  * import { medicationProductArmConflict } from "./warnings.js";
  * const w = medicationProductArmConflict({ path: "manufacturedProduct" });
  * ```
+ *
+ * @internal
  */
 export function medicationProductArmConflict(position: CcdaPosition): CcdaWarning {
   return {
@@ -1556,6 +1624,8 @@ export function medicationProductArmConflict(position: CcdaPosition): CcdaWarnin
  * import { medicationProductArmRepeated } from "./warnings.js";
  * const w = medicationProductArmRepeated({ path: "manufacturedProduct" });
  * ```
+ *
+ * @internal
  */
 export function medicationProductArmRepeated(position: CcdaPosition): CcdaWarning {
   return {
@@ -1652,6 +1722,8 @@ export function medicationProductArmRepeated(position: CcdaPosition): CcdaWarnin
  * import { medicationProductCodeRepeated } from "./warnings.js";
  * const w = medicationProductCodeRepeated({ path: "manufacturedMaterial" });
  * ```
+ *
+ * @internal
  */
 export function medicationProductCodeRepeated(position: CcdaPosition): CcdaWarning {
   return {
@@ -1739,6 +1811,8 @@ export function medicationProductCodeRepeated(position: CcdaPosition): CcdaWarni
  * import { medicationProductCodeTranslationOnly } from "./warnings.js";
  * const w = medicationProductCodeTranslationOnly({ path: "code" }, true);
  * ```
+ *
+ * @internal
  */
 export function medicationProductCodeTranslationOnly(
   position: CcdaPosition,
@@ -1761,6 +1835,8 @@ export function medicationProductCodeTranslationOnly(
  * import { missingDoseQuantity } from "./warnings.js";
  * const w = missingDoseQuantity({ path: "substanceAdministration" });
  * ```
+ *
+ * @internal
  */
 export function missingDoseQuantity(position: CcdaPosition): CcdaWarning {
   return {
@@ -1780,6 +1856,8 @@ export function missingDoseQuantity(position: CcdaPosition): CcdaWarning {
  * import { missingRouteCode } from "./warnings.js";
  * const w = missingRouteCode({ path: "substanceAdministration" });
  * ```
+ *
+ * @internal
  */
 export function missingRouteCode(position: CcdaPosition): CcdaWarning {
   return {
@@ -1801,6 +1879,8 @@ export function missingRouteCode(position: CcdaPosition): CcdaWarning {
  * import { multipleEffectiveTimesUnresolved } from "./warnings.js";
  * const w = multipleEffectiveTimesUnresolved({ path: "substanceAdministration" });
  * ```
+ *
+ * @internal
  */
 export function multipleEffectiveTimesUnresolved(position: CcdaPosition): CcdaWarning {
   return {
@@ -1821,6 +1901,8 @@ export function multipleEffectiveTimesUnresolved(position: CcdaPosition): CcdaWa
  * import { problemStatusIndeterminate } from "./warnings.js";
  * const w = problemStatusIndeterminate({ path: "act" });
  * ```
+ *
+ * @internal
  */
 export function problemStatusIndeterminate(position: CcdaPosition): CcdaWarning {
   return {
@@ -1841,6 +1923,8 @@ export function problemStatusIndeterminate(position: CcdaPosition): CcdaWarning 
  * import { sectionPlacementSuspect } from "./warnings.js";
  * const w = sectionPlacementSuspect({ path: "entry" }, "medications");
  * ```
+ *
+ * @internal
  */
 export function sectionPlacementSuspect(
   position: CcdaPosition,
@@ -1900,6 +1984,8 @@ export function sectionPlacementSuspect(
  * ```ts
  * const w = subjectContextOverride({ path: "entry", sectionCode: "11450-4" }, "entry");
  * ```
+ *
+ * @internal
  */
 export function subjectContextOverride(position: CcdaPosition, locus: SubjectLocus): CcdaWarning {
   return {
@@ -1927,6 +2013,8 @@ export function subjectContextOverride(position: CcdaPosition, locus: SubjectLoc
  * import { nonUcumUnit } from "./warnings.js";
  * const w = nonUcumUnit({ path: "value" });
  * ```
+ *
+ * @internal
  */
 export function nonUcumUnit(position: CcdaPosition): CcdaWarning {
   return {
@@ -1947,6 +2035,8 @@ export function nonUcumUnit(position: CcdaPosition): CcdaWarning {
  * import { ucumCaseSuspect } from "./warnings.js";
  * const w = ucumCaseSuspect({ path: "value" });
  * ```
+ *
+ * @internal
  */
 export function ucumCaseSuspect(position: CcdaPosition): CcdaWarning {
   return {
@@ -1967,6 +2057,8 @@ export function ucumCaseSuspect(position: CcdaPosition): CcdaWarning {
  * import { missingUnitOnPq } from "./warnings.js";
  * const w = missingUnitOnPq({ path: "value" });
  * ```
+ *
+ * @internal
  */
 export function missingUnitOnPq(position: CcdaPosition): CcdaWarning {
   return {
@@ -1987,6 +2079,8 @@ export function missingUnitOnPq(position: CcdaPosition): CcdaWarning {
  * import { freeTextReferenceRange } from "./warnings.js";
  * const w = freeTextReferenceRange({ path: "referenceRange" });
  * ```
+ *
+ * @internal
  */
 export function freeTextReferenceRange(position: CcdaPosition): CcdaWarning {
   return {
@@ -2012,6 +2106,8 @@ export function freeTextReferenceRange(position: CcdaPosition): CcdaWarning {
  * import { resultValueTypeUnhandled } from "./warnings.js";
  * const w = resultValueTypeUnhandled({ path: "value" });
  * ```
+ *
+ * @internal
  */
 export function resultValueTypeUnhandled(position: CcdaPosition): CcdaWarning {
   return {
@@ -2032,6 +2128,8 @@ export function resultValueTypeUnhandled(position: CcdaPosition): CcdaWarning {
  * import { immunizationRefused } from "./warnings.js";
  * const w = immunizationRefused({ path: "substanceAdministration" });
  * ```
+ *
+ * @internal
  */
 export function immunizationRefused(position: CcdaPosition): CcdaWarning {
   return {
@@ -2053,6 +2151,8 @@ export function immunizationRefused(position: CcdaPosition): CcdaWarning {
  * import { deprecatedLoinc } from "./warnings.js";
  * const w = deprecatedLoinc({ path: "code" });
  * ```
+ *
+ * @internal
  */
 export function deprecatedLoinc(position: CcdaPosition): CcdaWarning {
   return {
@@ -2076,6 +2176,8 @@ export function deprecatedLoinc(position: CcdaPosition): CcdaWarning {
  * import { requiredSectionMissing } from "./warnings.js";
  * const w = requiredSectionMissing({ path: "/ClinicalDocument" }, "problems");
  * ```
+ *
+ * @internal
  */
 export function requiredSectionMissing(position: CcdaPosition, sectionKey: string): CcdaWarning {
   return {
@@ -2103,6 +2205,8 @@ export function requiredSectionMissing(position: CcdaPosition, sectionKey: strin
  * import { procedureMoodUnexpected } from "./warnings.js";
  * const w = procedureMoodUnexpected({ path: "procedure" });
  * ```
+ *
+ * @internal
  */
 export function procedureMoodUnexpected(position: CcdaPosition): CcdaWarning {
   return {
@@ -2124,6 +2228,8 @@ export function procedureMoodUnexpected(position: CcdaPosition): CcdaWarning {
  * import { plannedVsPerformedAmbiguous } from "./warnings.js";
  * const w = plannedVsPerformedAmbiguous({ path: "procedure" });
  * ```
+ *
+ * @internal
  */
 export function plannedVsPerformedAmbiguous(position: CcdaPosition): CcdaWarning {
   return {
@@ -2174,6 +2280,8 @@ export function plannedVsPerformedAmbiguous(position: CcdaPosition): CcdaWarning
  *   sectionCode: "18776-5",
  * });
  * ```
+ *
+ * @internal
  */
 export function missingPlannedMedicationEffectiveTime(position: CcdaPosition): CcdaWarning {
   return {
@@ -2217,6 +2325,8 @@ export function missingPlannedMedicationEffectiveTime(position: CcdaPosition): C
  * ```ts
  * const w = missingSelfCareActivity({ path: "organizer", sectionCode: "47420-5" });
  * ```
+ *
+ * @internal
  */
 export function missingSelfCareActivity(position: CcdaPosition): CcdaWarning {
   return {
@@ -2247,6 +2357,8 @@ export function missingSelfCareActivity(position: CcdaPosition): CcdaWarning {
  * ```ts
  * const w = planEntryNotModeled("instruction", { path: "act", sectionCode: "18776-5" });
  * ```
+ *
+ * @internal
  */
 export function planEntryNotModeled(
   entry: UnmodeledPlanEntry,
@@ -2269,7 +2381,7 @@ export function planEntryNotModeled(
  * `moodCode="GOL"`, neither performed nor planned in this package's mood model,
  * so it is not a planned item and reaches no model field. This is what says so,
  * at the observation that holds the goal, so the goal is never dropped in
- * silence. When goals are modelled, this report goes away for them.
+ * silence. When goals are modeled, this report goes away for them.
  *
  * (No `@example` import: this factory is not on the package entry point.)
  *
@@ -2277,6 +2389,8 @@ export function planEntryNotModeled(
  * ```ts
  * const w = goalObservationNotModeled({ path: "observation", sectionCode: "61146-7" });
  * ```
+ *
+ * @internal
  */
 export function goalObservationNotModeled(position: CcdaPosition): CcdaWarning {
   return {
@@ -2298,6 +2412,8 @@ export function goalObservationNotModeled(position: CcdaPosition): CcdaWarning {
  * import { smokingStatusUnknown } from "./warnings.js";
  * const w = smokingStatusUnknown({ path: "observation/value" });
  * ```
+ *
+ * @internal
  */
 export function smokingStatusUnknown(position: CcdaPosition): CcdaWarning {
   return {
@@ -2320,6 +2436,8 @@ export function smokingStatusUnknown(position: CcdaPosition): CcdaWarning {
  * import { smokingStatusCodeUnrecognized } from "./warnings.js";
  * const w = smokingStatusCodeUnrecognized({ path: "observation/value" });
  * ```
+ *
+ * @internal
  */
 export function smokingStatusCodeUnrecognized(position: CcdaPosition): CcdaWarning {
   return {

@@ -9,7 +9,7 @@
  * direct entries: `SECTION_PLACEMENT_SUSPECT` (an entry whose home section
  * differs from the section it was found in), `MISSING_TEMPLATE_ID` (an entry
  * statement with no `templateId`, which no extractor can route) and
- * `PLAN_ENTRY_NOT_MODELED` for a Goal Observation (recognized, not modelled).
+ * `PLAN_ENTRY_NOT_MODELED` for a Goal Observation (recognized, not modeled).
  */
 
 import { child, children, positionOf } from "../dom.js";
@@ -212,7 +212,7 @@ function flagMisplacedEntries(
  *   entry family is routed by `templateId` root alone, so such an entry reaches
  *   no model field whatever section it sits in;
  * - a **Goal Observation** draws `PLAN_ENTRY_NOT_MODELED`. Goals are recognized
- *   and not modelled.
+ *   and not modeled.
  *
  * Every direct entry is checked, in every section, recognized or not, the way
  * {@link flagMisplacedEntries} walks them. An entry an overriding `<subject>`

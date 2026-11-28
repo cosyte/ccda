@@ -134,7 +134,7 @@ export interface CcdaParseLimits {
 }
 
 /**
- * Options accepted by `parseCcda` to tune lenient/strict behaviour and the
+ * Options accepted by `parseCcda` to tune lenient/strict behavior and the
  * security limits. Every field is optional; `parseCcda(raw, {})` is valid and
  * produces the library defaults (lenient parse, default safety caps).
  *

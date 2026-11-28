@@ -839,7 +839,7 @@ function enforceShapeLimits(
  * **The namespace sweep reports once per distinct foreign namespace**, not once
  * per foreign element: a vendor extension block is one deviation however many
  * nodes it spans. **That bounds the benign case, not a hostile one, and it must
- * not be described as a defence.** A document declaring a distinct namespace on
+ * not be described as a defense.** A document declaring a distinct namespace on
  * every element still produces one warning per element, bounded only by
  * `maxNodeCount`, exactly as every other per-element warning in this parser is.
  * An element with no namespace at all counts as foreign, matching

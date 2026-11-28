@@ -31,7 +31,7 @@
  * Observation is reported too, but not here**: the section-entry walk
  * (`./extract.ts`) reports it under the same code wherever it is a section's
  * direct entry, a Goals section above all, so this module does not report it a
- * second time. It is still not modelled.
+ * second time. It is still not modeled.
  *
  * **A planned entry NESTED in a Planned Intervention Act (`…22.4.146`) is now
  * reached too, for all seven kinds.** R2.1 gives that act an `entryRelationship`
@@ -241,7 +241,7 @@ const PLANNED_VARIANTS: ReadonlyArray<{
  * (`PLAN_ENTRY_NOT_MODELED`) where planned items are read, rather than excluded
  * in silence.
  *
- * **Recognizing a template for a warning is not modelling it, and this list must
+ * **Recognizing a template for a warning is not modeling it, and this list must
  * not be read as a step toward returning them.** Nothing here reaches the model:
  * no `PlannedItemKind` was added, `PLANNED_VARIANTS` is untouched, and every one
  * of these acts still survives only in the re-serialized document. The reason
@@ -285,7 +285,7 @@ const UNMODELED_PLAN_ENTRY_ROOTS: ReadonlyMap<string, UnmodeledPlanEntry> = new 
  *
  * **Instruction and Nutrition Recommendation are in scope here too, and the
  * reason is deliberately NOT a containment claim.** The warning has always been
- * about a **modelling gap, not conformance**: wherever one of the three sits,
+ * about a **modeling gap, not conformance**: wherever one of the three sits,
  * this package recognizes it and drops it, so reporting it says something true
  * that silence does not. Scoping per template would require a catalog of which
  * sections admit what, and an untraced catalog is the move this area has already
@@ -302,7 +302,7 @@ const UNMODELED_PLAN_ENTRY_ROOTS: ReadonlyMap<string, UnmodeledPlanEntry> = new 
  * and `<code>` disagree all land in scope, while the citation
  * (CONF:1198-32402 / 1198-32403) is V3's. That is recognition behaving as it does
  * everywhere else rather than a decision taken here, and it is stated rather than
- * narrowed: the report is a modelling-gap statement that is true in every one of
+ * narrowed: the report is a modeling-gap statement that is true in every one of
  * those shapes.
  *
  * **What this still does NOT cover, measured rather than implied.** Handoff's own
@@ -396,7 +396,7 @@ const PLANNED_CODE_SLOTS: ReadonlyMap<PlannedItemKind, "medication" | "vaccine">
  * Communication Participants `…22.4.141`, Nutrition Recommendation `…22.4.130`).
  * **Those three are now REPORTED at both levels** (`PLAN_ENTRY_NOT_MODELED`),
  * still not returned. The performed acts are not, and must not be: they are
- * modelled elsewhere and reached by their own extractors, so a "not modelled"
+ * modeled elsewhere and reached by their own extractors, so a "not modeled"
  * report on one would be false.
  *
  * **The two levels are scoped differently, and the scope is a BOUND this package
@@ -412,7 +412,7 @@ const PLANNED_CODE_SLOTS: ReadonlyMap<PlannedItemKind, "medication" | "vaccine">
  *
  * An Instruction sitting in the **Instructions Section** (`…22.2.45`) is
  * deliberately still silent: it is that section's own required entry, and
- * reporting a conformant document's required entry as "not modelled" would be
+ * reporting a conformant document's required entry as "not modeled" would be
  * noise rather than a finding.
  *
  * **The residual, stated rather than implied: these three templates appear in
@@ -425,7 +425,7 @@ const PLANNED_CODE_SLOTS: ReadonlyMap<PlannedItemKind, "medication" | "vaccine">
  * matrix, not a tidy-up.
  *
  * **A returned item does not say whether it was a direct `<entry>` or nested.**
- * The Planned Intervention Act is not modelled: this package carries no container
+ * The Planned Intervention Act is not modeled: this package carries no container
  * type, no goal linkage, and no `nested` flag, so the grouping toward a goal is
  * available only from `doc.toString()`. What `getPlannedItems()` answers is which
  * acts are planned for this patient, and a nested one is planned on exactly the

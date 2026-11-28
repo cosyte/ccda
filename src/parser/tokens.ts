@@ -58,6 +58,8 @@
  * Deliberately carries **no length**. Reporting the character count would put
  * back a derivable measurement of the withheld value, which is the same
  * information leak one size smaller.
+ *
+ * @internal
  */
 export const WITHHELD = "<withheld>";
 
@@ -77,7 +79,7 @@ const TEMPLATE_VERSION_RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/u;
 /** A LOINC part number, e.g. `11450-4`. */
 const LOINC_RE = /^[0-9]{1,7}-[0-9]$/u;
 
-/** Which spec-defined shape a derived token is required to match. */
+/** Which spec-defined shape a derived token is required to match. @internal */
 export type DerivedTokenKind = "uid" | "templateVersion" | "loinc";
 
 const SHAPES: Readonly<Record<DerivedTokenKind, (value: string) => boolean>> = {

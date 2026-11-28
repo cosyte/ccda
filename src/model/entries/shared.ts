@@ -44,57 +44,57 @@ const ELEMENT_NODE = 1 as const;
  */
 export type ConcernStatus = "active" | "resolved" | "inactive" | "unknown";
 
-/** Problem Concern Act, wraps one or more Problem Observations. */
+/** Problem Concern Act, wraps one or more Problem Observations. @internal */
 export const PROBLEM_CONCERN_ACT = "2.16.840.1.113883.10.20.22.4.3";
-/** Problem Observation, carries the coded problem in `value xsi:type="CD"`. */
+/** Problem Observation, carries the coded problem in `value xsi:type="CD"`. @internal */
 export const PROBLEM_OBSERVATION = "2.16.840.1.113883.10.20.22.4.4";
-/** Medication Activity, the `substanceAdministration` for one medication. */
+/** Medication Activity, the `substanceAdministration` for one medication. @internal */
 export const MEDICATION_ACTIVITY = "2.16.840.1.113883.10.20.22.4.16";
-/** Medication Information, the `manufacturedMaterial` carrying the RxNorm code. */
+/** Medication Information, the `manufacturedMaterial` carrying the RxNorm code. @internal */
 export const MEDICATION_INFORMATION = "2.16.840.1.113883.10.20.22.4.23";
-/** Allergy Concern Act, wraps one or more Allergy-Intolerance Observations. */
+/** Allergy Concern Act, wraps one or more Allergy-Intolerance Observations. @internal */
 export const ALLERGY_CONCERN_ACT = "2.16.840.1.113883.10.20.22.4.30";
-/** Allergy-Intolerance Observation, the propensity assertion + allergen. */
+/** Allergy-Intolerance Observation, the propensity assertion + allergen. @internal */
 export const ALLERGY_OBSERVATION = "2.16.840.1.113883.10.20.22.4.7";
-/** Reaction Observation, a manifestation of an allergy. */
+/** Reaction Observation, a manifestation of an allergy. @internal */
 export const REACTION_OBSERVATION = "2.16.840.1.113883.10.20.22.4.9";
-/** Severity Observation, nested in a reaction (or the allergy) propensity. */
+/** Severity Observation, nested in a reaction (or the allergy) propensity. @internal */
 export const SEVERITY_OBSERVATION = "2.16.840.1.113883.10.20.22.4.8";
-/** Criticality Observation, the clinical criticality of the propensity. */
+/** Criticality Observation, the clinical criticality of the propensity. @internal */
 export const CRITICALITY_OBSERVATION = "2.16.840.1.113883.10.20.22.4.145";
-/** Result Organizer, the panel/battery wrapper around Result Observations. */
+/** Result Organizer, the panel/battery wrapper around Result Observations. @internal */
 export const RESULT_ORGANIZER = "2.16.840.1.113883.10.20.22.4.1";
-/** Result Observation, a single coded lab/diagnostic result + its value. */
+/** Result Observation, a single coded lab/diagnostic result + its value. @internal */
 export const RESULT_OBSERVATION = "2.16.840.1.113883.10.20.22.4.2";
-/** Vital Signs Organizer, the cluster wrapper around Vital Sign Observations. */
+/** Vital Signs Organizer, the cluster wrapper around Vital Sign Observations. @internal */
 export const VITAL_SIGNS_ORGANIZER = "2.16.840.1.113883.10.20.22.4.26";
-/** Vital Sign Observation, a single coded vital sign + its `PQ` value. */
+/** Vital Sign Observation, a single coded vital sign + its `PQ` value. @internal */
 export const VITAL_SIGN_OBSERVATION = "2.16.840.1.113883.10.20.22.4.27";
-/** Immunization Activity, the `substanceAdministration` for one vaccination. */
+/** Immunization Activity, the `substanceAdministration` for one vaccination. @internal */
 export const IMMUNIZATION_ACTIVITY = "2.16.840.1.113883.10.20.22.4.52";
-/** Immunization Medication Information, the `manufacturedMaterial` carrying the CVX. */
+/** Immunization Medication Information, the `manufacturedMaterial` carrying the CVX. @internal */
 export const IMMUNIZATION_MEDICATION_INFORMATION = "2.16.840.1.113883.10.20.22.4.54";
-/** Procedure Activity Procedure, a `<procedure>` (an altering/operative act). */
+/** Procedure Activity Procedure, a `<procedure>` (an altering/operative act). @internal */
 export const PROCEDURE_ACTIVITY_PROCEDURE = "2.16.840.1.113883.10.20.22.4.14";
-/** Procedure Activity Act, an `<act>` procedure (a non-altering service). */
+/** Procedure Activity Act, an `<act>` procedure (a non-altering service). @internal */
 export const PROCEDURE_ACTIVITY_ACT = "2.16.840.1.113883.10.20.22.4.12";
-/** Procedure Activity Observation, an `<observation>` procedure (an assessment). */
+/** Procedure Activity Observation, an `<observation>` procedure (an assessment). @internal */
 export const PROCEDURE_ACTIVITY_OBSERVATION = "2.16.840.1.113883.10.20.22.4.13";
-/** Encounter Activity, the `<encounter>` for one visit/admission. */
+/** Encounter Activity, the `<encounter>` for one visit/admission. @internal */
 export const ENCOUNTER_ACTIVITY = "2.16.840.1.113883.10.20.22.4.49";
-/** Smoking Status, Meaningful Use observation (current smoking status). */
+/** Smoking Status, Meaningful Use observation (current smoking status). @internal */
 export const SMOKING_STATUS_OBSERVATION = "2.16.840.1.113883.10.20.22.4.78";
-/** Planned Act, a `<act>` planned/ordered service in the Plan of Treatment. */
+/** Planned Act, a `<act>` planned/ordered service in the Plan of Treatment. @internal */
 export const PLANNED_ACT = "2.16.840.1.113883.10.20.22.4.39";
-/** Planned Encounter, a planned `<encounter>` in the Plan of Treatment. */
+/** Planned Encounter, a planned `<encounter>` in the Plan of Treatment. @internal */
 export const PLANNED_ENCOUNTER = "2.16.840.1.113883.10.20.22.4.40";
-/** Planned Procedure, a planned/ordered `<procedure>` in the Plan of Treatment. */
+/** Planned Procedure, a planned/ordered `<procedure>` in the Plan of Treatment. @internal */
 export const PLANNED_PROCEDURE = "2.16.840.1.113883.10.20.22.4.41";
-/** Planned Medication Activity, a planned `<substanceAdministration>` in the Plan. */
+/** Planned Medication Activity, a planned `<substanceAdministration>` in the Plan. @internal */
 export const PLANNED_MEDICATION_ACTIVITY = "2.16.840.1.113883.10.20.22.4.42";
-/** Planned Supply, a planned `<supply>` (device/material) in the Plan of Treatment. */
+/** Planned Supply, a planned `<supply>` (device/material) in the Plan of Treatment. @internal */
 export const PLANNED_SUPPLY = "2.16.840.1.113883.10.20.22.4.43";
-/** Planned Observation, a planned/ordered `<observation>` in the Plan of Treatment. */
+/** Planned Observation, a planned/ordered `<observation>` in the Plan of Treatment. @internal */
 export const PLANNED_OBSERVATION = "2.16.840.1.113883.10.20.22.4.44";
 /**
  * Planned Immunization Activity, a planned `<substanceAdministration>` whose
@@ -104,6 +104,8 @@ export const PLANNED_OBSERVATION = "2.16.840.1.113883.10.20.22.4.44";
  * templates, which all carry the R2.1 `2014-06-09` stamp. Matching ignores the
  * extension either way ({@link hasTemplateRoot}), but the builder must not
  * invent one.
+ *
+ * @internal
  */
 export const PLANNED_IMMUNIZATION_ACTIVITY = "2.16.840.1.113883.10.20.22.4.120";
 /**
@@ -122,6 +124,8 @@ export const PLANNED_IMMUNIZATION_ACTIVITY = "2.16.840.1.113883.10.20.22.4.120";
  * `nullFlavor="NP"` `<code>` and no planned template root, so root-matching walks
  * past it without following the pointer, which is the correct reading: the target
  * is elsewhere in the document and is reached on its own terms or not at all.
+ *
+ * @internal
  */
 export const PLANNED_INTERVENTION_ACT = "2.16.840.1.113883.10.20.22.4.146";
 /**
@@ -134,16 +138,20 @@ export const PLANNED_INTERVENTION_ACT = "2.16.840.1.113883.10.20.22.4.146";
  * **Do not read that as a catalog.** This constant says nothing about which
  * sections C-CDA admits it in, and the earlier wording here, that it and the two
  * below are admitted "in the same two places", was an untraced claim and has been
- * retracted. What is stated, and is this package's own behaviour rather than a
+ * retracted. What is stated, and is this package's own behavior rather than a
  * spec reading, is where the report fires: see {@link extractPlannedItems}.
+ *
+ * @internal
  */
 export const INSTRUCTION = "2.16.840.1.113883.10.20.22.4.20";
 /**
  * Goal Observation, an `<observation moodCode="GOL">` recording a goal for the
- * patient. **Not modelled**: it is neither performed nor planned in this
+ * patient. **Not modeled**: it is neither performed nor planned in this
  * package's mood model, so it is not a {@link PlannedItem}. Recognized only so
  * that a section's direct entry carrying it is reported
  * (`PLAN_ENTRY_NOT_MODELED`) rather than dropped in silence.
+ *
+ * @internal
  */
 export const GOAL_OBSERVATION = "2.16.840.1.113883.10.20.22.4.121";
 /**
@@ -151,6 +159,8 @@ export const GOAL_OBSERVATION = "2.16.840.1.113883.10.20.22.4.121";
  * whom. Not a {@link PlannedItem} either: it describes a communication, not a
  * planned act. Reported where planned items are read, never returned. No
  * containment claim, for the reason given on {@link INSTRUCTION}.
+ *
+ * @internal
  */
 export const HANDOFF_COMMUNICATION_PARTICIPANTS = "2.16.840.1.113883.10.20.22.4.141";
 /**
@@ -160,34 +170,38 @@ export const HANDOFF_COMMUNICATION_PARTICIPANTS = "2.16.840.1.113883.10.20.22.4.
  * reporting the act is not the same as reaching what it holds, and widening the
  * nesting walk is its own decision. No containment claim, for the reason given on
  * {@link INSTRUCTION}.
+ *
+ * @internal
  */
 export const NUTRITION_RECOMMENDATION = "2.16.840.1.113883.10.20.22.4.130";
-/** Functional Status Organizer, clusters Functional Status Observations. */
+/** Functional Status Organizer, clusters Functional Status Observations. @internal */
 export const FUNCTIONAL_STATUS_ORGANIZER = "2.16.840.1.113883.10.20.22.4.66";
-/** Functional Status Observation, a single coded functional-status finding + value. */
+/** Functional Status Observation, a single coded functional-status finding + value. @internal */
 export const FUNCTIONAL_STATUS_OBSERVATION = "2.16.840.1.113883.10.20.22.4.67";
-/** Mental Status Organizer, clusters Mental Status Observations. */
+/** Mental Status Organizer, clusters Mental Status Observations. @internal */
 export const MENTAL_STATUS_ORGANIZER = "2.16.840.1.113883.10.20.22.4.75";
-/** Mental Status Observation, a single coded mental-status finding + value. */
+/** Mental Status Observation, a single coded mental-status finding + value. @internal */
 export const MENTAL_STATUS_OBSERVATION = "2.16.840.1.113883.10.20.22.4.74";
 /**
  * Self-Care Activities (ADL and IADL), an activity/ability observation. The
  * Functional Status Organizer SHALL contain at least one component holding it
  * (CONF:1098-31432), so it is a component of that organizer here rather than a
  * top-level entry act, and it is read back as a functional-status finding.
+ *
+ * @internal
  */
 export const SELF_CARE_ACTIVITIES = "2.16.840.1.113883.10.20.22.4.128";
-/** Assessment Scale Observation, a scored scale (e.g. PHQ-9, Glasgow Coma) carried as a direct section entry. */
+/** Assessment Scale Observation, a scored scale (e.g. PHQ-9, Glasgow Coma) carried as a direct section entry. @internal */
 export const ASSESSMENT_SCALE_OBSERVATION = "2.16.840.1.113883.10.20.22.4.69";
-/** Assessment Scale Supporting Observation, a scored component (item/question) of an Assessment Scale. */
+/** Assessment Scale Supporting Observation, a scored component (item/question) of an Assessment Scale. @internal */
 export const ASSESSMENT_SCALE_SUPPORTING_OBSERVATION = "2.16.840.1.113883.10.20.22.4.86";
-/** Family History Organizer, one family member + their Family History Observations. */
+/** Family History Organizer, one family member + their Family History Observations. @internal */
 export const FAMILY_HISTORY_ORGANIZER = "2.16.840.1.113883.10.20.22.4.45";
-/** Family History Observation, a relative's condition (coded in `value`). */
+/** Family History Observation, a relative's condition (coded in `value`). @internal */
 export const FAMILY_HISTORY_OBSERVATION = "2.16.840.1.113883.10.20.22.4.46";
-/** Family History Death Observation, marks a condition as the cause of death. */
+/** Family History Death Observation, marks a condition as the cause of death. @internal */
 export const FAMILY_HISTORY_DEATH_OBSERVATION = "2.16.840.1.113883.10.20.22.4.47";
-/** Age Observation, the relative's age (a `PQ` in years) at onset/death. */
+/** Age Observation, the relative's age (a `PQ` in years) at onset/death. @internal */
 export const AGE_OBSERVATION = "2.16.840.1.113883.10.20.22.4.31";
 
 /**
@@ -220,6 +234,8 @@ const PLANNED_MOODS: ReadonlySet<string> = new Set(["INT", "RQO", "PRMS", "PRP",
  * classifyDisposition("EVN"); // "performed"
  * classifyDisposition("GOL"); // undefined
  * ```
+ *
+ * @internal
  */
 export function classifyDisposition(moodCode: string | undefined): EventDisposition | undefined {
   if (moodCode === undefined) return undefined;
@@ -368,6 +384,8 @@ export const RECORD_TARGET_ENTRY_ROOTS: ReadonlySet<string> = new Set([
  * ```ts
  * sectionKeyOf(sectionEl); // "planOfTreatment"
  * ```
+ *
+ * @internal
  */
 export function sectionKeyOf(sectionEl: Element): string | undefined {
   for (const root of templateRoots(sectionEl)) {
@@ -391,6 +409,8 @@ export function sectionKeyOf(sectionEl: Element): string | undefined {
  * import { templateRoots } from "./shared.js";
  * templateRoots(actEl).includes("2.16.840.1.113883.10.20.22.4.3");
  * ```
+ *
+ * @internal
  */
 export function templateRoots(el: Element): readonly string[] {
   const out: string[] = [];
@@ -410,6 +430,8 @@ export function templateRoots(el: Element): readonly string[] {
  * import { hasTemplateRoot, PROBLEM_OBSERVATION } from "./shared.js";
  * if (hasTemplateRoot(observationEl, PROBLEM_OBSERVATION)) { ... }
  * ```
+ *
+ * @internal
  */
 export function hasTemplateRoot(el: Element, root: string): boolean {
   // `templateRoots(el).includes(root)`, read in place: this runs for every family on every entry,
@@ -434,6 +456,8 @@ export function hasTemplateRoot(el: Element, root: string): boolean {
  * import { chain } from "./shared.js";
  * const drugCode = chain(sbadm, "consumable", "manufacturedProduct", "manufacturedMaterial", "code");
  * ```
+ *
+ * @internal
  */
 export function chain(el: Element | undefined, ...names: readonly string[]): Element | undefined {
   let current: Element | undefined = el;
@@ -457,7 +481,7 @@ export function chain(el: Element | undefined, ...names: readonly string[]): Ele
  * `MEDICATION_PRODUCT_ARM_UNEXPECTED`.
  *
  * Reading the alternate arm rather than warning-and-ignoring it is the
- * Postel's-Law call, and the safer one: the previous behaviour returned
+ * Postel's-Law call, and the safer one: the previous behavior returned
  * `drug: undefined` in complete silence while dose, route and timing survived,
  * so the record read as a well-formed medication that simply had no drug.
  * Whenever a code *is* selected the caller reads it exactly as it would have
@@ -482,7 +506,7 @@ export function chain(el: Element | undefined, ...names: readonly string[]): Ele
  *   seeing the element they used to. There is no contradiction to resolve,
  *   a null value is an *exceptional* value rather than a competing one, so
  *   withholding here would discard a determinate drug the document does name.
- *   This is also the direction the previous behaviour lost data in, a
+ *   This is also the direction the previous behavior lost data in, a
  *   `nullFlavor`-only `manufacturedMaterial` used to win over a
  *   `manufacturedLabeledDrug` naming a real RxNorm concept, in silence.
  * - **Both name the same product**: redundant, not contradictory.
@@ -594,6 +618,8 @@ export function chain(el: Element | undefined, ...names: readonly string[]): Ele
  * import { consumableProductCode } from "./shared.js";
  * const drugEl = consumableProductCode(sbadm, ctx);
  * ```
+ *
+ * @internal
  */
 export function consumableProductCode(
   sbadm: Element,
@@ -1125,6 +1151,8 @@ function firstDescendant(el: Element, localName: string): Element | undefined {
  * import { relatedObservations, PROBLEM_OBSERVATION } from "./shared.js";
  * const problems = relatedObservations(concernAct, PROBLEM_OBSERVATION);
  * ```
+ *
+ * @internal
  */
 export function relatedObservations(el: Element, root: string): readonly Element[] {
   const out: Element[] = [];
@@ -1167,6 +1195,8 @@ export function relatedObservations(el: Element, root: string): readonly Element
  * import { relatedEntryActs } from "./shared.js";
  * const nested = relatedEntryActs(plannedInterventionActEl);
  * ```
+ *
+ * @internal
  */
 export function relatedEntryActs(el: Element): readonly Element[] {
   const out: Element[] = [];
@@ -1192,6 +1222,8 @@ export function relatedEntryActs(el: Element): readonly Element[] {
  * import { componentObservations, RESULT_OBSERVATION } from "./shared.js";
  * const results = componentObservations(organizer, RESULT_OBSERVATION);
  * ```
+ *
+ * @internal
  */
 export function componentObservations(el: Element, root: string): readonly Element[] {
   const out: Element[] = [];
@@ -1211,6 +1243,8 @@ export function componentObservations(el: Element, root: string): readonly Eleme
  * import { statusCodeOf } from "./shared.js";
  * statusCodeOf(concernAct); // "active" | "completed" | ...
  * ```
+ *
+ * @internal
  */
 export function statusCodeOf(el: Element): string | undefined {
   const sc = child(el, "statusCode");
@@ -1230,6 +1264,8 @@ export function statusCodeOf(el: Element): string | undefined {
  * import { readNegation } from "./shared.js";
  * const { negated, nullFlavor } = readNegation(observationEl, ctx);
  * ```
+ *
+ * @internal
  */
 export function readNegation(
   el: Element,
@@ -1258,6 +1294,8 @@ export function readNegation(
  * import { resolveNarrative } from "./shared.js";
  * const narrative = resolveNarrative(observationEl, section.narrativeById, ctx);
  * ```
+ *
+ * @internal
  */
 export function resolveNarrative(
   el: Element,
@@ -1289,6 +1327,8 @@ export function resolveNarrative(
  * import { reconcileCode } from "./shared.js";
  * reconcileCode(problemValue, narrative, "problem", positionOf(valueEl), ctx);
  * ```
+ *
+ * @internal
  */
 export function reconcileCode(
   code: CD | undefined,
@@ -1311,7 +1351,7 @@ export function reconcileCode(
  * Resolve a concern act's {@link ConcernStatus} from its `statusCode` (the four
  * Concern Act ActStatus values). `completed` is the only one that ran its course
  * → `"resolved"`; `aborted` (stopped early) and `suspended` (on hold) are both
- * `"inactive"`, neither is collapsed into `"resolved"`, since "cancelled" is not
+ * `"inactive"`, neither is collapsed into `"resolved"`, since "canceled" is not
  * "ran to resolution". Emits `PROBLEM_STATUS_INDETERMINATE` when the status is
  * absent or outside the recognized set, returning `"unknown"` (never a guessed
  * `"active"`).
@@ -1321,6 +1361,8 @@ export function reconcileCode(
  * import { resolveConcernStatus } from "./shared.js";
  * const status = resolveConcernStatus(concernAct, ctx);
  * ```
+ *
+ * @internal
  */
 export function resolveConcernStatus(act: Element, ctx: ParseCtx): ConcernStatus {
   switch (statusCodeOf(act)) {
@@ -1348,6 +1390,8 @@ export function resolveConcernStatus(act: Element, ctx: ParseCtx): ConcernStatus
  * import { typeOf } from "./shared.js";
  * if (typeOf(effectiveTimeEl) === "PIVL_TS") { ... }
  * ```
+ *
+ * @internal
  */
 export function typeOf(el: Element): string | undefined {
   return xsiType(el);
@@ -1361,6 +1405,8 @@ export function typeOf(el: Element): string | undefined {
  * import { childEntries } from "./shared.js";
  * for (const entry of childEntries(sectionEl)) { ... }
  * ```
+ *
+ * @internal
  */
 export function childEntries(sectionEl: Element): readonly Element[] {
   return children(sectionEl, "entry");
@@ -1376,6 +1422,8 @@ export function childEntries(sectionEl: Element): readonly Element[] {
  * import { entryAct, PROBLEM_CONCERN_ACT } from "./shared.js";
  * const act = entryAct(entryEl, PROBLEM_CONCERN_ACT);
  * ```
+ *
+ * @internal
  */
 export function entryAct(entry: Element, root: string): Element | undefined {
   // An index rather than `for...of`: this runs for every family on every entry, and before it is
@@ -1397,6 +1445,8 @@ export function entryAct(entry: Element, root: string): Element | undefined {
  * import { anyEntryAct } from "./shared.js";
  * const act = anyEntryAct(entryEl);
  * ```
+ *
+ * @internal
  */
 export function anyEntryAct(entry: Element): Element | undefined {
   // An index rather than `for...of`, as in `entryAct`.
@@ -1426,6 +1476,8 @@ const ACT_NAMES = [
  * import { idsOf } from "./shared.js";
  * const ids = idsOf(actEl, ctx);
  * ```
+ *
+ * @internal
  */
 export function idsOf(el: Element, ctx: ParseCtx): readonly II[] {
   return children(el, "id")

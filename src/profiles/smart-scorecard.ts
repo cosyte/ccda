@@ -19,7 +19,7 @@
  * safety-critical deviation. Those always surface, profile or not.
  *
  * Honesty: this is a *conformance-evidence* profile, not a claim about any one
- * named EHR vendor. No per-vendor ("Epic does X") behaviour is asserted; a named
+ * named EHR vendor. No per-vendor ("Epic does X") behavior is asserted; a named
  * vendor profile awaits a real vendor-attributed grounding document.
  */
 
@@ -37,6 +37,8 @@ import type { CcdaProfile } from "./types.js";
  * // a deprecated BMI LOINC arrives as PROFILE_QUIRK_APPLIED (expected), not a bare warning:
  * const quirks = doc.warnings.filter((w) => w.code === WARNING_CODES.PROFILE_QUIRK_APPLIED);
  * ```
+ *
+ * @internal
  */
 export const smartScorecard: CcdaProfile = defineCcdaProfile({
   name: "smartScorecard",

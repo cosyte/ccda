@@ -441,7 +441,7 @@ class Reader {
   private readonly namespaceSlots = new Map<string, number>();
   private noNamespaceSlot = -1;
   private elementCount = 0;
-  /** The namespace of the last element read and its slot: most elements share their neighbour's. */
+  /** The namespace of the last element read and its slot: most elements share their neighbor's. */
   private lastNamespace: string | null | undefined = undefined;
   private lastSlot = -1;
 

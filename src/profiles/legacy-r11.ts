@@ -33,7 +33,7 @@
  * that; do not.
  *
  * Honesty: a *conformance-tolerance* profile grounded in the receive-both
- * requirement and a CC0 corpus, not a per-vendor behaviour claim.
+ * requirement and a CC0 corpus, not a per-vendor behavior claim.
  */
 
 import { defineCcdaProfile } from "./define.js";
@@ -50,6 +50,8 @@ import type { CcdaProfile } from "./types.js";
  * // the absent 2015-08-01 stamp arrives as an expected PROFILE_QUIRK_APPLIED:
  * const unexpected = doc.warnings.filter((w) => w.expected !== true);
  * ```
+ *
+ * @internal
  */
 export const legacyR11: CcdaProfile = defineCcdaProfile({
   name: "legacyR11",

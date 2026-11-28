@@ -1243,7 +1243,7 @@ export interface BuildCcdaEncounter {
 
 /**
  * The `componentOf/encompassingEncounter` frame a Discharge Summary SHALL carry
- * (CONF:1198-8471, -8472): the inpatient stay the document summarises. A
+ * (CONF:1198-8471, -8472): the inpatient stay the document summarizes. A
  * Progress Note, a History and Physical and a Consultation Note carry the frame
  * too, for the visit they document. Refused for a CCD and a Referral Note, whose
  * rules do not carry the frame, because emitting an encounter a document never
@@ -2309,7 +2309,7 @@ interface DocTypeSpec {
   /**
    * Whether this type's header rule requires `componentOf/encompassingEncounter`.
    * The Discharge Summary's does (CONF:1198-8471, -8472), because the document
-   * summarises one inpatient stay, and so do the three office-visit types
+   * summarizes one inpatient stay, and so do the three office-visit types
    * (Progress Note CONF:1198-7595, History and Physical -8338, Consultation Note
    * -8386). Neither a CCD nor a Referral Note carries the frame, and emitting it
    * for them would assert an encounter the document never claimed.
@@ -2662,7 +2662,7 @@ const TYPE_SPECIFIC_INPUTS: readonly {
  * **One silent drop remains, and it is older than this check.** A CCD handed
  * `assessment` or `reasonForReferral` still ignores them, exactly as it always
  * has: the CCD's emitted bytes are held identical to the builder before this
- * check, and refusing there would move a published behaviour. That is what
+ * check, and refusing there would move a published behavior. That is what
  * `ignoredBy` records, and it names no other type.
  *
  * The message names the field and the document types, all constants of this

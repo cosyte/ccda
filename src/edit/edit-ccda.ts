@@ -50,7 +50,7 @@
  * C-CDA-Examples "Parent Document Replace Relationship" sample. Pass
  * `revision: false` to edit in place without stamping a new version.
  *
- * **A minted `setId` is labelled as synthetic** (`SYNTHETIC-SETID-…` under a
+ * **A minted `setId` is labeled as synthetic** (`SYNTHETIC-SETID-…` under a
  * synthetic assigning-authority root), so a receiving system can tell an
  * invented version series from one a source system asserted;
  * {@link isSyntheticSetId} is the check and {@link SYNTHETIC_SETID_PREFIX}
@@ -105,11 +105,11 @@ const SYNTH_ROOT = "2.16.840.1.113883.19.5.99999";
 
 /**
  * The `@extension` prefix every `setId` {@link editCcda} **mints** carries, so a
- * minted version-series identifier is recognisable as one on sight and in code.
+ * minted version-series identifier is recognizable as one on sight and in code.
  *
  * A minted `setId` looks like `SYNTHETIC-SETID-e1` under the synthetic
  * assigning-authority root `2.16.840.1.113883.19.5.99999` (an OID in HL7's own
- * example arc, which is not an organisation's real namespace). Together those
+ * example arc, which is not an organization's real namespace). Together those
  * two are the whole scheme; {@link isSyntheticSetId} is the check.
  *
  * **A `setId` the source already carried, or one the caller supplied through
@@ -142,11 +142,11 @@ export const SYNTHETIC_SETID_PREFIX = "SYNTHETIC-SETID";
  * **A `false` is not a promise that the identifier is real.** It says only that
  * this library did not mint it under this scheme: a `setId` minted by some other
  * tool, or by a version of this library before the scheme existed
- * (`setid-e1`, unprefixed), reads `false` here. Use it to recognise a synthetic
+ * (`setid-e1`, unprefixed), reads `false` here. Use it to recognize a synthetic
  * id, never to certify a real one.
  *
  * @param setId - The `setId` to test, e.g. `doc.header.setId`. `undefined` is
- *   `false` (a document with no `setId` has nothing to recognise).
+ *   `false` (a document with no `setId` has nothing to recognize).
  * @returns `true` when the identifier matches the minted scheme.
  * @example
  * ```ts
@@ -246,7 +246,7 @@ export interface DocumentIdInit {
 /**
  * Overrides for the CDA R2 revision an edit stamps. All fields are optional:
  * omit `documentId` to mint a fresh id, omit `setId` to keep the source's
- * version-series id (or mint a **labelled synthetic** one when the source has
+ * version-series id (or mint a **labeled synthetic** one when the source has
  * none, see {@link SYNTHETIC_SETID_PREFIX}; a `setId` supplied here is the
  * caller's assertion and is never relabelled), and omit
  * `versionNumber` to increment the prior version by one. Pass `revision: false`
@@ -554,7 +554,7 @@ function editOn(
 
   // The emit-time diagnostics, over the components this call GRAFTED that
   // SURVIVED into the emitted document. Both halves of that scope are load-bearing and
-  // neither is an optimisation:
+  // neither is an optimization:
   //
   // - **Surviving, not supplied.** `options.sections` is an ORDERED list, and a
   //   later edit to the same section kind discards an earlier one's content. A
@@ -803,7 +803,7 @@ function uniqueIdGen(surface: EditSurface): (prefix: string) => string {
 /**
  * Stamp a CDA R2 `RPLC` revision onto the document: give it a fresh
  * `ClinicalDocument.id`, keep/mint the version-series `setId` (a minted one
- * labelled synthetic, see {@link SYNTHETIC_SETID_PREFIX}), increment
+ * labeled synthetic, see {@link SYNTHETIC_SETID_PREFIX}), increment
  * `versionNumber`, and add a `relatedDocument typeCode="RPLC"` whose
  * `parentDocument` names the version being replaced. All new header elements are
  * inserted at their CDA R2 XSD sequence positions (setId/versionNumber after
@@ -872,7 +872,7 @@ function stampRevision(
   // what names the prior document itself, and that is never invented. The
   // disowned extension is carried nowhere.
   //
-  // **A minted one is labelled as minted** (`SYNTHETIC-SETID-e1` under the
+  // **A minted one is labeled as minted** (`SYNTHETIC-SETID-e1` under the
   // synthetic example-arc root), so a receiving system can tell an invented
   // version series from an asserted one; `isSyntheticSetId` is the check, and
   // the residual it cannot close is stated on `SYNTHETIC_SETID_PREFIX`. The
