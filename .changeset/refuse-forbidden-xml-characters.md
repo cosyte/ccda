@@ -9,7 +9,7 @@
 - `parseCcda` and `editCcda` now throw `CcdaParseError` with code `NOT_WELL_FORMED_XML` for a text that holds such a character written as it is, anywhere, or as a character reference (`&#1;`, `&#xFFFE;`, `&#x110000;`) in text content or an attribute value, where they used to read it into the document and write it back out. In a comment, a CDATA section or a processing instruction XML does not expand a reference, so `&#1;` there is plain text and the document is read as before.
 - The `TypeError` for a `documentType` the builder does not emit no longer quotes a value the package does not recognize: it names a recognized document type it does not build (`documentType "carePlan"`) and describes any other value by its kind (`documentType of type string is not supported yet`), so no caller text reaches the message.
 
-What a caller may need to change:
+What a caller must change:
 
 - A build whose input held such a character used to return a document and now throws a `TypeError`. Clean the text before you build if your source can carry one.
 - A parse or an edit of such a text used to succeed and now throws `NOT_WELL_FORMED_XML`, the same fatal any other text that is not XML gets.
