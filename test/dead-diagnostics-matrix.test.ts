@@ -112,7 +112,7 @@ const NULL_FLAVOR_TOKENS = [
 const ROWS: readonly { readonly name: string; readonly xml: string }[] = [
   { name: "clean CCD", xml: doc() },
   { name: "no R2.1 version stamp", xml: doc({ ext: null }) },
-  // CCDA-5 added a fourth code carrying `position.templateId`, so these rows are
+  // TEMPLATE_EXTENSION_UNMODELED_RELEASE is a fourth code carrying `position.templateId`, so these rows are
   // here for the same reason the row above is: the codes that name a template
   // root are the ones a profile `match` can be keyed on, and the matrix is where
   // that set is measured rather than asserted from memory. Both are on the QUIET
@@ -233,7 +233,7 @@ describe("dead-diagnostics behaviour matrix", () => {
   });
 
   it("never lets the two stamp codes fire for the same templateId", () => {
-    // CCDA-5 split one code into two, so the failure mode it introduces is
+    // The release stamp is reported by two codes, not one, so the failure mode that introduces is
     // BOTH, or neither, rather than the wrong one. Stated as an assertion
     // instead of left to be read out of the snapshot, which a later edit could
     // simply re-record.

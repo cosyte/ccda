@@ -8,24 +8,8 @@ vendor quirks become coded warnings, not errors.
 
 ## Gate
 
-Required on `main`: `ci / verify (22, ubuntu-latest)`, `ci / verify (24, ubuntu-latest)`,
-`ci / actionlint` and `no-emdash / tracked-files`. CI also runs `ci / verify` on Node 26, the
-`conformance`, `examples` and `standards` jobs, and `no-internal-refs / public-surface`, `verify` on
-Windows and macOS, `bun`, `deno`, `coverage-ratchet` and `mutation` (the changed files, held to
-`quality-floor.json`). The full mutation run is `weekly-mutation.yml`; the properties at 10,000
-cases are `nightly-properties.yml`. From the
-repo root, with pnpm 10.34.5 first on PATH (pnpm 12 refuses the frozen install; a test runs a bare
-`pnpm build`):
-
-```sh
-pnpm install --frozen-lockfile
-pnpm typecheck && pnpm lint && pnpm format:check && pnpm phi-scan
-pnpm test && pnpm test:coverage && pnpm build && pnpm attw
-pnpm conformance # fetches its pinned artifacts, so it needs the network
-pnpm typecheck:examples && pnpm lint:examples && pnpm examples
-pnpm check:readme && pnpm check:claude-card && pnpm check:catalog && pnpm check:process
-pnpm check:no-emdash && pnpm check:no-internal-refs && pnpm exec cosyte-docs-content
-```
+The gate is under `## The gate` in AGENTS.md, in the order CI runs it. Use pnpm 10.34.5 first on
+PATH: pnpm 12 refuses the frozen install, and a test runs a bare `pnpm build`.
 
 ## Hazard
 
@@ -55,6 +39,6 @@ Each names the failure that proved it.
   `test/example-imports.test.ts` checks it with the TypeScript parser; never swap in a regex.
 - Never hand-edit `CHANGELOG.md`: a release writes it from the changesets, and a hand-kept
   `[Unreleased]` heading shipped in every tarball until #94.
-- Every changeset is `patch` (D56, 2026-11-07): one that adds an export or a warning or fatal code
-  would be `minor`, which waits for the operator's okay. All-`patch` changesets computed 0.0.16
-  where 0.1.0 was meant (#125).
+- Every changeset is `patch`, whatever it carries (2026-11-07): a minor or a major is the
+  maintainers' decision alone, and a breaking change says what a caller must change. All-`patch`
+  changesets computed 0.0.16 where 0.1.0 was meant (#125).

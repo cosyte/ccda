@@ -1366,7 +1366,7 @@ describe("phi-scan: the corpus both routes used to skip", () => {
   });
 
   it("structurally scans a real C-CDA saved as .md, on ALL THREE routes", () => {
-    // A draft of this slice exempted markdown from the structured scan and was
+    // A draft of this change exempted markdown from the structured scan and was
     // refuted as INTRODUCED. It reasoned that the exemption could subtract
     // nothing because no route read a `.md`; there are THREE routes, and the
     // `paths` one did. A real document saved as `notes.md` went from nine hits
@@ -1399,7 +1399,7 @@ describe("phi-scan: the corpus both routes used to skip", () => {
 
   it("exempts CHANGELOG.md from the STRUCTURED scan only, and keeps the shape pass on it", () => {
     // The one structured exemption, and the only file whose name detection this
-    // slice gives up. It is a literal path, not a predicate: a neighbouring
+    // change gives up. It is a literal path, not a predicate: a neighbouring
     // generated markdown file is still fully scanned. Both halves are asserted
     // in one case so the clean cell is a decision about a named file.
     const repo = makeScanRepo({ git: true });
@@ -1431,7 +1431,7 @@ describe("phi-scan: the corpus both routes used to skip", () => {
 
   it("upstream bound on that exemption: a MARKER-BEARING changeset is caught, a marker-free one is NOT", () => {
     // The bound on giving up `scanCda` for CHANGELOG.md: its content originates
-    // in `.changeset/*.md`, which this slice newly opened.
+    // in `.changeset/*.md`, which this change newly opened.
     //
     // THE NEGATIVE HALF IS HERE ON PURPOSE, AND IT IS WHY THIS CASE WAS RENAMED.
     // It was called "a changeset carrying a name is still caught", which its own

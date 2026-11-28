@@ -573,7 +573,7 @@ describe("end-to-end parse with a profile", () => {
   /**
    * AC11. `legacyR11` is receive-tolerance for documents from the PAST. A stamp
    * naming a LATER release is a different fact about a different document, and
-   * an R1.1 profile that silenced it would restore the exact silence CCDA-5
+   * an R1.1 profile that silenced it would restore the exact silence the stamp split
    * removed, on the exact document the SVAP date makes lawful to send.
    */
   it("legacyR11 does NOT tolerate an unmodelled-release stamp", () => {
@@ -617,7 +617,7 @@ describe("end-to-end parse with a profile", () => {
   it("still lets a consumer write their own profile for the new codes", () => {
     // No new refusal: neither code is safety-critical, so `defineCcdaProfile`
     // accepts a grounded tolerance for it exactly as it does for any Tier-2
-    // deviation. What CCDA-5 forbids is the SHIPPED R1.1 profile quieting it,
+    // deviation. What the stamp split forbids is the SHIPPED R1.1 profile quieting it,
     // not a consumer making an informed choice with their own provenance.
     expect(isSafetyCriticalCode(WARNING_CODES.TEMPLATE_EXTENSION_UNMODELED_RELEASE)).toBe(false);
     expect(isSafetyCriticalCode(WARNING_CODES.REQUIRED_SECTIONS_NOT_EVALUATED)).toBe(false);

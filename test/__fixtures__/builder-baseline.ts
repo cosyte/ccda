@@ -2,7 +2,7 @@
  * The bytes the builder emitted for every CCD and Referral Note conformance init
  * BEFORE this change, captured at commit `52d5922` (whose `src/` tree is
  * identical to spec pin `6a8c4f8`: the only delta between the two commits is two
- * `.github/workflows/` files). This is the AC-10 baseline for S0352-ccda-7, and it
+ * `.github/workflows/` files). This is the baseline for the Discharge Summary builder, and it
  * exists because the referent of "byte-identical to what that init produced before
  * this change" stops being recoverable the moment anything under `src/builder/`
  * moves: a regression test written after that compares the change to itself.

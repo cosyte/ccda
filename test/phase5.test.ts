@@ -1,5 +1,5 @@
 /**
- * Phase 5 extraction tests, Procedures (with the safety-critical
+ * Extraction tests for Procedures (with the safety-critical
  * performed-vs-planned `moodCode` split), Encounters, Social-History smoking
  * status, and the per-document-type required-section (SHALL) validation. Every
  * fixture is synthetic ("Jane Doe", fake OIDs), no realistic PHI, per the
