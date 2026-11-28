@@ -44,9 +44,9 @@ export const FATAL_CODES = {
 
 /**
  * Discriminant type for `CcdaParseError.code`. Narrowing a caught error by
- * this code lets consumers write exhaustive `switch` blocks (enabled by the
- * `switch-exhaustiveness-check` lint rule) and guarantees a typo-free
- * comparison against the `FATAL_CODES` registry.
+ * this code guarantees a typo-free comparison against the `FATAL_CODES`
+ * registry. The set is open: a release may add a code, so a `switch` over it
+ * keeps a `default` branch.
  *
  * @example
  * ```ts
@@ -67,6 +67,8 @@ export const FATAL_CODES = {
  *       return "XML did not parse";
  *     case "NOT_A_CLINICAL_DOCUMENT":
  *       return "root element is not ClinicalDocument";
+ *     default:
+ *       return `fatal: ${String(code)}`;
  *   }
  * }
  * ```

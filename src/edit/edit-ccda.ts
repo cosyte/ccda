@@ -369,7 +369,7 @@ export class CcdaEditError extends Error {
  *   emit-time diagnostic about what this call grafted (today only
  *   `MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME`, appended last). The `source` is
  *   never mutated.
- * @throws {@link CcdaEditError} when the source is not a `CcdaDocument` or has
+ * @throws {CcdaEditError} when the source is not a `CcdaDocument` or has
  *   no retained XML, has no
  *   `structuredBody` to edit, violates an add/replace precondition, would drop a
  *   SHALL required section, or (when stamping a revision) has no usable

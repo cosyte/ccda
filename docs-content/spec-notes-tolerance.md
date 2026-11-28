@@ -35,7 +35,7 @@ whole `.warnings` array without leaking PHI.
 
 `sectionCode` and `templateId` are carried by a **short list** of codes and no others, which is what
 you need to know before narrowing a profile tolerance with `match`. `sectionCode` comes with
-`UNKNOWN_SECTION_CODE` and `SECTION_MATCHED_BY_LOINC_FALLBACK`; `templateId` comes with those two
+`UNKNOWN_SECTION_CODE`, `SECTION_MATCHED_BY_LOINC_FALLBACK` and `SUBJECT_CONTEXT_OVERRIDE`; `templateId` comes with those two
 (the section's first `<templateId>` root) and with the two document-level stamp codes,
 `TEMPLATE_EXTENSION_ABSENT` and `TEMPLATE_EXTENSION_UNMODELED_RELEASE` (the matched document-type
 root, which is the one template either warning is about). Everything else carries neither, so a
@@ -78,7 +78,8 @@ wording (which `CodeSlot` an `UNEXPECTED_CODE_SYSTEM` was about) the slot is not
 re-badged warning. In every case `doc.toString()` re-emits the parsed DOM byte-for-byte.
 
 Warnings are collected on `doc.warnings` and also delivered live to the `onWarning` callback, in
-discovery order:
+emission order. That is the order they are found in, with one exception: `UNKNOWN_NAMESPACE_PREFIX`
+is found before the model is built and emitted last, after it.
 
 ```ts runnable
 import { parseCcda, WARNING_CODES } from "@cosyte/ccda";

@@ -34,7 +34,7 @@ import type { CcdaPosition } from "./types.js";
 
 /**
  * Stable string codes for every Tier-2 warning the parser may emit. The
- * registry is frozen via `as const` so TypeScript infers the exact string
+ * registry is typed `as const` so TypeScript infers the exact string
  * literal union for `WarningCode`, there is zero runtime cost and no
  * magic-string comparisons for consumers. Each code is its own value
  * (`key === value`) so the set survives `Object.values(...)` into a snapshot
@@ -108,9 +108,9 @@ export const WARNING_CODES = {
 
 /**
  * Discriminant type for `CcdaWarning.code`. Narrowing a warning by this code
- * lets consumers write exhaustive `switch` blocks (enabled by the
- * `switch-exhaustiveness-check` lint rule) and guarantees a typo-free
- * comparison against the `WARNING_CODES` registry.
+ * guarantees a typo-free comparison against the `WARNING_CODES` registry. The
+ * set is open: a release may add a code, so a `switch` over it keeps a
+ * `default` branch.
  *
  * @example
  * ```ts

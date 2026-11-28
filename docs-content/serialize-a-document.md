@@ -2,12 +2,12 @@
 id: serialize-a-document
 title: Serialize a document
 sidebar_label: Serialize a document
-description: "Write a parsed C-CDA document back out as spec-clean XML, with every attribute and unmodeled element kept and the output a fixed point."
+description: "Write a parsed C-CDA document back out as it was read, with every attribute and unmodeled element kept and the output a fixed point."
 ---
 
 # Serialize a document
 
-You parsed a document, and now need spec-clean XML back out (for storage, forwarding, or a diff)
+You parsed a document, and now need its XML back out (for storage, forwarding, or a diff)
 with a guarantee that nothing was silently lost.
 
 `serializeCcda(doc)` (or `doc.toString()`) re-emits the **parsed** document faithfully: every attribute,
@@ -65,5 +65,5 @@ serializeCcda(parseCcda(out)) === out; // => true
 
 ## Related
 
-- [Datatypes, codes, and serialization](./spec-notes-datatypes.md#the-serializer-spec-clean-round-trip-emit)
+- [Datatypes, codes, and serialization](./spec-notes-datatypes.md#the-serializer-faithful-round-trip-emit)
   explains how the serializer writes a document back.

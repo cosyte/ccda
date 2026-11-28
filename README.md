@@ -14,7 +14,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/cosyte/ccda/blob/main/LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.0.0-brightgreen.svg)](https://nodejs.org)
 
-C-CDA parser, serializer, and builder for Node.js and TypeScript, lenient on parse, spec-clean on emit.
+C-CDA parser, serializer, builder, and editor for Node.js and TypeScript: lenient on parse, with every tolerated quirk reported as a coded warning.
 
 - [Why this exists](#why-this-exists)
 - [Status](#status)
