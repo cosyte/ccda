@@ -9,7 +9,7 @@ import { WARNING_MESSAGES } from "../src/parser/warnings.js";
  * branch on `w.code`, so adding/removing/renaming a code is a reviewable event.
  * These inline snapshots turn any such change into a failing diff.
  *
- * **Two codes were ADDED at CCDA-5 and none was renamed or removed**, which is
+ * **Two codes were ADDED when the release stamp was split, and none was renamed or removed**, which is
  * the shape an addition to a published surface has to have:
  * `TEMPLATE_EXTENSION_UNMODELED_RELEASE` (the resolving `templateId` carries a
  * stamp this library does not model, split out of `TEMPLATE_EXTENSION_ABSENT`,

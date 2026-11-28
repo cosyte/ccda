@@ -115,8 +115,9 @@ Product Instance's `scopingEntity`, the organization that issued the device id, 
 - **A parser + serializer, not a transport or a validator suite.** No MLLP/XDS delivery, no Schematron
   conformance report: this reads and re-emits documents.
 - **Below 1.0.** `@cosyte/ccda` is at `0.1`, **published on npm**, and **public**. Its exported
-  names, options, return shapes, and warning codes are the surface we keep stable, and below 1.0 a
-  breaking change bumps the minor version and is called out in the changelog with its migration.
+  names, options, return shapes, and warning codes are the surface we keep stable. Every release is
+  a patch, so a breaking change can ship in a patch: pin an exact version, and read the changelog,
+  where a break says what a caller must change, before you move it.
   Run `npm view @cosyte/ccda version` for the published version.
 
 ## Related

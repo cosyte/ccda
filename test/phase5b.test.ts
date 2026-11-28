@@ -1,5 +1,5 @@
 /**
- * Phase 5b extraction tests, the deferred clinical sections: Plan of Treatment
+ * Extraction tests for the later clinical sections: Plan of Treatment
  * (with the safety-critical performed-vs-planned `moodCode` split applied to
  * every planned-entry template), Functional Status, Mental Status, Family
  * History, and Past Medical History. Every fixture is synthetic ("Jane Doe",

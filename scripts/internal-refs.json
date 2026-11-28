@@ -1,5 +1,5 @@
 {
-  "$comment": "The public-surface gate's axes for @cosyte/ccda, read by `cosyte-internal-refs` (pnpm check:no-internal-refs), the shared gate in @cosyte/script-utils. This file adds detection and never subtracts. The three extra rules carry this repository's former phase, slice and roadmap-citation rules as they were, so the shared gate reads at least what the former scripts/check-no-internal-refs.sh read.",
+  "$comment": "The public-surface gate's settings for @cosyte/ccda, read by `cosyte-internal-refs` (pnpm check:no-internal-refs), the shared gate in @cosyte/script-utils. The gate's own rules and its default reach (the files under .changeset/, CLAUDE.md, AGENTS.md, .github/workflows/, and every comment and string literal under src/ and test/) apply as shipped; this file adds this package's prefixes, designations, surface and samples, and never subtracts.",
   "$prefixes": "Keyed on our own programme prefixes, never on a WORD-N shape: CONF:1098-30468, ICD-10-CM, CPT-4 and PHQ-9 are reference material here. SYNTH is deliberately absent: MRN-00042, DOC-0001 and SYNTH-9 are the synthetic example ids our docs use.",
   "projectPrefixes": [
     "PARSERS-PUBLIC",
@@ -49,7 +49,7 @@
     "CCDA-R\\d(?:\\.\\d)?",
     "ASTM-E\\d+"
   ],
-  "$surface": "What a consumer reads: README.md, LICENSE, and docs-content/ (docs.cosyte.com). CHANGELOG.md is where identifiers belong, and dist/ is built from src/, whose doc comments and string literals are scanned below.",
+  "$surface": "What a consumer reads beyond the gate's default reach: README.md, LICENSE, and docs-content/ (docs.cosyte.com). CHANGELOG.md is where identifiers belong, and dist/ is built from src/, whose comments and string literals the gate reads by default.",
   "surfacePaths": [
     "README.md",
     "LICENSE",
@@ -60,88 +60,15 @@
     "dist",
     "CHANGELOG.md"
   ],
-  "sourceDocComments": {
-    "enabled": true,
-    "paths": [
-      "src/*.ts",
-      "src/**/*.ts"
-    ]
-  },
+  "$sourceStringLiterals": "One file is left out of the string-literal reading, by its literal path: test/__fixtures__/conformance.ts holds a self-test Schematron document whose `<sch:phase id=...>` elements are the Schematron language, not a stage of our work. Its comments are still read.",
   "sourceStringLiterals": {
     "enabled": true,
     "paths": [
       "src/*.ts",
-      "src/**/*.ts"
+      "src/**/*.ts",
+      ":(exclude)test/__fixtures__/conformance.ts"
     ]
   },
-  "extraRules": [
-    {
-      "id": "ccda-phase",
-      "name": "phase or wave language",
-      "pattern": {
-        "source": "\\b(?:roadmap phases?\\b[ ]?[A-Za-z0-9]*|(?<!study )(?<!clinical )(?<!trial )(?<!acute )(?<!chronic )phases?[ -](?!of\\b|with\\b|in\\b|out\\b|the\\b|and\\b|is\\b|for\\b|to\\b|(?:I{1,3}|IV)\\b)[A-Za-z0-9]+[a-z]?\\b|wave \\d+\\b|the \\w+ and final phase\\b|documentation residual\\b|(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|twentieth|twenty-first|twenty-second|twenty-third|twenty-fourth|\\d+(?:st|nd|rd|th)) (?:slice|wave)\\b)",
-        "flags": "i"
-      },
-      "positives": [
-        "Phase 5b closes it (Phase W, Phase-5 and the thirteenth slice landed earlier, in wave 2), and Phases 6 and 7 preceded it",
-        "roadmap phases",
-        "Phase 5b",
-        "Phase W",
-        "Phase-5",
-        "Phases 6",
-        "wave 2",
-        "the third and final phase",
-        "documentation residual",
-        "thirteenth slice",
-        "second wave",
-        "Added in Phase 9 and reworked in phase 10b",
-        "The connect-phase socket, the luteal phase 2 draft, and the phase was named"
-      ],
-      "negatives": [
-        "A Phase III oncology trial and a Phase II study; the clinical phases of a drug programme; the acute phase reactant; chronic phase disease; the phase of illness; the reader stays in phase with the source system and is out of phase",
-        "CcdaDocument.toString: no source document retained. Only documents produced by parseCcda can be serialized. A Phase III trial and the acute phase reactant are out of scope, and the reader stays in phase with the source system."
-      ]
-    },
-    {
-      "id": "ccda-slice",
-      "name": "internal jargon (\"slice\")",
-      "pattern": {
-        "source": "\\b(?:this|that|the|each|another|previous|next|final|current)\\s+(?:(?!(?:of|in|on|between|per|for|to|with|at)\\s)[\\w-]+\\s+){0,2}slices?\\b(?!\\s+(?:thickness|location|spacing|position|interval|order|number|index|gap|count|data|pixel|orientation|plane|direction|width|vector|sensitivity|progression|factor))",
-        "flags": "i"
-      },
-      "positives": [
-        "This slice adds the consumable helper and the final slice removes it",
-        "this slice",
-        "the final slice",
-        "another compatibility slice",
-        "each slice",
-        "Added by the final slice of the reader"
-      ],
-      "negatives": [
-        "The slice thickness and the number of slices are imaging attributes, each slice location is too; raw.slice(0, 56) and ids.slice(1) are TypeScript; and the phase of the clinical study, the phase of illness and each phase of the trial are the reader words this rule must not touch",
-        "Document carries 3 sections; only the first is decoded. The slice thickness and the number of slices are imaging attributes."
-      ]
-    },
-    {
-      "id": "ccda-roadmap-citation",
-      "name": "internal roadmap citation",
-      "pattern": {
-        "source": "\\b(?:ccda|hl7|fhir|mllp|dicom|x12|ncpdp|astm|cli|transform|terminology|synth|deid|pathways|docs|website|iac|crew|knowledgebase|config|the|this|our) roadmap(?:'s)?\\b|\\broadmaps?(?:'s)?[ ]?§",
-        "flags": "i"
-      },
-      "positives": [
-        "Grounded in the ccda roadmap §5, refined from the roadmap sketch, and the roadmap forbids it",
-        "ccda roadmap",
-        "the roadmap",
-        "roadmap's §4",
-        "roadmap §5",
-        "Not supported for this document type; see the ccda roadmap for when it lands"
-      ],
-      "negatives": [
-        "## Roadmap; a product roadmap and the vendor roadmap; roadmapping the migration; the roadmaps of other projects"
-      ]
-    }
-  ],
   "extraSamples": {
     "internal-identifier": {
       "positives": [

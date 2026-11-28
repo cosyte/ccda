@@ -330,6 +330,7 @@ export interface SectionInfo {
 }
 
 /** The recognized C-CDA section catalog. @internal */
+// Stryker disable next-line ArrayDeclaration: the catalog is built once, when the module loads, and a mutant run swaps the mutant in without reloading it, so an empty catalog is never seen there; loaded empty, it fails tests in test/parse.test.ts
 const SECTION_CATALOG: readonly SectionInfo[] = [
   {
     key: "allergies",
@@ -431,7 +432,7 @@ const SECTION_CATALOG: readonly SectionInfo[] = [
     // Reason for Referral Section (V2). An IHE PCC template (no C-CDA `…22.2.*`
     // OID); the R2.1 Referral Note document SHALL carry it. Recognized by its
     // stable IHE root, the version stamp lives in the `@extension`
-    // (`2014-06-09`), tolerated per the roadmap's root-primary contract.
+    // (`2014-06-09`), tolerated because templates are matched on the root first.
     key: "reasonForReferral",
     title: "Reason for Referral",
     loinc: "42349-1",

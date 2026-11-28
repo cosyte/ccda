@@ -152,8 +152,8 @@ export function checkCodeSlot(
   // The structural tier runs on the system even when no symbol is asserted. A
   // `nullFlavor`-only `CD` still names a terminology, and naming the wrong or a
   // deprecated one is worth the same warning it has always drawn; skipping it
-  // here would have made the parser *quieter* than before this slice, which is
-  // the exact direction this slice exists to reverse.
+  // here would make the parser *quieter* about a wrong code system, the opposite
+  // of what this check is for.
   const binding = SLOT_BINDINGS[slot];
   if (binding.deprecated.includes(oid)) {
     ctx.emit(deprecatedCodeSystem(position, slot));

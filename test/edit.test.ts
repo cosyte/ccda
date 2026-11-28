@@ -1,5 +1,5 @@
 /**
- * Tests for `editCcda`, the read→edit→write loop (CCDA-P7). The contract:
+ * Tests for `editCcda`, the read→edit→write loop. The contract:
  *
  *   - **round-trip**, `parseCcda(editCcda(doc, …).toString())` re-parses to the
  *     edited content, and serialization stays a fixed point;

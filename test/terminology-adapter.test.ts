@@ -1,6 +1,6 @@
 /**
  * Tests for the bring-your-own {@link TerminologyAdapter}, the pluggable
- * semantic-validation contract added in CCDA-P7.
+ * semantic-validation contract.
  *
  * The invariants under test:
  *
