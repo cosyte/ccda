@@ -2,7 +2,7 @@
 id: intro
 title: Overview
 sidebar_label: Overview
-description: "What @cosyte/ccda does, who it is for and what it is not: a lenient C-CDA parser with a spec-clean serializer, builder and editor."
+description: "What @cosyte/ccda does, who it is for and what it is not: a lenient C-CDA parser with a faithful serializer, a spec-clean builder, and an editor."
 ---
 
 # @cosyte/ccda
@@ -10,7 +10,7 @@ description: "What @cosyte/ccda does, who it is for and what it is not: a lenien
 Parse real-world, vendor-quirky C-CDA and pull fields out in one line, without reading the spec.
 `@cosyte/ccda` is a near-zero-dependency TypeScript toolkit following the Cosyte parser archetype: a
 lenient parser (quirks become **warnings**, not failures: Postel's Law), an immutable model, and a
-spec-clean, round-trip serializer. It mirrors the API shape of the reference parser, `@cosyte/hl7`.
+round-trip serializer that writes a parsed document back as it was read. It mirrors the API shape of the reference parser, `@cosyte/hl7`.
 Its single runtime dependency is the W3C-DOM substrate `@xmldom/xmldom` (exact-pinned),
 configured XXE-safe.
 
@@ -129,8 +129,8 @@ parse, a non-`ClinicalDocument` root) always throws.
   severity-vs-criticality, negated-vs-unknown) kept apart, never conflated.
 - **HL7 v3 datatypes**: `II`, `ST`, `BL`, `CD`, `PQ`, `IVL_PQ`, `TS`, `IVL_TS`, `ED`, with
   variable-precision v3 datetime parsing and null-flavor handling.
-- **Serialize**: `serializeCcda(doc)` / `doc.toString()` re-emits a **parsed** document as spec-clean
-  XML (a fixed point), with no silent loss.
+- **Serialize**: `serializeCcda(doc)` / `doc.toString()` re-emits a **parsed** document as it was
+  read (a fixed point), with no silent loss. It does not repair a document that does not conform.
 - **Build**: `buildCcda(init)` constructs a spec-clean **CCD**, **Referral Note**, inpatient
   **Discharge Summary**, **Progress Note**, **History and Physical**, or **Consultation Note** from
   structured input, round-tripping through the same parse model;

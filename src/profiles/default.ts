@@ -1,7 +1,7 @@
 /**
  * The `default` conservative baseline profile. Tolerates **nothing**, every
  * deviation surfaces as its own warning, unmodified. It exists so "no profile"
- * and "the default profile" are the same, explicit, behaviour, and so a
+ * and "the default profile" are the same, explicit, behavior, and so a
  * consumer can name the baseline when composing (`extends: ccdaProfiles.default`)
  * without importing a special sentinel. Absence of a profile means this
  * conservative default applied, not that a document was fully understood.
@@ -22,6 +22,8 @@ import type { CcdaProfile } from "./types.js";
  * const doc = parseCcda(xml, { profile: ccdaProfiles.default });
  * // identical to parseCcda(xml) with no profile.
  * ```
+ *
+ * @internal
  */
 export const defaultProfile: CcdaProfile = defineCcdaProfile({
   name: "default",

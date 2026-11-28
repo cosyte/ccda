@@ -14,8 +14,9 @@ lenient parser that turns real-world, vendor-quirky input into **warnings** rath
 [`@xmldom/xmldom`](https://www.npmjs.com/package/@xmldom/xmldom) (exact-pinned), the W3C-DOM substrate
 for C-CDA's XML.
 
-- **Postel's Law**: liberal parser (lenient default + warnings), conservative serializer (always
-  spec-clean), so quirks don't propagate downstream on round-trip.
+- **Postel's Law**: liberal parser (lenient default + warnings) and a faithful serializer: a parsed
+  document is written back as it was read, quirks included, and every quirk the parser tolerated is
+  reported as a warning rather than repaired. The builder is what writes conformant documents.
 - **Tiered tolerance**: Tier 0/1 silent, Tier 2 warning + recovery (escalates in strict mode),
   Tier 3 fatal always.
 - **Stable warning codes**: warnings carry stable string codes + positional context; consumers

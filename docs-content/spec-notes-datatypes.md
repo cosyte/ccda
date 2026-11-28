@@ -251,10 +251,11 @@ The grammar covers a **curated atom subset** (the prefixes and atoms that appear
 Vital Signs), not the full UCUM atom registry. A valid but uncurated atom may read as `NON_UCUM_UNIT`;
 because the raw unit is preserved, nothing is lost.
 
-## The serializer: spec-clean, round-trip emit
+## The serializer: faithful, round-trip emit
 
 `serializeCcda(doc)` (equivalently `doc.toString()`) is the conservative **emit** half of Postel's Law.
-It re-emits a **parsed** document as spec-clean C-CDA XML with a guaranteed UTF-8 declaration. The
+It re-emits a **parsed** document as it was read, with a guaranteed UTF-8 declaration, and does not
+repair a document that does not conform: every quirk the parser tolerated is in its warnings. The
 output is snapshotted from the source XML at parse time, not rebuilt from the read-model, so every
 attribute, namespace declaration, `templateId`, and unmodeled element survives: **no silent loss**.
 Serialization is a **fixed point**: `parseCcda(serializeCcda(doc))` re-serializes to the identical

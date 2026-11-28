@@ -1,7 +1,7 @@
 # AGENTS.md
 
 `@cosyte/ccda` parses, serializes, builds and edits C-CDA R2.1 clinical documents in Node.js and
-TypeScript: lenient on parse, spec-clean on emit. We publish it to npm under MIT from this
+TypeScript: lenient on parse, with every tolerated quirk reported as a coded warning. We publish it to npm under MIT from this
 repository.
 
 ## Build and test

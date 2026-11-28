@@ -54,7 +54,7 @@ import { writeSource, writtenText } from "../serialize/write-tree.js";
  * @param raw - The raw C-CDA XML document text.
  * @param options - Parse options; see {@link ParseCcdaOptions}. Lenient unless `strict` is set.
  * @returns The parsed document plus any recovered Tier-2 warnings.
- * @throws {@link CcdaParseError} on any Tier-3 fatal, or, when `options.strict`
+ * @throws {CcdaParseError} on any Tier-3 fatal, or, when `options.strict`
  *   is `true`, on the first Tier-2 deviation.
  * @example
  * ```ts

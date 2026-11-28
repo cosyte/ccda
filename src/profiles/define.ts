@@ -33,7 +33,7 @@ import { validateOptionKeys, validateProfileName, validateTolerations } from "./
  *
  * @param opts - The profile definition; see {@link DefineCcdaProfileOptions}.
  * @returns A frozen, immutable profile with `describe()` attached.
- * @throws {@link CcdaProfileDefinitionError} on any invalid definition.
+ * @throws {CcdaProfileDefinitionError} on any invalid definition.
  * @example
  * ```ts
  * import { defineCcdaProfile } from "@cosyte/ccda";
