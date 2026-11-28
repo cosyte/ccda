@@ -328,7 +328,7 @@ describe("header / section / document structural edge cases", () => {
   });
 
   it("handles a name carrying only free text", () => {
-    const xml = buildCcda().replace(/<name>[\s\S]*?<\/name>/u, "<name>Jane Doe</name>");
+    const xml = buildCcda().replace(/<name>[^]*?<\/name>/u, "<name>Jane Doe</name>");
     expect(parseCcda(xml).getPatient()?.name?.text).toBe("Jane Doe");
   });
 
@@ -373,12 +373,12 @@ describe("header / section / document structural edge cases", () => {
   });
 
   it("handles a patient element carrying no name", () => {
-    const xml = buildCcda().replace(/<name>[\s\S]*?<\/name>/u, "");
+    const xml = buildCcda().replace(/<name>[^]*?<\/name>/u, "");
     expect(parseCcda(xml).getPatient()?.name).toBeUndefined();
   });
 
   it("frames an empty name element with no parts or free text", () => {
-    const xml = buildCcda().replace(/<name>[\s\S]*?<\/name>/u, "<name></name>");
+    const xml = buildCcda().replace(/<name>[^]*?<\/name>/u, "<name></name>");
     const name = parseCcda(xml).getPatient()?.name;
     expect(name).toBeDefined();
     expect(name?.text).toBeUndefined();

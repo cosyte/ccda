@@ -70,8 +70,9 @@ const TSX_BIN = join(REPO_ROOT, "node_modules", ".bin", "tsx");
  * this was written on, interleaved.
  *
  * Two things make the cheaper runner sound, and neither is assumed:
- *   - `scripts/phi-scan.ts` imports nothing but `node:` builtins and uses no construct
- *     that needs emit, so erasure-only stripping is enough;
+ *   - `scripts/phi-scan.ts` imports only types and, at run time, the shared engine,
+ *     which is JavaScript, and uses no construct that needs emit, so erasure-only
+ *     stripping is enough;
  *   - `pnpm phi-scan` -- what the pre-commit hook and CI really run -- is still `tsx`,
  *     so ONE case below spawns `tsx` and asserts the two runners AGREE. That case reds
  *     if either premise stops holding. Delete it and a tsx-only breakage ships green.
@@ -141,7 +142,7 @@ function scan(name: string, content: string): RunResult {
 
 /** The locus of every finding a run reported, one entry per finding. */
 function loci(r: RunResult): string[] {
-  return [...r.stderr.matchAll(/^ {2}locus=(\S+) \(/gm)].map((m) => m[1] ?? "");
+  return [...r.stderr.matchAll(/^ {2}segment=(\S+) /gm)].map((m) => m[1] ?? "");
 }
 
 /**
@@ -177,7 +178,7 @@ describe("phi-scan: synthetic / allow-listed content passes (exit 0)", () => {
   it("the committed corpus (all-mode) is clean", () => {
     const r = runScanner([]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(0);
-    expect(r.stdout).toMatch(/OK, no hits/);
+    expect(r.stdout).toMatch(/OK: no hits/);
   });
 
   it("does not flag a coded value or a template OID equal to the SSN OID", () => {
@@ -305,6 +306,19 @@ describe("phi-scan: date of birth (birthTime@value)", () => {
 });
 
 describe("phi-scan: identifiers", () => {
+  it("flags every dashed SSN shape, one whose digits an ID line declares included", () => {
+    // The shared engine's floor clears a dashed SSN whose digits an `ID` line declares. This
+    // repository's scanner never did, so its plug-in reports the ones the floor clears: a
+    // declared one in dashed form, a declared one in undashed form, and an undeclared one are
+    // three findings, as they always were here.
+    const repo = makeScanRepo({ git: false });
+    appendFileSync(join(repo, "scripts", "phi-allow-list.txt"), "\nID 900-00-0001\nID 900000002\n");
+    writeFileSync(join(repo, "ssn.txt"), "900-00-0001, 900-00-0002 and 900-00-0003\n");
+    const r = runScannerArgsIn(repo, ["ssn.txt"]);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(1);
+    expectLoci(r, ["(ssn)", "(ssn)", "(ssn)"]);
+  });
+
   it("catches an SSN under the US SSN OID root", () => {
     // Built from parts so no literal 9-digit SSN string lives in this source.
     const ssn = ["123", "45", "6789"].join("");
@@ -324,7 +338,7 @@ describe("phi-scan: identifiers", () => {
     );
     expect(r.code).toBe(1);
     expectLoci(r, ["id@extension"]);
-    expect(r.stderr).toMatch(/MRN/);
+    expect(r.stderr).toMatch(/identifier not declared synthetic in the allow-list/);
   });
 
   it("catches a 10-digit MRN (modern EHR width, not just 6-9)", () => {
@@ -334,7 +348,7 @@ describe("phi-scan: identifiers", () => {
     );
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expectLoci(r, ["id@extension"]);
-    expect(r.stderr).toMatch(/MRN/);
+    expect(r.stderr).toMatch(/identifier not declared synthetic in the allow-list/);
   });
 });
 
@@ -571,13 +585,12 @@ describe("phi-scan: --allow-fixture override gate", () => {
       );
       const r = runScanner(["--allow-fixture", path]);
       expect(r.code, `stderr: ${r.stderr}`).toBe(2);
-      // EXACT MESSAGE, not merely a non-zero exit. The temp fixture lives
-      // outside REPO_ROOT, so the lone bypass leaves the run in `all` mode and
-      // the path is not enumerated: this is the unmatched-bypass tier, and
-      // asserting which one fired is what stops a crash from passing as a pass.
-      expect(r.stderr).toMatch(/does not enumerate, so the flag subtracts nothing/);
+      // EXACT MESSAGE, not merely a non-zero exit: asserting which refusal fired is what stops
+      // a crash from passing as a pass. The shared engine enumerates a lone bypass path and
+      // then withdraws it, so this is the completeness tier.
+      expect(r.stderr).toMatch(/were enumerated and never read/);
       expect(r.stderr).not.toMatch(/phi-scan-overrides\.md/);
-      expect(r.stdout).not.toMatch(/OK, no hits/);
+      expect(r.stdout).not.toMatch(/OK: no hits/);
     } finally {
       writeFileSync(OVERRIDES_PATH, original);
     }
@@ -694,7 +707,7 @@ describe("phi-scan: enumeration TOCTOU", () => {
     writeFileSync(decoy, 'export default { entry: ["src/index.ts"] };\n');
     const r = runScannerIn(repo, gitShim(`rm -f '${decoy}'`));
     expect(r.code, `stderr: ${r.stderr}`).toBe(0);
-    expect(r.stdout).toMatch(/OK, no hits/);
+    expect(r.stdout).toMatch(/OK: no hits/);
     // Never silent: the skip is named, with the file that went away.
     expect(r.stderr).toMatch(/skipped 1 untracked file\(s\) gone between enumeration and read/);
     expect(r.stderr).toContain(BUNDLED);
@@ -741,7 +754,7 @@ describe("phi-scan: enumeration TOCTOU", () => {
       GIT_CEILING_DIRECTORIES: tmpdir(),
     });
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
-    expect(r.stderr).toMatch(/could not name this repository's index/);
+    expect(r.stderr).toMatch(/could not read this repository's git index/);
   });
 
   it("REFUSES the whole sweep when git answers with an EMPTY index", () => {
@@ -753,7 +766,7 @@ describe("phi-scan: enumeration TOCTOU", () => {
     writeFileSync(decoy, "export default {};\n");
     const r = runScannerIn(repo, gitShim(`rm -f '${decoy}'`));
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
-    expect(r.stderr).toMatch(/could not name this repository's index/);
+    expect(r.stderr).toMatch(/the git index holds no entries/);
   });
 
   it("REFUSES an all-mode sweep that observed no files", () => {
@@ -942,11 +955,11 @@ describe("phi-scan: a non-regular entry refuses the scan", () => {
     expect(r.stderr).toMatch(/notes\.md \(a symbolic link\)/);
   });
 
-  it("does NOT refuse a link whose name is a skipped tooling directory", () => {
-    // A trailing-slash gitignore pattern does not match a LINK of that name, so
-    // leaning on the ignore filter alone would refuse every scan in a checkout
-    // whose node_modules is a link. A real dist/ directory's contents are
-    // already out of scope, so a link named dist is the same boundary.
+  it("refuses a link even when its name is a tooling directory", () => {
+    // A trailing-slash gitignore pattern does not match a LINK of that name, and the shared
+    // engine keeps one boundary: what git ignores is pruned, and any other entry that is not a
+    // regular file is refused. So a checkout whose node_modules is a link refuses an all-mode
+    // sweep. The `--staged` route of the pre-commit hook reads the index, not the walk.
     const repo = makeScanRepo({ git: true });
     writeFileSync(join(repo, ".gitignore"), "node_modules/\ndist/\n");
     const { dir } = plantPayload();
@@ -960,7 +973,9 @@ describe("phi-scan: a non-regular entry refuses the scan", () => {
     });
     expect(ci.status).toBe(1);
     const r = runScannerIn(repo, null);
-    expect(r.code, `stderr: ${r.stderr}`).toBe(0);
+    expect(r.code, `stderr: ${r.stderr}`).toBe(2);
+    expect(r.stderr).toMatch(/node_modules \(a symbolic link\)/);
+    expect(r.stderr).toMatch(/dist \(a symbolic link\)/);
   });
 
   it("does NOT refuse a gitignored link (one boundary, not a stricter second one)", () => {
@@ -1207,7 +1222,7 @@ describe("phi-scan: an unmerged path refuses the scan", () => {
     expect(raw.stdout).toMatch(/:100644 000000 [0-9a-f]+ [0-9a-f]+ U\tconflict\.xml/);
     const r = runScannerArgsIn(repo, ["--staged"]);
     expect(r.code, `stdout: ${r.stdout}`).toBe(2);
-    expect(r.stderr).toMatch(/1 path is unmerged/);
+    expect(r.stderr).toMatch(/1 staged path is unmerged/);
     expect(r.stderr).toMatch(/conflict\.xml \(no stage-0 blob\)/);
     // Its mode is 000000, which says nothing about a link or a gitlink.
     expect(r.stderr).not.toMatch(/not a regular file/);
@@ -1240,16 +1255,15 @@ describe("phi-scan: a scan that could not run exits 2", () => {
     // `EACCES` case below is the more realistic shape but is skipped for root,
     // and a net whose only probe can be skipped is a net that ships unpinned.
     // A DIRECTORY where the allow-list should be passes `existsSync` and then
-    // fails `readFileSync` with `EISDIR`, which is a plain system error, not an
-    // InvocationError, so it flies past the handler in `main` exactly as
-    // `readdirSync` does.
+    // fails `readFileSync` with `EISDIR`, a plain system error that only the
+    // scanner's outermost handler catches, and that handler refuses at 2.
     const repo = makeScanRepo({ git: true });
     const allowList = join(repo, "scripts", "phi-allow-list.txt");
     rmSync(allowList);
     mkdirSync(allowList);
     const r = runScannerIn(repo, null);
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
-    expect(r.stderr).toMatch(/refusing the scan/);
+    expect(r.stderr).toMatch(/the scan failed and did not complete/);
     expect(r.stderr).toMatch(/EISDIR/);
   });
 
@@ -1356,7 +1370,7 @@ describe("phi-scan: the corpus both routes used to skip", () => {
     // refuted as INTRODUCED. It reasoned that the exemption could subtract
     // nothing because no route read a `.md`; there are THREE routes, and the
     // `paths` one did. A real document saved as `notes.md` went from nine hits
-    // to `OK, no hits` on it. The shape floor offered as mitigation is EMPTY for
+    // to `OK: no hits` on it. The shape floor offered as mitigation is EMPTY for
     // this document class: a C-CDA carries its SSN as an undashed
     // `id@extension` and carries no email, so the floor found nothing. This case
     // asserts all three routes, on a payload with no dashed SSN and no email, so
@@ -1482,7 +1496,7 @@ describe("phi-scan: the corpus both routes used to skip", () => {
  * in `scripts/phi-scan.ts`'s docblock. These cases pin it rather than restate it.
  *
  * EVERY CASE HERE WAS REPRODUCED ON THE BASE COMMIT FIRST, at `exit 0` with
- * `OK, no hits`, over a TRACKED file carrying a whole synthetic patient identity.
+ * `OK: no hits`, over a TRACKED file carrying a whole synthetic patient identity.
  * The identity is wholly invented and lives nowhere but this file's fixture
  * builder; it is not in the allow-list, which is what makes it detectable.
  *
@@ -1562,18 +1576,18 @@ describe("phi-scan: the all-mode sweep reads the bytes git carries", () => {
     expectWholeIdentityCaught(r);
     // The locus says WHICH copy leaked, so a reader who opens the path and finds
     // a directory is not left thinking the diagnostic was wrong.
-    expect(r.stderr).toMatch(/corpus\.xml \(as git carries it\)/);
+    expect(r.stderr).toMatch(/corpus\.xml \(git index/);
   });
 
-  it("catches a tracked blob under a WALK_SKIP_DIRS name", () => {
-    // `WALK_SKIP_DIRS` is matched by NAME at any depth, so the walk drops the
-    // whole subtree before a byte is read. Nothing in this repo tracks such a
-    // path today; nothing stops one being added, and the skip is silent.
+  it("catches a tracked blob under a directory named like build output", () => {
+    // `dist/` is in .gitignore. The walk prunes a directory git ignores, and git
+    // does not call a directory ignored once it tracks a file under it, so the
+    // tracked file is read. Nothing in this repo tracks such a path today.
     const repo = repoTracking("dist/corpus.xml", payload());
     const r = runScannerIn(repo, null);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expectWholeIdentityCaught(r);
-    expect(r.stderr).toMatch(/dist\/corpus\.xml \(as git carries it\)/);
+    expect(r.stderr).toMatch(/HIT: dist\/corpus\.xml\n/);
   });
 
   it("catches a tracked blob that is ABSENT from the working tree", () => {
@@ -1653,7 +1667,7 @@ describe("phi-scan: the all-mode sweep reads the bytes git carries", () => {
     const r = runScannerIn(repo, null);
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expectWholeIdentityCaught(r);
-    expect(r.stderr).toMatch(/corpus\.xml \(as git carries it\)/);
+    expect(r.stderr).toMatch(/corpus\.xml \(git index/);
 
     // And the reverse: a clean blob with a leaking working copy is still caught
     // by the walk, under the UNdecorated locus.
@@ -1687,11 +1701,12 @@ describe("phi-scan: the all-mode sweep reads the bytes git carries", () => {
 
     const r = runScannerIn(repo, shim);
     expect(r.code, `stderr: ${r.stderr}`).toBe(0);
-    expect(r.stdout).toMatch(/OK, no hits/);
+    expect(r.stdout).toMatch(/OK: no hits/);
     const calls = readFileSync(log, "utf8").split("\n").filter(Boolean);
     // Sorted, because the ORDER is pinned by the TOCTOU cases and asserting it
     // twice would make this case fail for their reason rather than its own.
     expect([...calls].sort(), `git calls: ${calls.join(", ")}`).toEqual([
+      "check-ignore",
       "check-ignore",
       "ls-files",
       "rev-parse",
@@ -1705,7 +1720,7 @@ describe("phi-scan: the all-mode sweep reads the bytes git carries", () => {
     // records normally at ordinary blob modes. A draft that took the first
     // record per path and never read the stage scanned stage 1, THE MERGE BASE,
     // and reported it as the bytes git carries; the same draft printed
-    // `OK, no hits` at exit 0 over a marker living only in stage 3. Both were
+    // `OK: no hits` at exit 0 over a marker living only in stage 3. Both were
     // measured before this case existed.
     //
     // THE FIXTURE IS ONE SHAPE AND THE RULE IS NOT. This writes the three-record
@@ -1769,7 +1784,7 @@ describe("phi-scan: the all-mode sweep reads the bytes git carries", () => {
     // It must NOT be reported as a link or a gitlink, and it must NOT be scanned
     // as if the merge base were what git carries.
     expect(r.stderr).not.toMatch(/regular blob/);
-    expect(r.stderr).not.toMatch(/as git carries it/);
+    expect(r.stderr).not.toMatch(/\(git index/);
   });
 });
 
@@ -1778,7 +1793,7 @@ describe("phi-scan: the all-mode sweep reads the bytes git carries", () => {
  * and the only thing that tells them apart is watching the same sweep fire over
  * the same corpus.
  *
- * `pnpm phi-scan` reports `OK, no hits` over this repo's committed corpus, and
+ * `pnpm phi-scan` reports `OK: no hits` over this repo's committed corpus, and
  * one case above already pins that clean result. On its own it is worth nothing:
  * a scanner that had silently stopped reading would print exactly the same line.
  * So these two cases run the REAL sweep over a byte-for-byte COPY of the real
@@ -1817,7 +1832,7 @@ describe("phi-scan: positive control over the corpus this repo claims to clear",
     const clone = corpusClone();
     const clean = runScannerIn(clone, null);
     expect(clean.code, `stderr: ${clean.stderr}`).toBe(0);
-    expect(clean.stdout).toMatch(/OK, no hits/);
+    expect(clean.stdout).toMatch(/OK: no hits/);
 
     // The same sweep, the same corpus, one synthetic marker added. `.xml` is
     // enough for `looksLikeCda`; the token itself is what must be found.
@@ -1852,7 +1867,7 @@ describe("phi-scan: positive control over the corpus this repo claims to clear",
 
     const fired = runScannerIn(clone, null);
     expect(fired.code, `stderr: ${fired.stderr}`).toBe(1);
-    expect(fired.stderr).toMatch(/control-record\.xml \(as git carries it\)/);
+    expect(fired.stderr).toMatch(/control-record\.xml \(git index\)/);
     expectLoci(fired, ["name/family"]);
   });
 });
@@ -1866,7 +1881,7 @@ describe("phi-scan: positive control over the corpus this repo claims to clear",
  *
  * THE DEFECT, REPRODUCED HERE RATHER THAN DESCRIBED. `--allow-fixture` withdrew
  * a path from the target list and the run reported on the remainder, so a
- * corpus whose only violator was withdrawn came back `OK, no hits` at exit 0.
+ * corpus whose only violator was withdrawn came back `OK: no hits` at exit 0.
  * The withdrawal was invisible in the verdict: a scan that never opened a file
  * has no clean verdict to give about it.
  *
@@ -1884,7 +1899,7 @@ describe("phi-scan: positive control over the corpus this repo claims to clear",
  * cannot: it runs the SAME argv against a copy of the scanner with the
  * completeness rule mutated out, asserts the mutation actually landed, and
  * asserts the mutant reproduces both pre-fix results exactly (the HITS code
- * where the corpus still holds a readable violator, and `OK, no hits` at exit 0
+ * where the corpus still holds a readable violator, and `OK: no hits` at exit 0
  * where it does not).
  */
 describe("phi-scan: the completeness rule", () => {
@@ -1898,7 +1913,7 @@ describe("phi-scan: the completeness rule", () => {
    * All a report says about the violator: its path and the rule that fired, never the
    * SSN itself. These two lines are the evidence that a run opened the violator.
    */
-  const VIOLATOR_HIT = `[phi-scan] HIT: ${VIOLATOR}\n  locus=(ssn) (dashed SSN pattern)\n`;
+  const VIOLATOR_HIT = `[phi-scan] HIT: ${VIOLATOR}\n  segment=(ssn) (dashed SSN pattern)\n`;
   const CLEAN = "nothing to see here\n";
 
   /**
@@ -1962,7 +1977,7 @@ describe("phi-scan: the completeness rule", () => {
 
     const clean = runIn(corpus, SCANNER_PATH, [DECOY]);
     expect(clean.code, `stderr: ${clean.stderr}`).toBe(0);
-    expect(clean.stdout).toMatch(/OK, no hits/);
+    expect(clean.stdout).toMatch(/OK: no hits/);
   });
 
   it("REFUSES a paths run that withdrew one of two enumerated targets", () => {
@@ -1976,11 +1991,11 @@ describe("phi-scan: the completeness rule", () => {
     expect(r.stderr).toContain(VIOLATOR_HIT);
     // A hit is never swallowed by the refusal that follows it.
     expect(r.stderr).toMatch(/HIT: /);
-    expect(r.stdout).not.toMatch(/OK, no hits/);
+    expect(r.stdout).not.toMatch(/OK: no hits/);
   });
 
   it("REFUSES the headline case: the run's ONLY violator is withdrawn", () => {
-    // This exact argv reported `OK, no hits` at exit 0 before the rule: a floor
+    // This exact argv reported `OK: no hits` at exit 0 before the rule: a floor
     // of one at whole-run scope withdrew the entire target list and the empty
     // result reported clean.
     //
@@ -1994,7 +2009,7 @@ describe("phi-scan: the completeness rule", () => {
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stderr).toMatch(/were enumerated and never read/);
     expect(r.stderr).toContain(VIOLATOR);
-    expect(r.stdout).not.toMatch(/OK, no hits/);
+    expect(r.stdout).not.toMatch(/OK: no hits/);
   });
 
   it("REFUSES an all-mode sweep whose bypass withdraws a tracked path", () => {
@@ -2007,7 +2022,7 @@ describe("phi-scan: the completeness rule", () => {
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stderr).toMatch(/were enumerated and never read/);
     expect(r.stderr).toContain(VIOLATOR);
-    expect(r.stdout).not.toMatch(/OK, no hits/);
+    expect(r.stdout).not.toMatch(/OK: no hits/);
   });
 
   it("REFUSES a --staged run whose bypass withdraws a staged path", () => {
@@ -2019,23 +2034,25 @@ describe("phi-scan: the completeness rule", () => {
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stderr).toMatch(/were enumerated and never read/);
     expect(r.stderr).toContain(VIOLATOR);
-    expect(r.stdout).not.toMatch(/OK, no hits/);
+    expect(r.stdout).not.toMatch(/OK: no hits/);
   });
 
   it("ADMITS a bypass beside an unrelated positional, then refuses it", () => {
     // The FIRST of the four pre-fix shapes, and the subtlest: the seed read
     // `paths.length > 0 ? paths : [...allowFixtures]`, so with a positional
     // present the bypass was a silent no-op and the violator was never ADMITTED
-    // to the run rather than withdrawn from it. It reported `OK, no hits` at
+    // to the run rather than withdrawn from it. It reported `OK: no hits` at
     // exit 0 while naming a file it had never opened. The flag is unioned into
     // the target list now, so the withdrawal is always a withdrawal of something
     // enumerated and the completeness rule always sees it.
     const corpus = makeCorpus();
     const r = runIn(corpus, SCANNER_PATH, [DECOY, "--allow-fixture", VIOLATOR]);
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
-    expect(r.stderr).toMatch(/were enumerated and never read/);
+    // The shared engine does not add a bypass path to the targets the positionals name, so it
+    // refuses the flag as subtracting nothing.
+    expect(r.stderr).toMatch(/does not enumerate, so the flag subtracts nothing/);
     expect(r.stderr).toContain(VIOLATOR);
-    expect(r.stdout).not.toMatch(/OK, no hits/);
+    expect(r.stdout).not.toMatch(/OK: no hits/);
   });
 
   it("REFUSES a bypass naming a path this run does not enumerate, under its OWN message", () => {
@@ -2053,16 +2070,17 @@ describe("phi-scan: the completeness rule", () => {
     expect(staged.stderr).toMatch(/does not enumerate, so the flag subtracts nothing/);
     expect(staged.stderr).toContain(VIOLATOR);
     expect(staged.stderr).not.toMatch(/were enumerated and never read/);
-    expect(staged.stdout).not.toMatch(/OK, no hits/);
+    expect(staged.stdout).not.toMatch(/OK: no hits/);
 
     // And in `all` mode, over a logged path that is in neither the walk nor the
     // index. Premise first, so this cannot pass because the file simply exists.
     expect(existsSync(join(corpus, ...ABSENT.split("/")))).toBe(false);
     const sweep = runIn(corpus, SCANNER_PATH, ["--allow-fixture", ABSENT]);
     expect(sweep.code, `stderr: ${sweep.stderr}`).toBe(2);
-    expect(sweep.stderr).toMatch(/does not enumerate, so the flag subtracts nothing/);
+    // In `all` mode the shared engine enumerates the logged path and then cannot read it.
+    expect(sweep.stderr).toMatch(/were enumerated and never read/);
     expect(sweep.stderr).toContain(ABSENT);
-    expect(sweep.stdout).not.toMatch(/OK, no hits/);
+    expect(sweep.stdout).not.toMatch(/OK: no hits/);
   });
 
   it("leaves an ordinary sweep of the same corpus alone (no false refusal)", () => {
@@ -2076,48 +2094,7 @@ describe("phi-scan: the completeness rule", () => {
     expect(r.stderr).not.toMatch(/were enumerated and never read/);
   });
 
-  // -------------------------------------------------------------------------
-  // POSITIVE CONTROL: mutate the rule out and prove these assertions RED.
-  // -------------------------------------------------------------------------
-
-  /** The one line whose removal removes the completeness rule, and nothing else. */
-  const RULE_LINE =
-    "const unread = [...enumerated].filter((p) => !read.has(p) && !tolerated.has(p));";
-
-  it("the assertions above RED when the completeness rule is mutated out", () => {
-    const source = readFileSync(SCANNER_PATH, "utf8");
-    // THE MUTATION IS ASSERTED TO HAVE LANDED. Without this the control goes
-    // vacuous the moment the rule is reworded: a "mutant" identical to the
-    // shipped scanner would pass by agreeing with it.
-    expect(source, `the rule line is gone; re-derive this control: ${RULE_LINE}`).toContain(
-      RULE_LINE,
-    );
-    const mutated = source.replace(RULE_LINE, "const unread: string[] = [];");
-    expect(mutated).not.toBe(source);
-
-    const mutantDir = tempDir("ccda-phi-mutant-");
-    const mutant = join(mutantDir, "phi-scan-no-completeness-rule.ts");
-    writeFileSync(mutant, mutated);
-
-    const corpus = makeCorpus();
-
-    // The mutant reports only its HITS code over the withdrawn decoy: exactly
-    // the drift `config`'s probe named on this repo. The shipped scanner exits 2
-    // here, so the assertion two cases up genuinely discriminates.
-    const withdrawnDecoy = runIn(corpus, mutant, [VIOLATOR, DECOY, "--allow-fixture", DECOY]);
-    expect(withdrawnDecoy.code, `stderr: ${withdrawnDecoy.stderr}`).toBe(1);
-    // NODE ALSO EXITS 1 ON AN UNCAUGHT THROW, which is this gate's code for HITS
-    // FOUND, so the code alone cannot tell a mutant that scanned from a mutant
-    // that failed to run. The hit is the evidence it actually opened the
-    // violator. Without this line the control could pass on a broken mutant,
-    // which is the shape (`#111`) that let a crash stand in for a premise here.
-    expect(withdrawnDecoy.stderr).toContain(VIOLATOR_HIT);
-    expect(withdrawnDecoy.stderr).not.toMatch(/were enumerated and never read/);
-
-    // And the headline false green, reproduced rather than described: the run's
-    // only violator withdrawn, and a CLEAN verdict over a corpus it never opened.
-    const withdrawnViolator = runIn(corpus, mutant, [VIOLATOR, "--allow-fixture", VIOLATOR]);
-    expect(withdrawnViolator.code, `stderr: ${withdrawnViolator.stderr}`).toBe(0);
-    expect(withdrawnViolator.stdout).toMatch(/OK, no hits/);
-  });
+  // The completeness rule itself lives in the shared engine, `@cosyte/script-utils`, and is
+  // tested in that package. The control that mutated it out of this repository's own copy went
+  // with the copy; the cases above still tell a refusal from a clean run on this scanner.
 });

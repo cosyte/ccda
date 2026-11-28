@@ -14,9 +14,16 @@ log is what admits the flag to the run at all, and the completeness rule is what
 then refuses the run. **`scripts/phi-allow-list.txt` (a token-level, reviewed
 declaration) is the ONLY mechanism that reaches a clean run.** The rule, the four
 argv shapes it closes, and what the vanish tolerance is allowed to subtract from
-it are stated once, in the docblock of `scripts/phi-scan.ts`; read them there.
+it are stated once, in the documentation of `runPhiScan` in the shared engine, `@cosyte/script-utils/phi-scan`; read them there.
 
 ## How the scanner detects PHI
+
+The scan runs on the shared engine, `runPhiScan` from `@cosyte/script-utils/phi-scan`: the routes,
+the walk, the union with the bytes git carries, the refusals, this log, and the dashed-SSN and email
+floor over every file. `scripts/phi-scan.ts` adds the C-CDA field detectors below as one plug-in,
+and reports, on top of the engine's floor, a dashed SSN shape whose digits an `ID` line declares,
+which the engine's floor clears and this repository's scanner never did. A link in the working tree,
+even one named `node_modules` or `dist`, refuses an all-mode sweep unless git ignores it.
 
 `scripts/phi-scan.ts` is C-CDA-shape-aware. It does NOT blind-regex the file: it
 reads only the element text and attributes that actually carry each PHI category,
@@ -39,8 +46,8 @@ Enumeration + scope keep the scan honest and un-dodgeable:
   structured scan **on top of** the shape pass) when it has a native extension
   (`.xml` / `.cda` / `.ccda`), lives under `test/` (this repo embeds its synthetic
   C-CDA in `test/__fixtures__/*.ts` and inline in the suites, there is no separate
-  `test/fixtures/*.xml` tree), or carries a C-CDA content marker while being
-  neither hand-written `src/` / `scripts/` source nor markdown. **Every other
+  `test/fixtures/*.xml` tree), or carries a C-CDA content marker while not being
+  hand-written `src/` / `scripts/` source. **Every other
   target gets the conservative dashed-SSN + email pass, with no path exemption at
   all.** The two carve-outs from the _structured_ scan exist so that a C-CDA
   marker inside a JSDoc `@example`, a comment or a documentation page does not
@@ -51,7 +58,7 @@ Enumeration + scope keep the scan honest and un-dodgeable:
   subtract nothing because no route read a `.md`. **There are three routes, not
   two:** `paths` (`pnpm phi-scan <file>`) already ran the structured scan over a
   marker-bearing `.md`, so a real C-CDA saved as `notes.md` went from nine hits
-  to `OK, no hits` on it. The floor is also empty for that document class, which
+  to `OK: no hits` on it. The floor is also empty for that document class, which
   carries its SSN as an undashed `id@extension` and carries no email.
 - **The scanner's own test is excluded, and the exclusion is a LITERAL PATH.**
   `test/scripts/phi-scan.test.ts` necessarily embeds real-looking violator
@@ -120,7 +127,7 @@ Enumeration + scope keep the scan honest and un-dodgeable:
   both routes.** A symbolic link read as CLEAN on both until
   `PHI-SCAN-SYMLINK-BLIND-ON-BOTH-ROUTES`. **The rule, what "in scope" means for
   each route, the divergences from the sibling scanners and the residuals are
-  stated once, in the docblock of `scripts/phi-scan.ts`. Read it there; this
+  stated once, in the documentation of `runPhiScan` in the shared engine, `@cosyte/script-utils/phi-scan`. Read it there; this
   list deliberately does not carry a second copy.** The residuals that are
   genuinely _limitations_, one line each, because that is what this list is
   for: `D` (deletion) is not enumerated by `--staged`, because a deletion has no
@@ -130,7 +137,7 @@ Enumeration + scope keep the scan honest and un-dodgeable:
   (`PHI-SCAN-RENAME-BLIND-AT-PRECOMMIT`); so is an unmerged path, which is
   refused rather than scanned. **The record shapes, the `--no-renames` argument,
   what the widened enumeration costs on this repo specifically, and the bound on
-  the unmerged case are stated once, in the docblock of `scripts/phi-scan.ts`.**
+  the unmerged case are stated once, in the documentation of `runPhiScan` in the shared engine, `@cosyte/script-utils/phi-scan`.**
   This list carries no second copy of them, for the same reason it carries no
   second copy of the non-regular-entry rule.
 - **A scan that could not RUN exits 2, never 1.** `1` means hits found, and node
