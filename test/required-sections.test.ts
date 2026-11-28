@@ -1138,7 +1138,7 @@ describe("emit and validate stay in lockstep", () => {
 });
 
 /**
- * CCDA-5. The R2.1-scoped keys are scoped by a Schematron context predicate
+ * The R2.1-scoped keys are scoped by a Schematron context predicate
  * carrying `@extension="2015-08-01"`, so a document stamped for a LATER release
  * is outside those rules just as an unstamped one is. Through `0.0.15` it took
  * the unstamped **reduction** instead, which is a reading of a document that

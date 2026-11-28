@@ -370,7 +370,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
   {
     name: "ClinicalDocument/templateId/@extension",
     // A planted marker is an `@extension` that is PRESENT and is not the R2.1
-    // stamp, so since CCDA-5 it reaches TEMPLATE_EXTENSION_UNMODELED_RELEASE
+    // stamp, so it reaches TEMPLATE_EXTENSION_UNMODELED_RELEASE
     // rather than TEMPLATE_EXTENSION_ABSENT (which now means only "no
     // @extension at all", and an absent attribute carries no marker to leak).
     // That code is the one whose message may NAME a version stamp, so this is
@@ -402,7 +402,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
   {
     name: "ClinicalDocument (foreign namespace prefix)",
     plant: (m) => doc({ extraNamespace: m }),
-    // A live probe since CCDA-DEAD-DIAGNOSTICS: the DOM walk in `secure-xml.ts`
+    // A live probe since the unreachable diagnostics were wired up: the DOM walk in `secure-xml.ts`
     // emits UNKNOWN_NAMESPACE_PREFIX for the foreign element, so the marker
     // (planted as the prefix) now reaches the branch that reports it. It carried
     // `expectCode: null` while nothing in `src/` constructed the warning.

@@ -36,8 +36,8 @@ import { configDefaults } from "vitest/config";
  * that one test its own budget.
  *
  * Which tests carry a budget, and why each one's cost is not fixed, is stated at each of them.
- * The measurement that sized them is in the `CHANGELOG.md` entry for
- * `PARSER-TESTTIMEOUT-ASSERTS-AN-IDLE-BOX`, dated, where it cannot drift out from under this file.
+ * The measurement that sized them is in the `CHANGELOG.md` entry "The test suite no longer asserts
+ * an idle box", dated, where it cannot drift out from under this file.
  * Re-measure rather than inherit it, and do not put a number back here.
  *
  * **THE WORKING-TREE SNAPSHOT RUNS ALONE, AFTER EVERY OTHER FILE, AND THAT IS WHAT MAKES IT A

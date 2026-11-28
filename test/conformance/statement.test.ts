@@ -11,7 +11,7 @@
  *
  * THE SUBJECT IS A CLAIM BOUND TO A MEASUREMENT, NOT PROSE. Every assertion below is anchored
  * on a VALUE the report carries, or on the presence of a limit the statement is obliged to
- * state. Nothing here grades wording, headings, ordering or formatting: the umbrella's own lint
+ * state. Nothing here grades wording, headings, ordering or formatting: a separate lint
  * grades those across every repository and a second copy inside this suite would be mass every
  * fix loop pays to read (`testing` T2). If an assertion here drifts into grading wording, that
  * is the finding and it belongs to whoever notices it.

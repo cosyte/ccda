@@ -431,7 +431,7 @@ const SECTION_CATALOG: readonly SectionInfo[] = [
     // Reason for Referral Section (V2). An IHE PCC template (no C-CDA `…22.2.*`
     // OID); the R2.1 Referral Note document SHALL carry it. Recognized by its
     // stable IHE root, the version stamp lives in the `@extension`
-    // (`2014-06-09`), tolerated per the roadmap's root-primary contract.
+    // (`2014-06-09`), tolerated because templates are matched on the root first.
     key: "reasonForReferral",
     title: "Reason for Referral",
     loinc: "42349-1",
