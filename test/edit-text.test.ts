@@ -181,26 +181,23 @@ describe("editCcda on a written document", () => {
     expect(onText).toEqual(writeEdit(source, { sections: ALLERGY }, false));
   });
 
-  it(
-    "writes what the DOM edit writes over the output-equivalence corpus",
-    { timeout: 180_000 },
-    () => {
-      const differing: string[] = [];
-      for (const doc of outputCorpus()) {
-        let source: CcdaDocument;
-        try {
-          source = parseCcda(doc.text);
-        } catch {
-          continue;
-        }
-        const options = editOptions(source.sections.length > 0);
-        for (const edit of [options, { ...options, revision: false as const }, {}]) {
-          const onText = outcome(() => writeEdit(source, edit));
-          const onDom = outcome(() => writeEdit(source, edit, false));
-          if (JSON.stringify(onText) !== JSON.stringify(onDom)) differing.push(doc.name);
-        }
+  // One case per document of the output-equivalence corpus, so a mutation run tests a mutant
+  // against just the documents that reach it, and stops at the first that differs.
+  it.each(outputCorpus().map((d) => [d.name, d.text] as const))(
+    "writes what the DOM edit writes over the output-equivalence corpus: %s",
+    (_name, text) => {
+      let source: CcdaDocument;
+      try {
+        source = parseCcda(text);
+      } catch {
+        return;
       }
-      expect(differing).toEqual([]);
+      const options = editOptions(source.sections.length > 0);
+      for (const edit of [options, { ...options, revision: false as const }, {}]) {
+        const onText = outcome(() => writeEdit(source, edit));
+        const onDom = outcome(() => writeEdit(source, edit, false));
+        expect(JSON.stringify(onText)).toBe(JSON.stringify(onDom));
+      }
     },
   );
 });
