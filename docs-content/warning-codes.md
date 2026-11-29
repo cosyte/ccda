@@ -170,6 +170,41 @@ wrote.
 | `CCDA_EDIT_REQUIRED_SECTION_MISSING` | The edit would leave the document without a section its type requires (SHALL).                                                  |
 | `CCDA_EDIT_SOURCE_MISSING_ID`        | A revision was asked of a source whose `ClinicalDocument.id` is absent or carries a `nullFlavor`, so it names no prior version. |
 
+## Build error codes
+
+`buildCcda` throws a `CcdaBuildError` with one of these codes, and so does `editCcda` for the
+section content it builds. `CCDA_BUILD_ERROR_CODES` holds the set, and `CcdaBuildErrorCode` is its
+type. The message names the field and the rule it broke, never the timestamp, code, or display name
+you passed.
+
+| Code                                            | Meaning                                                                             |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `CCDA_BUILD_UNSUPPORTED_DOCUMENT_TYPE`          | `documentType` is not one of the types the builder writes.                          |
+| `CCDA_BUILD_FIELD_NOT_CARRIED`                  | An input was supplied that the chosen document type does not carry.                 |
+| `CCDA_BUILD_INVALID_TIMESTAMP`                  | A date is not a valid HL7 v3 timestamp (TS).                                        |
+| `CCDA_BUILD_FORBIDDEN_CHARACTER`                | A string holds a character XML 1.0 does not allow in a document.                    |
+| `CCDA_BUILD_CODE_REQUIRED`                      | A required coded value is missing or is not a code.                                 |
+| `CCDA_BUILD_DISPLAY_NAME_REQUIRED`              | A coded value has no `displayName` to write the narrative from.                     |
+| `CCDA_BUILD_RESOLUTION_WITHOUT_RESOLVED_STATUS` | A problem or allergy has a `resolution` date and a status other than `"resolved"`.  |
+| `CCDA_BUILD_ALLERGEN_REQUIRED`                  | An allergy sets neither `allergen` nor `noKnownAllergy: true`.                      |
+| `CCDA_BUILD_RESULT_VALUE_FORM`                  | A result sets other than exactly one of `quantity`, `codedValue`, or `stringValue`. |
+| `CCDA_BUILD_PROCEDURE_VALUE_REQUIRED`           | A procedure of kind `"observation"` has no `value`.                                 |
+| `CCDA_BUILD_EMPTY_ORGANIZER`                    | A functional status, mental status, or family history organizer has no member.      |
+
+## Profile definition error codes
+
+`defineCcdaProfile` throws a `CcdaProfileDefinitionError` with one of these codes.
+`CCDA_PROFILE_ERROR_CODES` holds the set, and `CcdaProfileErrorCode` is its type.
+
+| Code                                | Meaning                                                                                 |
+| ----------------------------------- | --------------------------------------------------------------------------------------- |
+| `CCDA_PROFILE_OPTIONS_REQUIRED`     | No options object was passed.                                                           |
+| `CCDA_PROFILE_NAME_REQUIRED`        | `name` is missing, not a string, or blank.                                              |
+| `CCDA_PROFILE_UNKNOWN_OPTION`       | The options hold a key the profile engine does not know.                                |
+| `CCDA_PROFILE_UNKNOWN_WARNING_CODE` | A `tolerate` entry names a code that is not a warning code.                             |
+| `CCDA_PROFILE_SAFETY_CRITICAL_CODE` | A `tolerate` entry names a safety-critical warning code, which no profile may tolerate. |
+| `CCDA_PROFILE_RATIONALE_REQUIRED`   | A `tolerate` entry has no `rationale`.                                                  |
+
 ## Related
 
 - [Triage warnings](./triage-warnings.md), to sort these by what to do about each.

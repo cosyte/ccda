@@ -201,7 +201,9 @@ half is stated rather than left to be inferred.
   telemetry hook, or debug flag to configure or forget to turn off. Warning and fatal messages come
   whole from a frozen registry and interpolate nothing, so no value from your document can reach a
   message; a diagnostic's `position` carries bounded structural identifiers only (element path,
-  section LOINC code, template OID) plus line and column.
+  section LOINC code, template OID) plus line and column. A refusal from `buildCcda`, a
+  `CcdaBuildError` with a code, names the field and the rule it broke, never the timestamp, code, or
+  display name you passed.
 - **In-memory retention: for exactly as long as you hold the object.** A parsed `CcdaDocument` holds
   the typed model and a snapshot of the source XML, which is what lets `serializeCcda()` /
   `toString()` re-emit the document byte for byte. Nothing is cached in module scope, nothing is

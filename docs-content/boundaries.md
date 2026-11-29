@@ -439,7 +439,7 @@ this page says so instead of resolving it in your favor.
   Note** (`documentType: "referralNote"`), an inpatient **Discharge Summary**
   (`documentType: "dischargeSummary"`), a **Progress Note** (`"progressNote"`), a **History and
   Physical** (`"historyAndPhysical"`) and a **Consultation Note** (`"consultationNote"`). Any other
-  value throws a `TypeError` rather than emitting something that merely resembles the type you asked
+  value throws a `CcdaBuildError` rather than emitting something that merely resembles the type you asked
   for. The other six types (Procedure Note, Operative Note, Care Plan, Diagnostic Imaging Report,
   Unstructured Document, Transfer Summary) are not implemented.
   Only an omitted (`undefined`) `documentType` means a CCD: `null`, and any value that is not a
@@ -459,7 +459,7 @@ this page says so instead of resolving it in your favor.
 - **Content you supply is emitted or refused, never dropped.** A Discharge Summary emits the
   `problems` and `medications` you hand it, the medications in the Medications Section (it never
   emits the Discharge Medications Section, which would assert they are discharge medications).
-  `hospitalCourse` and `dischargeDiagnoses` throw a `TypeError` on every type but a Discharge
+  `hospitalCourse` and `dischargeDiagnoses` throw a `CcdaBuildError` on every type but a Discharge
   Summary, `encompassingEncounter` throws on a CCD or a Referral Note, `assessment` throws on a
   Discharge Summary, `reasonForReferral` throws on a Discharge Summary, a Progress Note or a History
   and Physical, and the five office-visit narratives (`historyOfPresentIllness`,
@@ -506,7 +506,7 @@ this page says so instead of resolving it in your favor.
   `BuildCode.displayName` the coded entry carries, and links the two with a `<reference>`, so the
   narrative is the attested restatement a clinician reads. `displayName` is a required field, but
   the package ships JavaScript and validates at runtime, so `buildCcda` (and `editCcda`, which
-  writes through the same emitter) throws a `TypeError` naming the field path when the label is
+  writes through the same emitter) throws a `CcdaBuildError` naming the field path when the label is
   absent, empty, or not a string, and the same when the code itself is missing or `null`. An
   optional coded value with a fallback (a smoking status, a functional or mental finding, a family
   relationship or condition) set to `null` reads as absent, the same as leaving it out. It does

@@ -5,6 +5,7 @@
  */
 
 export { buildCcda } from "./build-ccda.js";
+export { CcdaBuildError, CCDA_BUILD_ERROR_CODES, type CcdaBuildErrorCode } from "./errors.js";
 export type {
   BuildableDocumentType,
   BuildCcdaInit,

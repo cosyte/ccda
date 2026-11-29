@@ -396,7 +396,7 @@ export class CcdaEditError extends Error {
  *   SHALL required section, or (when stamping a revision) has no usable
  *   `ClinicalDocument.id` for the RPLC link to name, absent or `nullFlavor`-marked
  *   (`CCDA_EDIT_SOURCE_MISSING_ID`).
- * @throws {TypeError} when a section's content violates a builder guard (an
+ * @throws {CcdaBuildError} when a section's content violates a builder guard (an
  *   invalid timestamp, a resolved problem without a resolution date, …).
  * @example
  * ```ts

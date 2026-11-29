@@ -51,8 +51,13 @@ export {
   valueSetBindingViolated,
 } from "./parser/warnings.js";
 export type { WarningCode, CcdaWarning, BoundValueSet } from "./parser/warnings.js";
-export { FATAL_CODES, CcdaParseError, CcdaProfileDefinitionError } from "./parser/errors.js";
-export type { FatalCode } from "./parser/errors.js";
+export {
+  FATAL_CODES,
+  CcdaParseError,
+  CcdaProfileDefinitionError,
+  CCDA_PROFILE_ERROR_CODES,
+} from "./parser/errors.js";
+export type { FatalCode, CcdaProfileErrorCode } from "./parser/errors.js";
 
 // Document model + convenience accessors.
 export { CcdaDocument, buildDocument } from "./model/document.js";
@@ -84,8 +89,9 @@ export type {
 // Document builder (the emit *factory*, symmetric with parseCcda): construct a
 // spec-clean C-CDA R2.1 CCD, Referral Note or Discharge Summary from structured
 // input, round-tripping through the same parse model.
-export { buildCcda } from "./builder/index.js";
+export { buildCcda, CcdaBuildError, CCDA_BUILD_ERROR_CODES } from "./builder/index.js";
 export type {
+  CcdaBuildErrorCode,
   BuildableDocumentType,
   BuildCcdaInit,
   BuildCcdaOptions,

@@ -12,6 +12,7 @@
  * @module
  */
 
+import { CcdaBuildError } from "./errors.js";
 import { parseV3DateTime } from "../model/types/_shared.js";
 
 /**
@@ -31,20 +32,22 @@ import { parseV3DateTime } from "../model/types/_shared.js";
  * hour `24`) are rejected.
  *
  * @param value - the caller's date string, bound for a TS `@value`/`low`/`high`.
- * @param field - the emission site (e.g. `"problem.onset"`), quoted in the error.
+ * @param field - the emission site (e.g. `"problem.onset"`), named in the error.
  * @returns `value`, once validated.
- * @throws {TypeError} when `value` is not a well-formed HL7 v3 TS.
+ * @throws {CcdaBuildError} `CCDA_BUILD_INVALID_TIMESTAMP` when `value` is not a well-formed HL7
+ *   v3 TS. The message names `field`, never `value`.
  * @example
  * ```ts
  * assertHl7Ts("20260721", "problem.onset"); // "20260721"
- * assertHl7Ts("2026-07-21", "problem.onset"); // throws TypeError (dashes)
+ * assertHl7Ts("2026-07-21", "problem.onset"); // throws CcdaBuildError (dashes)
  * ```
  * @internal
  */
 export function assertHl7Ts(value: string, field: string): string {
   if (parseV3DateTime(value) === undefined) {
-    throw new TypeError(
-      `buildCcda: \`${field}\` = ${JSON.stringify(value)} is not a valid HL7 v3 ` +
+    throw new CcdaBuildError(
+      "CCDA_BUILD_INVALID_TIMESTAMP",
+      `buildCcda: \`${field}\` is not a valid HL7 v3 ` +
         "timestamp (TS). Expected variable-precision " +
         "`YYYY[MM[DD[HHMMSS[.S][±ZZZZ]]]]` " +
         '(e.g. "2026", "202607", "20260721", "20260721153045-0500"), no dashes, ' +

@@ -17,6 +17,7 @@
  * @packageDocumentation
  */
 
+import { CcdaBuildError } from "./errors.js";
 import type { Document, Element, Text } from "@xmldom/xmldom";
 
 import { SDTC_NS, V3_NS, XSI_NS } from "../parser/namespaces.js";
@@ -60,7 +61,8 @@ export function newCdaDocument(): { readonly doc: Document; readonly root: Eleme
 export function refuseForbiddenCharacter(value: string, field: string): void {
   const code = firstForbiddenCodePoint(value);
   if (code === undefined) return;
-  throw new TypeError(
+  throw new CcdaBuildError(
+    "CCDA_BUILD_FORBIDDEN_CHARACTER",
     `buildCcda: ${field} holds ${codePointLabel(code)}, a character XML 1.0 does not allow in a ` +
       "document. Remove it before building; the builder does not change clinical text for you.",
   );

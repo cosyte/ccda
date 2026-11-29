@@ -146,13 +146,54 @@ export class CcdaParseError extends Error {
 }
 
 /**
+ * Stable string codes for every refusal {@link CcdaProfileDefinitionError}
+ * carries, one entry per code with the key equal to the value. The set is open:
+ * a release may add a code, so a `switch` over it keeps a `default` branch.
+ *
+ * @example
+ * ```ts
+ * import { defineCcdaProfile, CcdaProfileDefinitionError, CCDA_PROFILE_ERROR_CODES } from "@cosyte/ccda";
+ * try {
+ *   defineCcdaProfile({ name: "" });
+ * } catch (err) {
+ *   const nameRequired = CCDA_PROFILE_ERROR_CODES.CCDA_PROFILE_NAME_REQUIRED;
+ *   if (err instanceof CcdaProfileDefinitionError && err.code === nameRequired) {
+ *     // give the profile a name
+ *   }
+ * }
+ * ```
+ */
+export const CCDA_PROFILE_ERROR_CODES = {
+  CCDA_PROFILE_OPTIONS_REQUIRED: "CCDA_PROFILE_OPTIONS_REQUIRED",
+  CCDA_PROFILE_NAME_REQUIRED: "CCDA_PROFILE_NAME_REQUIRED",
+  CCDA_PROFILE_UNKNOWN_OPTION: "CCDA_PROFILE_UNKNOWN_OPTION",
+  CCDA_PROFILE_UNKNOWN_WARNING_CODE: "CCDA_PROFILE_UNKNOWN_WARNING_CODE",
+  CCDA_PROFILE_SAFETY_CRITICAL_CODE: "CCDA_PROFILE_SAFETY_CRITICAL_CODE",
+  CCDA_PROFILE_RATIONALE_REQUIRED: "CCDA_PROFILE_RATIONALE_REQUIRED",
+} as const;
+
+/**
+ * The code a {@link CcdaProfileDefinitionError} carries: the union of the
+ * values of {@link CCDA_PROFILE_ERROR_CODES}.
+ *
+ * @example
+ * ```ts
+ * import type { CcdaProfileErrorCode } from "@cosyte/ccda";
+ * const code: CcdaProfileErrorCode = "CCDA_PROFILE_SAFETY_CRITICAL_CODE";
+ * ```
+ */
+export type CcdaProfileErrorCode =
+  (typeof CCDA_PROFILE_ERROR_CODES)[keyof typeof CCDA_PROFILE_ERROR_CODES];
+
+/**
  * Thrown by `defineCcdaProfile` when a profile definition is structurally
  * invalid, a missing/empty `name`, an unknown option key, a `tolerate` entry
  * whose `code` is not a real {@link WarningCode}, a missing `rationale`, or,
  * the load-bearing safety rule, an attempt to tolerate a **safety-critical**
- * warning code. Distinct from {@link CcdaParseError} (which is about a
- * *document*): this is about a malformed *profile*, so it is never part of the
- * lenient parse path and carries no `CcdaPosition`.
+ * warning code. Each refusal carries its own `code` from
+ * {@link CCDA_PROFILE_ERROR_CODES}. Distinct from {@link CcdaParseError} (which
+ * is about a *document*): this is about a malformed *profile*, so it is never
+ * part of the lenient parse path and carries no `CcdaPosition`.
  *
  * @example
  * ```ts
@@ -160,13 +201,15 @@ export class CcdaParseError extends Error {
  * try {
  *   defineCcdaProfile({ name: "bad", tolerate: [{ code: "CCDA_MISSING_DOSE_QUANTITY", rationale: "x" }] });
  * } catch (err) {
- *   if (err instanceof CcdaProfileDefinitionError) {
+ *   if (err instanceof CcdaProfileDefinitionError && err.code === "CCDA_PROFILE_SAFETY_CRITICAL_CODE") {
  *     // a profile may never tolerate a safety-critical code
  *   }
  * }
  * ```
  */
 export class CcdaProfileDefinitionError extends Error {
+  /** The stable {@link CcdaProfileErrorCode} discriminant. */
+  public readonly code: CcdaProfileErrorCode;
   /** The offending profile's name, when known at throw time. */
   public readonly profileName: string | undefined;
 
@@ -175,9 +218,10 @@ export class CcdaProfileDefinitionError extends Error {
    *
    * @internal
    */
-  public constructor(message: string, profileName?: string) {
+  public constructor(code: CcdaProfileErrorCode, message: string, profileName?: string) {
     super(message);
     this.name = "CcdaProfileDefinitionError";
+    this.code = code;
     this.profileName = profileName;
   }
 }

@@ -22,6 +22,7 @@ import { el, textEl } from "../src/builder/dom.js";
 import { newCdaDocument } from "../src/builder/dom.js";
 import {
   buildCcda,
+  CcdaBuildError,
   CcdaParseError,
   parseCcda,
   serializeCcda,
@@ -132,7 +133,7 @@ describe("buildCcda refuses a character XML 1.0 forbids", () => {
       [field]: `${MARKER} before${charOf(0x1)}after`,
     };
     const err = thrownBy(() => buildCcda(init));
-    expect(err).toBeInstanceOf(TypeError);
+    expect(err).toBeInstanceOf(CcdaBuildError);
     expect(err?.message).toContain(`${field} holds U+0001`);
     expect(err?.message).not.toContain(MARKER);
   });
@@ -168,7 +169,7 @@ describe("buildCcda refuses a character XML 1.0 forbids", () => {
     ["an unpaired low surrogate", { title: `${MARKER}${charOf(0xdc00)}` }, "title holds U+DC00"],
   ] as const)("in %s", (_name, extra, message) => {
     const err = thrownBy(() => buildCcda({ patient: PATIENT, ...extra }));
-    expect(err).toBeInstanceOf(TypeError);
+    expect(err).toBeInstanceOf(CcdaBuildError);
     expect(err?.message).toContain(message);
     expect(err?.message).not.toContain(MARKER);
   });
@@ -178,7 +179,7 @@ describe("buildCcda refuses a character XML 1.0 forbids", () => {
       const err = thrownBy(() =>
         buildCcda({ documentType, patient: PATIENT } as unknown as BuildCcdaInit),
       );
-      expect(err).toBeInstanceOf(TypeError);
+      expect(err).toBeInstanceOf(CcdaBuildError);
       expect(err?.message).toMatch(/^buildCcda: documentType of type string is not supported yet/u);
       expect(err?.message).not.toContain(MARKER);
     }
@@ -222,7 +223,7 @@ describe("buildCcda refuses a character XML 1.0 forbids", () => {
     const err = thrownBy(() =>
       buildCcda({ patient: PATIENT, problems: [PROBLEM] }, { terminology: adapter }),
     );
-    expect(err).toBeInstanceOf(TypeError);
+    expect(err).toBeInstanceOf(CcdaBuildError);
     expect(err?.message).toContain(
       "options.terminology.translate() matches[1].display holds U+0007",
     );
@@ -254,7 +255,7 @@ describe("buildCcda refuses a character XML 1.0 forbids", () => {
           const leaves = stringLeaves(init).filter((path) => path !== "documentType");
           const path = leaves[pick % leaves.length] ?? "patient.mrn";
           const err = thrownBy(() => buildCcda(withLeaf(init, path, `${MARKER}${charOf(code)}`)));
-          expect(err).toBeInstanceOf(TypeError);
+          expect(err).toBeInstanceOf(CcdaBuildError);
           expect(err?.message).toContain(`buildCcda: ${path} holds ${label(code)},`);
           expect(err?.message).not.toContain(MARKER);
         },

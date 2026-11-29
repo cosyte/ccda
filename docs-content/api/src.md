@@ -2,6 +2,73 @@
 
 ## Classes
 
+### CcdaBuildError
+
+Thrown by `buildCcda`, and by `editCcda` for the section content it builds, when the input
+cannot be written as a truthful C-CDA document: an unsupported document type, content the type
+does not carry, a malformed timestamp, a character XML forbids, or a coded entry missing what
+its template requires. Narrow with `instanceof`, then on `code`. The message names the field and
+the rule, never a value from the input.
+
+#### Example
+
+```ts
+import { buildCcda, CcdaBuildError } from "@cosyte/ccda";
+try {
+  buildCcda({ patient: { mrn: "SYNTH-1", birthTime: "2026-07-21" } });
+} catch (err) {
+  if (err instanceof CcdaBuildError && err.code === "CCDA_BUILD_INVALID_TIMESTAMP") {
+    // write the date as an HL7 v3 TS, such as "20260721"
+  }
+}
+```
+
+#### Extends
+
+- `Error`
+
+#### Constructors
+
+##### Constructor
+
+> **new CcdaBuildError**(`code`, `message`): [`CcdaBuildError`](#ccdabuilderror)
+
+**`Internal`**
+
+Construct a new `CcdaBuildError`.
+
+###### Parameters
+
+###### code
+
+[`CcdaBuildErrorCode`](#ccdabuilderrorcode-1)
+
+The stable refusal code.
+
+###### message
+
+`string`
+
+An explanation naming the field and the rule, never a value from the input.
+
+###### Returns
+
+[`CcdaBuildError`](#ccdabuilderror)
+
+###### Overrides
+
+`Error.constructor`
+
+#### Properties
+
+##### code
+
+> `readonly` **code**: [`CcdaBuildErrorCode`](#ccdabuilderrorcode-1)
+
+The stable [CcdaBuildErrorCode](#ccdabuilderrorcode-1) discriminant.
+
+***
+
 ### CcdaDocument
 
 The immutable parsed C-CDA document. Carries the recognized identity, the
@@ -742,9 +809,10 @@ Thrown by `defineCcdaProfile` when a profile definition is structurally
 invalid, a missing/empty `name`, an unknown option key, a `tolerate` entry
 whose `code` is not a real [WarningCode](#warningcode), a missing `rationale`, or,
 the load-bearing safety rule, an attempt to tolerate a **safety-critical**
-warning code. Distinct from [CcdaParseError](#ccdaparseerror) (which is about a
-*document*): this is about a malformed *profile*, so it is never part of the
-lenient parse path and carries no `CcdaPosition`.
+warning code. Each refusal carries its own `code` from
+[CCDA\_PROFILE\_ERROR\_CODES](#ccda_profile_error_codes). Distinct from [CcdaParseError](#ccdaparseerror) (which
+is about a *document*): this is about a malformed *profile*, so it is never
+part of the lenient parse path and carries no `CcdaPosition`.
 
 #### Example
 
@@ -753,7 +821,7 @@ import { defineCcdaProfile, CcdaProfileDefinitionError } from "@cosyte/ccda";
 try {
   defineCcdaProfile({ name: "bad", tolerate: [{ code: "CCDA_MISSING_DOSE_QUANTITY", rationale: "x" }] });
 } catch (err) {
-  if (err instanceof CcdaProfileDefinitionError) {
+  if (err instanceof CcdaProfileDefinitionError && err.code === "CCDA_PROFILE_SAFETY_CRITICAL_CODE") {
     // a profile may never tolerate a safety-critical code
   }
 }
@@ -767,13 +835,17 @@ try {
 
 ##### Constructor
 
-> **new CcdaProfileDefinitionError**(`message`, `profileName?`): [`CcdaProfileDefinitionError`](#ccdaprofiledefinitionerror)
+> **new CcdaProfileDefinitionError**(`code`, `message`, `profileName?`): [`CcdaProfileDefinitionError`](#ccdaprofiledefinitionerror)
 
 **`Internal`**
 
 Construct a new `CcdaProfileDefinitionError`.
 
 ###### Parameters
+
+###### code
+
+[`CcdaProfileErrorCode`](#ccdaprofileerrorcode)
 
 ###### message
 
@@ -792,6 +864,12 @@ Construct a new `CcdaProfileDefinitionError`.
 `Error.constructor`
 
 #### Properties
+
+##### code
+
+> `readonly` **code**: [`CcdaProfileErrorCode`](#ccdaprofileerrorcode)
+
+The stable [CcdaProfileErrorCode](#ccdaprofileerrorcode) discriminant.
 
 ##### profileName
 
@@ -1293,7 +1371,7 @@ const father: BuildCcdaFamilyHistory = {
 The conditions recorded for the relative; each becomes a Family History
 Observation. **Must be non-empty**, the organizer SHALL carry at least one
 observation component; pass `[{}]` (an unknown condition) rather than an empty
-list, else [buildCcda](#buildccda) throws a `TypeError`.
+list, else [buildCcda](#buildccda) throws a `CcdaBuildError`.
 
 ##### relative
 
@@ -1481,7 +1559,7 @@ the ICF chapter/category (e.g. `d5` "Self-care") via `code` with its
 LOINC when a `code` is supplied without one.
 
 **`findings` must be non-empty.** The organizer SHALL contain at least one
-[1..\*] Functional Status Observation; an empty organizer is a `TypeError`
+[1..\*] Functional Status Observation; an empty organizer is a `CcdaBuildError`
 (never an organizer emitted with zero members). The Assessment Scale Observation
 (`…22.4.69`), a scored scale such as a Barthel index, is a *direct section
 entry* in C-CDA R2.1, **not** an organizer component; only status observations
@@ -1659,7 +1737,7 @@ Note (-30657), a History and Physical (-30614) and a Consultation Note
 (-9501): with Plan of Treatment it satisfies that choice. Narrative-only, so
 this is a free-text clinician summary; when omitted the section is emitted as
 a spec-clean empty `nullFlavor="NI"` section (never a fabricated assessment).
-Ignored for a CCD; refused with a `TypeError` for a Discharge Summary, which
+Ignored for a CCD; refused with a `CcdaBuildError` for a Discharge Summary, which
 carries no Assessment Section.
 
 ##### chiefComplaintAndReasonForVisit?
@@ -1671,7 +1749,7 @@ The Chief Complaint and Reason for Visit Section narrative
 History and Physical's chief-complaint choice (CONF:1198-30613), so for that
 type it is always emitted, as an empty `nullFlavor="NI"` section when
 omitted. Carried, and emitted only when supplied, by a Progress Note and a
-Consultation Note. Refused with a `TypeError` for the other three types.
+Consultation Note. Refused with a `CcdaBuildError` for the other three types.
 
 ##### confidentiality?
 
@@ -1697,7 +1775,7 @@ omitted the SHALL section is emitted as an empty `nullFlavor="NI"` section,
 which is conformant because the section's entry is optional
 (CONF:1198-15489). Read back through `getProblems` is NOT how these surface:
 they are diagnoses of the stay, not the concern list. Refused with a
-`TypeError` for the other document types, rather than dropped.
+`CcdaBuildError` for the other document types, rather than dropped.
 
 ##### documentId?
 
@@ -1732,7 +1810,7 @@ Physical (-8338) and the Consultation Note (-8386), so for those four the
 frame is always emitted, with every slot the caller omits written as an
 explicit `nullFlavor="UNK"` rather than guessed; see
 [BuildCcdaEncompassingEncounter](#buildccdaencompassingencounter) for which slots each type requires.
-Refused with a `TypeError` for a CCD and a Referral Note, whose rules do not
+Refused with a `CcdaBuildError` for a CCD and a Referral Note, whose rules do not
 carry the frame, rather than dropped.
 
 ##### encounters?
@@ -1786,7 +1864,7 @@ The General Status Section narrative (`2.16.840.1.113883.10.20.2.5`, LOINC
 `10210-3`). A SHALL section for a History and Physical (CONF:1198-30586),
 emitted as an empty `nullFlavor="NI"` section when omitted. Carried, and
 emitted only when supplied, by a Progress Note and a Consultation Note.
-Refused with a `TypeError` for the other three types.
+Refused with a `CcdaBuildError` for the other three types.
 
 ##### historyOfPresentIllness?
 
@@ -1796,7 +1874,7 @@ The History of Present Illness Section narrative
 (`1.3.6.1.4.1.19376.1.5.3.1.3.4`, LOINC `10164-2`). A SHALL section for a
 Consultation Note (CONF:1198-28907), emitted as an empty `nullFlavor="NI"`
 section when omitted. Carried, and emitted only when supplied, by a Progress
-Note and a History and Physical. Refused with a `TypeError` for the other
+Note and a History and Physical. Refused with a `CcdaBuildError` for the other
 three types rather than dropped.
 
 ##### hospitalCourse?
@@ -1807,7 +1885,7 @@ The Hospital Course Section narrative (`documentType: "dischargeSummary"`
 only, a Discharge Summary SHALL section, CONF:1198-30522). Narrative-only,
 so this is the free-text account of the stay; when omitted the SHALL section
 is emitted as a spec-clean empty `nullFlavor="NI"` section, never an
-invented course. Refused with a `TypeError` for the other document types,
+invented course. Refused with a `CcdaBuildError` for the other document types,
 rather than dropped.
 
 ##### immunizations?
@@ -1883,7 +1961,7 @@ The Physical Exam Section (V3) narrative (`2.16.840.1.113883.10.20.2.10`,
 LOINC `29545-1`). A SHALL section for a History and Physical
 (CONF:1198-30598), emitted as an empty `nullFlavor="NI"` section when
 omitted. Carried, and emitted only when supplied, by a Progress Note and a
-Consultation Note. Refused with a `TypeError` for the other three types.
+Consultation Note. Refused with a `CcdaBuildError` for the other three types.
 
 ##### planOfTreatment?
 
@@ -1916,7 +1994,7 @@ The Reason for Referral Section narrative, a SHALL section for a Referral
 Note (CONF:1198-30925) and, through its reason choice (-9504), for a
 Consultation Note. Narrative-only free text; when omitted the SHALL section
 is emitted as an empty `nullFlavor="NI"` section (never a fabricated reason).
-Ignored for a CCD; refused with a `TypeError` for a Discharge Summary, a
+Ignored for a CCD; refused with a `CcdaBuildError` for a Discharge Summary, a
 Progress Note and a History and Physical, which carry no Reason for Referral
 Section here.
 
@@ -1936,7 +2014,7 @@ The Review of Systems Section narrative (`1.3.6.1.4.1.19376.1.5.3.1.3.18`,
 LOINC `10187-3`). A SHALL section for a History and Physical
 (CONF:1198-30608), emitted as an empty `nullFlavor="NI"` section when
 omitted. Carried, and emitted only when supplied, by a Progress Note and a
-Consultation Note. Refused with a `TypeError` for the other three types.
+Consultation Note. Refused with a `CcdaBuildError` for the other three types.
 
 ##### smokingStatus?
 
@@ -2102,7 +2180,7 @@ category, never fabricated. `codeSystem` defaults to LOINC when a `code` is
 supplied without one.
 
 **`findings` must be non-empty.** The organizer SHALL contain at least one
-[1..\*] Mental Status Observation; an empty organizer is a `TypeError`. The
+[1..\*] Mental Status Observation; an empty organizer is a `CcdaBuildError`. The
 Assessment Scale Observation (`…22.4.69`) is a *direct section entry* in R2.1,
 **not** an organizer component.
 
@@ -6731,6 +6809,22 @@ const plannedColonoscopy: BuildCcdaPlannedItem = {
 
 ***
 
+### CcdaBuildErrorCode
+
+> **CcdaBuildErrorCode** = *typeof* [`CCDA_BUILD_ERROR_CODES`](#ccda_build_error_codes)\[keyof *typeof* [`CCDA_BUILD_ERROR_CODES`](#ccda_build_error_codes)\]
+
+The code a [CcdaBuildError](#ccdabuilderror) carries: the union of the values of
+[CCDA\_BUILD\_ERROR\_CODES](#ccda_build_error_codes).
+
+#### Example
+
+```ts
+import type { CcdaBuildErrorCode } from "@cosyte/ccda";
+const code: CcdaBuildErrorCode = "CCDA_BUILD_INVALID_TIMESTAMP";
+```
+
+***
+
 ### CcdaEditErrorCode
 
 > **CcdaEditErrorCode** = *typeof* [`CCDA_EDIT_ERROR_CODES`](#ccda_edit_error_codes)\[keyof *typeof* [`CCDA_EDIT_ERROR_CODES`](#ccda_edit_error_codes)\]
@@ -6743,6 +6837,22 @@ The code a [CcdaEditError](#ccdaediterror) carries: the union of the values of
 ```ts
 import type { CcdaEditErrorCode } from "@cosyte/ccda";
 const code: CcdaEditErrorCode = "CCDA_EDIT_REQUIRED_SECTION_MISSING";
+```
+
+***
+
+### CcdaProfileErrorCode
+
+> **CcdaProfileErrorCode** = *typeof* [`CCDA_PROFILE_ERROR_CODES`](#ccda_profile_error_codes)\[keyof *typeof* [`CCDA_PROFILE_ERROR_CODES`](#ccda_profile_error_codes)\]
+
+The code a [CcdaProfileDefinitionError](#ccdaprofiledefinitionerror) carries: the union of the
+values of [CCDA\_PROFILE\_ERROR\_CODES](#ccda_profile_error_codes).
+
+#### Example
+
+```ts
+import type { CcdaProfileErrorCode } from "@cosyte/ccda";
+const code: CcdaProfileErrorCode = "CCDA_PROFILE_SAFETY_CRITICAL_CODE";
 ```
 
 ***
@@ -7353,6 +7463,76 @@ function describe(w: CcdaWarning): string {
 
 ## Variables
 
+### CCDA\_BUILD\_ERROR\_CODES
+
+> `const` **CCDA\_BUILD\_ERROR\_CODES**: `object`
+
+Stable string codes for every refusal [CcdaBuildError](#ccdabuilderror) carries, one entry per code with
+the key equal to the value, so `Object.values` lists the whole set. The set is open: a release
+may add a code, so a `switch` over it keeps a `default` branch.
+
+#### Type Declaration
+
+##### CCDA\_BUILD\_ALLERGEN\_REQUIRED
+
+> `readonly` **CCDA\_BUILD\_ALLERGEN\_REQUIRED**: `"CCDA_BUILD_ALLERGEN_REQUIRED"` = `"CCDA_BUILD_ALLERGEN_REQUIRED"`
+
+##### CCDA\_BUILD\_CODE\_REQUIRED
+
+> `readonly` **CCDA\_BUILD\_CODE\_REQUIRED**: `"CCDA_BUILD_CODE_REQUIRED"` = `"CCDA_BUILD_CODE_REQUIRED"`
+
+##### CCDA\_BUILD\_DISPLAY\_NAME\_REQUIRED
+
+> `readonly` **CCDA\_BUILD\_DISPLAY\_NAME\_REQUIRED**: `"CCDA_BUILD_DISPLAY_NAME_REQUIRED"` = `"CCDA_BUILD_DISPLAY_NAME_REQUIRED"`
+
+##### CCDA\_BUILD\_EMPTY\_ORGANIZER
+
+> `readonly` **CCDA\_BUILD\_EMPTY\_ORGANIZER**: `"CCDA_BUILD_EMPTY_ORGANIZER"` = `"CCDA_BUILD_EMPTY_ORGANIZER"`
+
+##### CCDA\_BUILD\_FIELD\_NOT\_CARRIED
+
+> `readonly` **CCDA\_BUILD\_FIELD\_NOT\_CARRIED**: `"CCDA_BUILD_FIELD_NOT_CARRIED"` = `"CCDA_BUILD_FIELD_NOT_CARRIED"`
+
+##### CCDA\_BUILD\_FORBIDDEN\_CHARACTER
+
+> `readonly` **CCDA\_BUILD\_FORBIDDEN\_CHARACTER**: `"CCDA_BUILD_FORBIDDEN_CHARACTER"` = `"CCDA_BUILD_FORBIDDEN_CHARACTER"`
+
+##### CCDA\_BUILD\_INVALID\_TIMESTAMP
+
+> `readonly` **CCDA\_BUILD\_INVALID\_TIMESTAMP**: `"CCDA_BUILD_INVALID_TIMESTAMP"` = `"CCDA_BUILD_INVALID_TIMESTAMP"`
+
+##### CCDA\_BUILD\_PROCEDURE\_VALUE\_REQUIRED
+
+> `readonly` **CCDA\_BUILD\_PROCEDURE\_VALUE\_REQUIRED**: `"CCDA_BUILD_PROCEDURE_VALUE_REQUIRED"` = `"CCDA_BUILD_PROCEDURE_VALUE_REQUIRED"`
+
+##### CCDA\_BUILD\_RESOLUTION\_WITHOUT\_RESOLVED\_STATUS
+
+> `readonly` **CCDA\_BUILD\_RESOLUTION\_WITHOUT\_RESOLVED\_STATUS**: `"CCDA_BUILD_RESOLUTION_WITHOUT_RESOLVED_STATUS"` = `"CCDA_BUILD_RESOLUTION_WITHOUT_RESOLVED_STATUS"`
+
+##### CCDA\_BUILD\_RESULT\_VALUE\_FORM
+
+> `readonly` **CCDA\_BUILD\_RESULT\_VALUE\_FORM**: `"CCDA_BUILD_RESULT_VALUE_FORM"` = `"CCDA_BUILD_RESULT_VALUE_FORM"`
+
+##### CCDA\_BUILD\_UNSUPPORTED\_DOCUMENT\_TYPE
+
+> `readonly` **CCDA\_BUILD\_UNSUPPORTED\_DOCUMENT\_TYPE**: `"CCDA_BUILD_UNSUPPORTED_DOCUMENT_TYPE"` = `"CCDA_BUILD_UNSUPPORTED_DOCUMENT_TYPE"`
+
+#### Example
+
+```ts
+import { buildCcda, CcdaBuildError, CCDA_BUILD_ERROR_CODES } from "@cosyte/ccda";
+try {
+  buildCcda({ patient: { mrn: "SYNTH-1", birthTime: "July 2026" } });
+} catch (err) {
+  const invalid = CCDA_BUILD_ERROR_CODES.CCDA_BUILD_INVALID_TIMESTAMP;
+  if (err instanceof CcdaBuildError && err.code === invalid) {
+    // write the date as an HL7 v3 TS, such as "20260721"
+  }
+}
+```
+
+***
+
 ### CCDA\_CONFORMANCE\_RELEASE
 
 > `const` **CCDA\_CONFORMANCE\_RELEASE**: [`CcdaRelease`](#ccdarelease) = `"R2.1"`
@@ -7420,6 +7600,56 @@ try {
 } catch (err) {
   if (err instanceof CcdaEditError && err.code === CCDA_EDIT_ERROR_CODES.CCDA_EDIT_SECTION_ABSENT) {
     // the section to replace is not there
+  }
+}
+```
+
+***
+
+### CCDA\_PROFILE\_ERROR\_CODES
+
+> `const` **CCDA\_PROFILE\_ERROR\_CODES**: `object`
+
+Stable string codes for every refusal [CcdaProfileDefinitionError](#ccdaprofiledefinitionerror)
+carries, one entry per code with the key equal to the value. The set is open:
+a release may add a code, so a `switch` over it keeps a `default` branch.
+
+#### Type Declaration
+
+##### CCDA\_PROFILE\_NAME\_REQUIRED
+
+> `readonly` **CCDA\_PROFILE\_NAME\_REQUIRED**: `"CCDA_PROFILE_NAME_REQUIRED"` = `"CCDA_PROFILE_NAME_REQUIRED"`
+
+##### CCDA\_PROFILE\_OPTIONS\_REQUIRED
+
+> `readonly` **CCDA\_PROFILE\_OPTIONS\_REQUIRED**: `"CCDA_PROFILE_OPTIONS_REQUIRED"` = `"CCDA_PROFILE_OPTIONS_REQUIRED"`
+
+##### CCDA\_PROFILE\_RATIONALE\_REQUIRED
+
+> `readonly` **CCDA\_PROFILE\_RATIONALE\_REQUIRED**: `"CCDA_PROFILE_RATIONALE_REQUIRED"` = `"CCDA_PROFILE_RATIONALE_REQUIRED"`
+
+##### CCDA\_PROFILE\_SAFETY\_CRITICAL\_CODE
+
+> `readonly` **CCDA\_PROFILE\_SAFETY\_CRITICAL\_CODE**: `"CCDA_PROFILE_SAFETY_CRITICAL_CODE"` = `"CCDA_PROFILE_SAFETY_CRITICAL_CODE"`
+
+##### CCDA\_PROFILE\_UNKNOWN\_OPTION
+
+> `readonly` **CCDA\_PROFILE\_UNKNOWN\_OPTION**: `"CCDA_PROFILE_UNKNOWN_OPTION"` = `"CCDA_PROFILE_UNKNOWN_OPTION"`
+
+##### CCDA\_PROFILE\_UNKNOWN\_WARNING\_CODE
+
+> `readonly` **CCDA\_PROFILE\_UNKNOWN\_WARNING\_CODE**: `"CCDA_PROFILE_UNKNOWN_WARNING_CODE"` = `"CCDA_PROFILE_UNKNOWN_WARNING_CODE"`
+
+#### Example
+
+```ts
+import { defineCcdaProfile, CcdaProfileDefinitionError, CCDA_PROFILE_ERROR_CODES } from "@cosyte/ccda";
+try {
+  defineCcdaProfile({ name: "" });
+} catch (err) {
+  const nameRequired = CCDA_PROFILE_ERROR_CODES.CCDA_PROFILE_NAME_REQUIRED;
+  if (err instanceof CcdaProfileDefinitionError && err.code === nameRequired) {
+    // give the profile a name
   }
 }
 ```

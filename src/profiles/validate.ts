@@ -79,17 +79,20 @@ function levenshtein(a: string, b: string): number {
 export function validateProfileName(opts: DefineCcdaProfileOptions): void {
   if (opts === null || opts === undefined) {
     throw new CcdaProfileDefinitionError(
+      "CCDA_PROFILE_OPTIONS_REQUIRED",
       `defineCcdaProfile: options is required and must be an object. Received: ${String(opts)}.`,
     );
   }
   if (typeof opts.name !== "string") {
     throw new CcdaProfileDefinitionError(
+      "CCDA_PROFILE_NAME_REQUIRED",
       "defineCcdaProfile: 'name' is required and must be a non-empty string. " +
         `Received: ${JSON.stringify((opts as { name?: unknown }).name)}.`,
     );
   }
   if (opts.name.trim().length === 0) {
     throw new CcdaProfileDefinitionError(
+      "CCDA_PROFILE_NAME_REQUIRED",
       "defineCcdaProfile: 'name' is required and must be a non-empty string. " +
         `Received: ${JSON.stringify(opts.name)}.`,
       opts.name,
@@ -114,6 +117,7 @@ export function validateOptionKeys(opts: DefineCcdaProfileOptions): void {
       }
     }
     throw new CcdaProfileDefinitionError(
+      "CCDA_PROFILE_UNKNOWN_OPTION",
       `Profile '${opts.name}' has unknown option key '${key}'. ` +
         (hint !== undefined ? `Did you mean '${hint}'? ` : "") +
         `Known keys: ${KNOWN_OPTION_KEYS.join(", ")}.`,
@@ -138,6 +142,7 @@ export function validateTolerations(
   for (const t of tolerate) {
     if (typeof t.code !== "string" || !ALL_WARNING_CODES.has(t.code)) {
       throw new CcdaProfileDefinitionError(
+        "CCDA_PROFILE_UNKNOWN_WARNING_CODE",
         `Profile '${profileName}' tolerate entry has unknown warning code ${JSON.stringify(t.code)}. ` +
           `Only codes in WARNING_CODES may be tolerated.`,
         profileName,
@@ -145,6 +150,7 @@ export function validateTolerations(
     }
     if (isSafetyCriticalCode(t.code)) {
       throw new CcdaProfileDefinitionError(
+        "CCDA_PROFILE_SAFETY_CRITICAL_CODE",
         `Profile '${profileName}' may not tolerate '${t.code}', it is a safety-critical warning ` +
           `code (patient identity / allergy / dose / unit / value integrity). A profile quiets ` +
           `benign structural noise, never a deviation that could change a clinical reading.`,
@@ -153,6 +159,7 @@ export function validateTolerations(
     }
     if (typeof t.rationale !== "string" || t.rationale.trim().length === 0) {
       throw new CcdaProfileDefinitionError(
+        "CCDA_PROFILE_RATIONALE_REQUIRED",
         `Profile '${profileName}' tolerate entry for '${t.code}' needs a non-empty 'rationale' ` +
           `documenting the real, grounded deviation it expects.`,
         profileName,

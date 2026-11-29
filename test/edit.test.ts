@@ -23,6 +23,7 @@ import type { Element } from "@xmldom/xmldom";
 
 import {
   buildCcda,
+  CcdaBuildError,
   editCcda,
   parseCcda,
   serializeCcda,
@@ -235,7 +236,7 @@ describe("editCcda, fail-safe", () => {
           },
         ],
       }),
-    ).toThrow(TypeError);
+    ).toThrow(CcdaBuildError);
   });
 
   it("throws CCDA_EDIT_NO_SOURCE_DOCUMENT for a hand-constructed document with no retained XML", () => {

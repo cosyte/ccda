@@ -221,7 +221,7 @@ doc.warnings.length; // => 0
 
 `BuildableDocumentType` is the union of the six types `buildCcda` emits (`"ccd"`,
 `"referralNote"`, `"dischargeSummary"`, `"progressNote"`, `"historyAndPhysical"`,
-`"consultationNote"`); ask for any other type and you get a `TypeError` naming what you asked for,
+`"consultationNote"`); ask for any other type and you get a `CcdaBuildError` naming what you asked for,
 never a document that merely resembles it.
 
 A Discharge Summary carries one more thing than a CCD or a Referral Note: the encounter it
@@ -263,7 +263,7 @@ summary.findSection("hospitalCourse")?.narrativeText; // => "Admitted for observ
 > **What you supply is emitted or refused.** `problems` and `medications` are emitted when you pass
 > them (the medications in the Medications Section, not the Discharge Medications Section). Passing
 > `assessment` or `reasonForReferral`, which a Discharge Summary does not carry, throws a
-> `TypeError`, as does passing `hospitalCourse` or `dischargeDiagnoses` to any other type, or
+> `CcdaBuildError`, as does passing `hospitalCourse` or `dischargeDiagnoses` to any other type, or
 > `encompassingEncounter` to a CCD or a Referral Note.
 
 ## Build a Progress Note, a History and Physical or a Consultation Note
@@ -286,7 +286,7 @@ The narratives are plain strings: `historyOfPresentIllness`, `chiefComplaintAndR
 `reviewOfSystems`, `physicalExam` and `generalStatus`, beside `assessment` and (for a Consultation
 Note) `reasonForReferral`. A Progress Note or a Consultation Note emits one it does not require only
 when you supply it. A CCD, a Referral Note or a Discharge Summary refuses all five with a
-`TypeError`.
+`CcdaBuildError`.
 
 Each of the three carries the `componentOf/encompassingEncounter` frame its rule requires. The
 period start you supply is emitted, and an omitted one is `nullFlavor="UNK"`; the end and a
@@ -428,7 +428,7 @@ Plan of Treatment / Family History sections are emitted only when populated. The
 the twelve document types (**CCD**, **Referral Note**, inpatient **Discharge Summary**, **Progress
 Note**, **History and Physical**, and **Consultation Note**); the other six are **not implemented**,
 and any
-other `documentType` throws a `TypeError` rather than emitting something that merely resembles the type
+other `documentType` throws a `CcdaBuildError` rather than emitting something that merely resembles the type
 you asked for. Any C-CDA section outside the set listed above cannot be built at all.
 `buildCcda(init, { terminology })` accepts an optional bring-your-own terminology adapter (see [Code
 systems and provenance](./code-systems.md)). Every code is still emitted verbatim; the adapter can only flag, never coerce.
@@ -440,7 +440,7 @@ other than tab, line feed and carriage return, an unpaired surrogate (U+D800 to 
 and U+FFFF. Escaping cannot carry them, so a document holding one is not XML and no conforming
 parser reads it. `buildCcda` checks every string you pass, in every field, and every string a
 terminology adapter's `translate` returns, before it writes anything. On the first such character it
-throws a `TypeError` that names the field and the code point, and never the text:
+throws a `CcdaBuildError` that names the field and the code point, and never the text:
 
 ```text
 buildCcda: problems[0].problem.displayName holds U+0001, a character XML 1.0 does not allow in a

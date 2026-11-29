@@ -250,7 +250,7 @@
  * document. See {@link BuildCcdaEncompassingEncounter}.
  *
  * **Supplied content is emitted or refused, never dropped.** The three
- * Discharge-Summary-only inputs are refused with a `TypeError` on a CCD or a
+ * Discharge-Summary-only inputs are refused with a `CcdaBuildError` on a CCD or a
  * Referral Note, and the Referral Note's two narratives are refused on a
  * Discharge Summary, rather than ignored.
  *
@@ -320,6 +320,7 @@
  * @packageDocumentation
  */
 
+import { CcdaBuildError } from "./errors.js";
 import { CVX, INTERPRETATION, LOINC, NCI_ROUTE, RXNORM, SNOMED_CT } from "../model/code-systems.js";
 import type { CcdaDocument } from "../model/document.js";
 import { attr, child, childElements, children } from "../model/dom.js";
@@ -1470,7 +1471,7 @@ export interface BuildCcdaMentalStatus {
  * LOINC when a `code` is supplied without one.
  *
  * **`findings` must be non-empty.** The organizer SHALL contain at least one
- * [1..\*] Functional Status Observation; an empty organizer is a `TypeError`
+ * [1..\*] Functional Status Observation; an empty organizer is a `CcdaBuildError`
  * (never an organizer emitted with zero members). The Assessment Scale Observation
  * (`…22.4.69`), a scored scale such as a Barthel index, is a *direct section
  * entry* in C-CDA R2.1, **not** an organizer component; only status observations
@@ -1547,7 +1548,7 @@ export interface BuildCcdaFunctionalStatusOrganizer {
  * supplied without one.
  *
  * **`findings` must be non-empty.** The organizer SHALL contain at least one
- * [1..\*] Mental Status Observation; an empty organizer is a `TypeError`. The
+ * [1..\*] Mental Status Observation; an empty organizer is a `CcdaBuildError`. The
  * Assessment Scale Observation (`…22.4.69`) is a *direct section entry* in R2.1,
  * **not** an organizer component.
  *
@@ -1753,7 +1754,7 @@ export interface BuildCcdaFamilyHistory {
    * The conditions recorded for the relative; each becomes a Family History
    * Observation. **Must be non-empty**, the organizer SHALL carry at least one
    * observation component; pass `[{}]` (an unknown condition) rather than an empty
-   * list, else {@link buildCcda} throws a `TypeError`.
+   * list, else {@link buildCcda} throws a `CcdaBuildError`.
    */
   readonly observations: readonly BuildCcdaFamilyHistoryObservation[];
 }
@@ -2139,7 +2140,7 @@ export interface BuildCcdaInit {
    * (-9501): with Plan of Treatment it satisfies that choice. Narrative-only, so
    * this is a free-text clinician summary; when omitted the section is emitted as
    * a spec-clean empty `nullFlavor="NI"` section (never a fabricated assessment).
-   * Ignored for a CCD; refused with a `TypeError` for a Discharge Summary, which
+   * Ignored for a CCD; refused with a `CcdaBuildError` for a Discharge Summary, which
    * carries no Assessment Section.
    */
   readonly assessment?: string;
@@ -2148,7 +2149,7 @@ export interface BuildCcdaInit {
    * Note (CONF:1198-30925) and, through its reason choice (-9504), for a
    * Consultation Note. Narrative-only free text; when omitted the SHALL section
    * is emitted as an empty `nullFlavor="NI"` section (never a fabricated reason).
-   * Ignored for a CCD; refused with a `TypeError` for a Discharge Summary, a
+   * Ignored for a CCD; refused with a `CcdaBuildError` for a Discharge Summary, a
    * Progress Note and a History and Physical, which carry no Reason for Referral
    * Section here.
    */
@@ -2158,7 +2159,7 @@ export interface BuildCcdaInit {
    * only, a Discharge Summary SHALL section, CONF:1198-30522). Narrative-only,
    * so this is the free-text account of the stay; when omitted the SHALL section
    * is emitted as a spec-clean empty `nullFlavor="NI"` section, never an
-   * invented course. Refused with a `TypeError` for the other document types,
+   * invented course. Refused with a `CcdaBuildError` for the other document types,
    * rather than dropped.
    */
   readonly hospitalCourse?: string;
@@ -2171,7 +2172,7 @@ export interface BuildCcdaInit {
    * which is conformant because the section's entry is optional
    * (CONF:1198-15489). Read back through `getProblems` is NOT how these surface:
    * they are diagnoses of the stay, not the concern list. Refused with a
-   * `TypeError` for the other document types, rather than dropped.
+   * `CcdaBuildError` for the other document types, rather than dropped.
    */
   readonly dischargeDiagnoses?: readonly BuildCcdaProblem[];
   /**
@@ -2181,7 +2182,7 @@ export interface BuildCcdaInit {
    * frame is always emitted, with every slot the caller omits written as an
    * explicit `nullFlavor="UNK"` rather than guessed; see
    * {@link BuildCcdaEncompassingEncounter} for which slots each type requires.
-   * Refused with a `TypeError` for a CCD and a Referral Note, whose rules do not
+   * Refused with a `CcdaBuildError` for a CCD and a Referral Note, whose rules do not
    * carry the frame, rather than dropped.
    */
   readonly encompassingEncounter?: BuildCcdaEncompassingEncounter;
@@ -2190,7 +2191,7 @@ export interface BuildCcdaInit {
    * (`1.3.6.1.4.1.19376.1.5.3.1.3.4`, LOINC `10164-2`). A SHALL section for a
    * Consultation Note (CONF:1198-28907), emitted as an empty `nullFlavor="NI"`
    * section when omitted. Carried, and emitted only when supplied, by a Progress
-   * Note and a History and Physical. Refused with a `TypeError` for the other
+   * Note and a History and Physical. Refused with a `CcdaBuildError` for the other
    * three types rather than dropped.
    */
   readonly historyOfPresentIllness?: string;
@@ -2200,7 +2201,7 @@ export interface BuildCcdaInit {
    * History and Physical's chief-complaint choice (CONF:1198-30613), so for that
    * type it is always emitted, as an empty `nullFlavor="NI"` section when
    * omitted. Carried, and emitted only when supplied, by a Progress Note and a
-   * Consultation Note. Refused with a `TypeError` for the other three types.
+   * Consultation Note. Refused with a `CcdaBuildError` for the other three types.
    */
   readonly chiefComplaintAndReasonForVisit?: string;
   /**
@@ -2208,7 +2209,7 @@ export interface BuildCcdaInit {
    * LOINC `10187-3`). A SHALL section for a History and Physical
    * (CONF:1198-30608), emitted as an empty `nullFlavor="NI"` section when
    * omitted. Carried, and emitted only when supplied, by a Progress Note and a
-   * Consultation Note. Refused with a `TypeError` for the other three types.
+   * Consultation Note. Refused with a `CcdaBuildError` for the other three types.
    */
   readonly reviewOfSystems?: string;
   /**
@@ -2216,7 +2217,7 @@ export interface BuildCcdaInit {
    * LOINC `29545-1`). A SHALL section for a History and Physical
    * (CONF:1198-30598), emitted as an empty `nullFlavor="NI"` section when
    * omitted. Carried, and emitted only when supplied, by a Progress Note and a
-   * Consultation Note. Refused with a `TypeError` for the other three types.
+   * Consultation Note. Refused with a `CcdaBuildError` for the other three types.
    */
   readonly physicalExam?: string;
   /**
@@ -2224,7 +2225,7 @@ export interface BuildCcdaInit {
    * `10210-3`). A SHALL section for a History and Physical (CONF:1198-30586),
    * emitted as an empty `nullFlavor="NI"` section when omitted. Carried, and
    * emitted only when supplied, by a Progress Note and a Consultation Note.
-   * Refused with a `TypeError` for the other three types.
+   * Refused with a `CcdaBuildError` for the other three types.
    */
   readonly generalStatus?: string;
 }
@@ -2586,13 +2587,14 @@ function refuseForbiddenCharacters(value: unknown, path: string, seen: Set<objec
  * point of refusing it before the lookup is that no such conversion decides
  * anything here. @internal
  */
-function unsupportedDocumentType(value: unknown): TypeError {
+function unsupportedDocumentType(value: unknown): CcdaBuildError {
   const known = DOCUMENT_TYPES.find((type) => type === value);
   const named =
     known === undefined
       ? `of type ${value === null ? "null" : Array.isArray(value) ? "array" : typeof value}`
       : `"${known}"`;
-  return new TypeError(
+  return new CcdaBuildError(
+    "CCDA_BUILD_UNSUPPORTED_DOCUMENT_TYPE",
     `buildCcda: documentType ${named} is not supported yet, this builder emits ` +
       `${Object.keys(DOC_TYPE_SPECS)
         .map((type) => `"${type}"`)
@@ -2676,7 +2678,8 @@ function refuseContentTheTypeDoesNotCarry(
     if (init[field] === undefined) continue;
     if (carriedBy.includes(documentType) || ignoredBy.includes(documentType)) continue;
     const carriers = carriedBy.map((type) => `"${type}"`).join(", ");
-    throw new TypeError(
+    throw new CcdaBuildError(
+      "CCDA_BUILD_FIELD_NOT_CARRIED",
       `buildCcda: \`${field}\` is not carried by documentType "${documentType}". The builder ` +
         `refuses rather than drop supplied content in silence: pass a documentType that ` +
         `carries it (${carriers}), or omit \`${field}\`.`,
@@ -2768,9 +2771,10 @@ function assertResolutionConsistent(
   status: "active" | "resolved" | "inactive" | undefined,
 ): void {
   if (resolution !== undefined && status !== "resolved") {
-    throw new TypeError(
+    throw new CcdaBuildError(
+      "CCDA_BUILD_RESOLUTION_WITHOUT_RESOLVED_STATUS",
       `buildCcda: a ${kind} \`resolution\` date requires \`status: "resolved"\`, a resolution ` +
-        `date on a ${status ?? "active"} ${kind} is a contradiction (a high effectiveTime asserts ` +
+        `date on a ${kind} with any other status is a contradiction (a high effectiveTime asserts ` +
         'the concern is resolved). Set `status: "resolved"` or omit `resolution`.',
     );
   }
@@ -2790,7 +2794,7 @@ function assertResolutionConsistent(
  * does not support, and the emitted `undefined`/negation strings this guard
  * replaces were exactly that. The builder is the conservative-on-emit half of
  * Postel's Law, so it refuses, in the same shape as every other unsatisfiable
- * build input (`buildCcda` throws a {@link TypeError}).
+ * build input (`buildCcda` throws a {@link CcdaBuildError}).
  *
  * Only narrative labels are guarded. A `BuildCode` that reaches the entry alone
  * (an allergy `type`, a result `interpretation`, a medication `route`) is not
@@ -2820,16 +2824,18 @@ function narrativeLabel(code: BuildCode, field: string): string {
     // string passed where the code belongs may be document text.
     const got =
       value === null ? "null" : value === undefined ? "missing" : `of type ${typeof value}`;
-    throw new TypeError(
+    throw new CcdaBuildError(
+      "CCDA_BUILD_CODE_REQUIRED",
       `buildCcda: \`${field}\` is required as a code with a \`displayName\`, and it was ` +
         `${got}. Supply the code.`,
     );
   }
   const displayName: unknown = code.displayName;
   if (typeof displayName !== "string" || displayName.trim() === "") {
-    throw new TypeError(
-      `buildCcda: \`${field}.displayName\` is required and the code "${code.code}" carries ` +
-        "none. The narrative is regenerated from `displayName` so it agrees with the coded " +
+    throw new CcdaBuildError(
+      "CCDA_BUILD_DISPLAY_NAME_REQUIRED",
+      `buildCcda: \`${field}.displayName\` is required and the code carries none. ` +
+        "The narrative is regenerated from `displayName` so it agrees with the coded " +
         "entry; with none there is no truthful narrative to emit, and the builder refuses " +
         "rather than substitute a label the entry does not support. Supply `displayName`.",
     );
@@ -2948,7 +2954,7 @@ export interface BuildCcdaOptions {
  *   carrying the re-parse's warnings plus any build-time diagnostic about the
  *   input (today: `CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` and
  *   `CCDA_MISSING_SELF_CARE_ACTIVITY`, appended last).
- * @throws {TypeError} When `documentType` is anything other than a
+ * @throws {CcdaBuildError} When `documentType` is anything other than a
  *   {@link BuildableDocumentType} (the six types this builder supports; only an
  *   omitted, `undefined` one defaults to a CCD, and `null` or a non-string is
  *   refused), when a type-specific input is supplied to a type that does not
@@ -4128,7 +4134,8 @@ function allergiesSection(
     if (a.noKnownAllergy === true) {
       label = NO_KNOWN_ALLERGY_NARRATIVE;
     } else if (!isSupplied(a.allergen)) {
-      throw new TypeError(
+      throw new CcdaBuildError(
+        "CCDA_BUILD_ALLERGEN_REQUIRED",
         "buildCcda: each allergy must set either `allergen` or `noKnownAllergy: true`.",
       );
     } else {
@@ -4542,8 +4549,9 @@ function observationValue(doc: Document, testCode: BuildCode, r: BuildCcdaResult
   // count and into `null.value`.
   const forms = [r.quantity, r.codedValue, r.stringValue].filter(isSupplied).length;
   if (forms !== 1) {
-    throw new TypeError(
-      `buildCcda: result "${testCode.displayName}" must set exactly one of ` +
+    throw new CcdaBuildError(
+      "CCDA_BUILD_RESULT_VALUE_FORM",
+      "buildCcda: each result must set exactly one of " +
         "`quantity`, `codedValue`, or `stringValue`.",
     );
   }
@@ -4918,8 +4926,9 @@ function procedureEntry(
   // that violates the SHALL, a caller with an unknown result passes an explicit
   // `nullFlavor`-bearing value form in a later slice; today it is required.
   if (kind === "observation" && p.value === undefined) {
-    throw new TypeError(
-      `buildCcda: procedure "${p.code.displayName}" uses kind "observation", which SHALL ` +
+    throw new CcdaBuildError(
+      "CCDA_BUILD_PROCEDURE_VALUE_REQUIRED",
+      'buildCcda: a procedure of kind "observation" SHALL ' +
         "carry a `value` (Procedure Activity Observation …22.4.13), supply `value`.",
     );
   }
@@ -5351,7 +5360,8 @@ function functionalStatusOrganizerEntries(
   id: (prefix: string) => string,
 ): readonly Element[] {
   if (org.findings.length === 0) {
-    throw new TypeError(
+    throw new CcdaBuildError(
+      "CCDA_BUILD_EMPTY_ORGANIZER",
       "buildCcda: a Functional Status Organizer must contain at least one finding " +
         "(the template SHALL contain [1..*] a Functional Status Observation).",
     );
@@ -5570,7 +5580,8 @@ function mentalStatusOrganizerEntry(
   id: (prefix: string) => string,
 ): Element {
   if (org.findings.length === 0) {
-    throw new TypeError(
+    throw new CcdaBuildError(
+      "CCDA_BUILD_EMPTY_ORGANIZER",
       "buildCcda: a Mental Status Organizer must contain at least one finding " +
         "(the template SHALL contain [1..*] a Mental Status Observation).",
     );
@@ -6296,7 +6307,8 @@ function familyHistoryEntry(
   // becomes value nullFlavor="UNK"); "no known family history" needs the negation
   // form, which is a later slice.
   if (h.observations.length === 0) {
-    throw new TypeError(
+    throw new CcdaBuildError(
+      "CCDA_BUILD_EMPTY_ORGANIZER",
       "buildCcda: each family-history entry must carry at least one observation " +
         "(pass `[{}]` for an unknown condition rather than an empty list).",
     );

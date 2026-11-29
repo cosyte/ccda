@@ -15,6 +15,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildCcda,
+  CcdaBuildError,
   parseCcda,
   requiredSectionKeys,
   serializeCcda,
@@ -327,7 +328,7 @@ describe("office-visit inputs are emitted or refused, never dropped", () => {
       for (const field of NARRATIVE_KEYS) {
         const ask = (): unknown =>
           buildCcda({ documentType, patient: PATIENT, [field]: "Synthetic." });
-        expect(ask, `${field} on ${documentType}`).toThrow(TypeError);
+        expect(ask, `${field} on ${documentType}`).toThrow(CcdaBuildError);
         expect(ask, `${field} on ${documentType}`).toThrow(
           new RegExp(`\`${field}\` is not carried by documentType "${documentType}"`),
         );

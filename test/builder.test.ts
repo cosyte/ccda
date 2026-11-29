@@ -23,6 +23,7 @@ import type { Element } from "@xmldom/xmldom";
 
 import {
   buildCcda,
+  CcdaBuildError,
   editCcda,
   parseCcda,
   serializeCcda,
@@ -447,7 +448,7 @@ describe("buildCcda, problem/allergy onset + resolution dates", () => {
           },
         ],
       }),
-    ).toThrow(TypeError);
+    ).toThrow(CcdaBuildError);
   });
 
   it("carries an allergy concern's onset + resolution on its effectiveTime window", () => {
@@ -488,7 +489,7 @@ describe("buildCcda, problem/allergy onset + resolution dates", () => {
           { allergen: { code: "7980", displayName: "Penicillin G" }, resolution: "20200202" },
         ],
       }),
-    ).toThrow(TypeError);
+    ).toThrow(CcdaBuildError);
   });
 
   it("carries a resolution date on a resolved Past Medical History problem", () => {
@@ -746,7 +747,7 @@ describe("buildCcda, results round-trip", () => {
           },
         ],
       }),
-    ).toThrow(TypeError);
+    ).toThrow(CcdaBuildError);
     expect(() =>
       buildCcda({
         patient: { mrn: "M" },
@@ -763,7 +764,7 @@ describe("buildCcda, results round-trip", () => {
           },
         ],
       }),
-    ).toThrow(TypeError);
+    ).toThrow(CcdaBuildError);
   });
 });
 
@@ -982,7 +983,7 @@ describe("buildCcda, procedures round-trip", () => {
           },
         ],
       }),
-    ).toThrow(TypeError);
+    ).toThrow(CcdaBuildError);
   });
 });
 
@@ -2345,7 +2346,7 @@ describe("buildCcda, family history round-trip", () => {
           },
         ],
       }),
-    ).toThrow(TypeError);
+    ).toThrow(CcdaBuildError);
   });
 
   it("is a serialization fixed point with a Family History section present", () => {
@@ -2382,14 +2383,16 @@ describe("buildCcda, defaults, escaping, and input validation", () => {
   });
 
   it("rejects an allergy that is neither coded nor a No-Known-Allergies assertion", () => {
-    expect(() => buildCcda({ patient: { mrn: "M" }, allergies: [{}] })).toThrow(TypeError);
+    expect(() => buildCcda({ patient: { mrn: "M" }, allergies: [{}] })).toThrow(CcdaBuildError);
   });
 
   it("rejects an unsupported document type", () => {
     // `carePlan` rather than `consultationNote`: the latter is a type the builder
     // emits now, so asking for it is no longer the unhappy path.
     // @ts-expect-error, documentType is typed to the buildable types; exercise the runtime guard.
-    expect(() => buildCcda({ documentType: "carePlan", patient: { mrn: "M" } })).toThrow(TypeError);
+    expect(() => buildCcda({ documentType: "carePlan", patient: { mrn: "M" } })).toThrow(
+      CcdaBuildError,
+    );
   });
 });
 
@@ -2560,7 +2563,7 @@ describe("buildCcda, SHALL effectiveTime conformance (all sections)", () => {
 
 describe("buildCcda, HL7 v3 TS date-format validation (fail loud, never coerce)", () => {
   // Every caller-supplied date the builder emits routes through the shared
-  // assertHl7Ts guard. A malformed date must throw a TypeError at build time,
+  // assertHl7Ts guard. A malformed date must throw a CcdaBuildError at build time,
   // the builder never serializes a schema-invalid or guessed timestamp.
 
   it("accepts legitimate partial precision (YYYY, YYYYMM, YYYYMMDD) unchanged, warning-free", () => {
@@ -2592,7 +2595,7 @@ describe("buildCcda, HL7 v3 TS date-format validation (fail loud, never coerce)"
     }
   });
 
-  it("throws TypeError on malformed date shapes (dashes, month names, garbage, empty)", () => {
+  it("throws CcdaBuildError on malformed date shapes (dashes, month names, garbage, empty)", () => {
     for (const bad of ["2026-07-21", "July 2026", "07/21/2026", "not-a-date", "", "2026 07 21"]) {
       expect(() =>
         buildCcda({
@@ -2601,11 +2604,11 @@ describe("buildCcda, HL7 v3 TS date-format validation (fail loud, never coerce)"
             { problem: { code: "59621000", displayName: "Essential hypertension" }, onset: bad },
           ],
         }),
-      ).toThrow(TypeError);
+      ).toThrow(CcdaBuildError);
     }
   });
 
-  it("throws TypeError when an offset or fraction is hung on a value with no time-of-day", () => {
+  it("throws CcdaBuildError when an offset or fraction is hung on a value with no time-of-day", () => {
     // A ±ZZZZ offset or a .fraction is only legal once the hour is present
     // (`YYYYMMDDHHMMSS.UUUU[±ZZzz]`). A dropped-dash ISO date such as "2026-0721"
     // must fail loud, not be silently reinterpreted as a -07:21 offset.
@@ -2617,11 +2620,11 @@ describe("buildCcda, HL7 v3 TS date-format validation (fail loud, never coerce)"
             { problem: { code: "59621000", displayName: "Essential hypertension" }, onset: bad },
           ],
         }),
-      ).toThrow(TypeError);
+      ).toThrow(CcdaBuildError);
     }
   });
 
-  it("throws TypeError on calendar-invalid and out-of-range components", () => {
+  it("throws CcdaBuildError on calendar-invalid and out-of-range components", () => {
     // Feb 30, month 13, day 00, hour 24, minute 60, structurally digit-shaped
     // but not a real instant; parseV3DateTime rejects each, so the builder must too.
     for (const bad of ["20260230", "20261301", "20260300", "2026030124", "202603011560"]) {
@@ -2632,12 +2635,12 @@ describe("buildCcda, HL7 v3 TS date-format validation (fail loud, never coerce)"
             { problem: { code: "59621000", displayName: "Essential hypertension" }, onset: bad },
           ],
         }),
-      ).toThrow(TypeError);
+      ).toThrow(CcdaBuildError);
     }
   });
 
-  it("names the offending field and value in the error message", () => {
-    expect(() =>
+  it("names the offending field, never the value, in a coded error", () => {
+    const ask = (): unknown =>
       buildCcda({
         patient: { mrn: "M" },
         problems: [
@@ -2646,8 +2649,10 @@ describe("buildCcda, HL7 v3 TS date-format validation (fail loud, never coerce)"
             onset: "2026-07-21",
           },
         ],
-      }),
-    ).toThrow(/problem\.onset.*2026-07-21.*HL7 v3/s);
+      });
+    expect(ask).toThrow(expect.objectContaining({ code: "CCDA_BUILD_INVALID_TIMESTAMP" }));
+    expect(ask).toThrow(/problem\.onset.*HL7 v3/s);
+    expect(ask).not.toThrow(/2026-07-21/);
   });
 
   it("rejects a malformed date at every builder date-emission site", () => {
@@ -2964,7 +2969,7 @@ describe("buildCcda, HL7 v3 TS date-format validation (fail loud, never coerce)"
         buildCcda(init);
         throw new Error(`expected ${label} to reject a malformed date but it did not`);
       } catch (e) {
-        expect(e, label).toBeInstanceOf(TypeError);
+        expect(e, label).toBeInstanceOf(CcdaBuildError);
         expect((e as Error).message, label).toContain("HL7 v3");
       }
     }
@@ -3118,11 +3123,13 @@ describe("buildCcda, Referral Note document type", () => {
     expect(doc.findSection("vitalSigns")).toBeDefined();
   });
 
-  it("rejects an unsupported document type with a TypeError", () => {
+  it("rejects an unsupported document type with a CcdaBuildError", () => {
     // `carePlan` rather than `consultationNote`: the latter is a type the builder
     // emits now, so asking for it is no longer the unhappy path.
     // @ts-expect-error, exercise the runtime guard for untyped (JS) callers.
-    expect(() => buildCcda({ documentType: "carePlan", patient: { mrn: "X" } })).toThrow(TypeError);
+    expect(() => buildCcda({ documentType: "carePlan", patient: { mrn: "X" } })).toThrow(
+      CcdaBuildError,
+    );
   });
 });
 
@@ -3295,12 +3302,12 @@ describe("buildCcda, a narrative label is refused rather than fabricated", () =>
 
     // THE DEFECT: with the label absent this built a document whose narrative was
     // "No known allergies" beside that same un-negated entry, with zero warnings.
-    expect(() => allergyXml(PENICILLIN)).toThrow(TypeError);
+    expect(() => allergyXml(PENICILLIN)).toThrow(CcdaBuildError);
     expect(() => allergyXml(PENICILLIN)).toThrow(/`allergies\[\]\.allergen\.displayName`/);
     // An empty or whitespace-only label is refused for the same reason: there is
     // no narrative in it either. Reachable from TypeScript, unlike the case above.
-    expect(() => allergyXml({ ...PENICILLIN, displayName: "" })).toThrow(TypeError);
-    expect(() => allergyXml({ ...PENICILLIN, displayName: "   " })).toThrow(TypeError);
+    expect(() => allergyXml({ ...PENICILLIN, displayName: "" })).toThrow(CcdaBuildError);
+    expect(() => allergyXml({ ...PENICILLIN, displayName: "   " })).toThrow(CcdaBuildError);
   });
 
   it("emits the no-known-allergies narrative only through a negated entry", () => {
@@ -3407,7 +3414,7 @@ describe("buildCcda, a narrative label is refused rather than fabricated", () =>
 
   it.each(SLOTS)("refuses %s, the narrative slot in the %s section", (field, _section, extra) => {
     const init: BuildCcdaInit = { patient: { mrn: "M" }, ...(extra as Partial<BuildCcdaInit>) };
-    expect(() => buildCcda(init)).toThrow(TypeError);
+    expect(() => buildCcda(init)).toThrow(CcdaBuildError);
     expect(() => buildCcda(init)).toThrow(
       new RegExp(`\`${field.replaceAll("[", "\\[").replaceAll("]", "\\]")}\\.displayName\``),
     );
@@ -3427,7 +3434,7 @@ describe("buildCcda, a narrative label is refused rather than fabricated", () =>
           ],
         });
     };
-    expect(edit({ code: "7980" })).toThrow(TypeError);
+    expect(edit({ code: "7980" })).toThrow(CcdaBuildError);
     expect(edit({ code: "7980" })).toThrow(/`allergies\[\]\.allergen\.displayName`/);
     // NON-VACUITY: labelled, the same edit lands and carries the label, not the
     // negation sentence, and the entry it links to is not negated.
@@ -3766,7 +3773,7 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
       for (const [documentType, extra] of cases) {
         const field = Object.keys(extra)[0] ?? "";
         const ask = (): unknown => buildCcda({ ...extra, documentType, patient: { mrn: "M" } });
-        expect(ask, `${field} on ${documentType}`).toThrow(TypeError);
+        expect(ask, `${field} on ${documentType}`).toThrow(CcdaBuildError);
         expect(ask, `${field} on ${documentType}`).toThrow(
           new RegExp(`\`${field}\` is not carried by documentType "${documentType}"`),
         );
@@ -3819,10 +3826,10 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
   });
 
   describe("S0352 AC-4 / AC-9 / AC-12: the other nine types are refused, by derivation", () => {
-    it("S0352 AC-4: an unimplemented type throws a TypeError NAMING the requested type", () => {
+    it("S0352 AC-4: an unimplemented type throws a CcdaBuildError NAMING the requested type", () => {
       const ask = (): unknown =>
         buildCcda({ documentType: "carePlan", patient: { mrn: "M" } } as unknown as BuildCcdaInit);
-      expect(ask).toThrow(TypeError);
+      expect(ask).toThrow(CcdaBuildError);
       expect(ask).toThrow(/carePlan/);
     });
 
@@ -3843,9 +3850,9 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
           expect(doc.documentType, documentType).toBe(documentType);
           built.push(documentType);
         } catch (error) {
-          expect(error, documentType).toBeInstanceOf(TypeError);
+          expect(error, documentType).toBeInstanceOf(CcdaBuildError);
           // The refusal names the type asked for, so a caller is told WHICH request was refused.
-          expect((error as TypeError).message, documentType).toContain(documentType);
+          expect((error as CcdaBuildError).message, documentType).toContain(documentType);
           refused.push(documentType);
         }
       }
@@ -3866,10 +3873,10 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
       // prototype keys are the reason the guard is `Object.hasOwn` and not `in`: with `in` they
       // pass the membership test and index the spec table to a function.
       //
-      // THE ASSERTION IS THE REFUSAL'S OWN MESSAGE, NOT MERELY `TypeError`. Measured: with the
+      // THE ASSERTION IS THE REFUSAL'S OWN MESSAGE, NOT MERELY ITS CLASS. Measured: with the
       // guard written as `in`, every prototype key below passes the membership test and the
       // builder then dies on `Cannot read properties of undefined (reading 'displayName')`,
-      // which IS a TypeError and which a bare `.toThrow(TypeError)` accepts. A crash and a
+      // which IS a `TypeError`, the class this builder refused with before it had its own. A crash and a
       // refusal are the one pair this criterion exists to tell apart, exactly as
       // `test/conformance/fail-safe.test.ts` asserts an exact exit code rather than a non-zero
       // one, so the message has to be the guard's.
@@ -3885,7 +3892,7 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
       ]) {
         const ask = (): unknown =>
           buildCcda({ documentType, patient: { mrn: "M" } } as unknown as BuildCcdaInit);
-        expect(ask, documentType).toThrow(TypeError);
+        expect(ask, documentType).toThrow(CcdaBuildError);
         expect(ask, documentType).toThrow(/buildCcda: documentType .* is not supported yet/);
       }
     });
@@ -3914,7 +3921,7 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
       for (const [label, documentType] of values) {
         const ask = (): unknown =>
           buildCcda({ documentType, patient: { mrn: "M" } } as unknown as BuildCcdaInit);
-        expect(ask, label).toThrow(TypeError);
+        expect(ask, label).toThrow(CcdaBuildError);
         expect(ask, label).toThrow(/buildCcda: documentType of type \w+ is not supported yet/);
       }
       expect(converted).toBe(false);
