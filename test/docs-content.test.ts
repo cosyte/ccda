@@ -21,6 +21,7 @@ import {
   section,
 } from "./_helpers/first-use.js";
 import * as firstUseFixtures from "./__fixtures__/first-use.js";
+import { requireBinScript } from "./_helpers/bin-script.js";
 import { ON_BUN, ON_DENO, ON_WINDOWS } from "./_helpers/runtime.js";
 
 /**
@@ -76,7 +77,13 @@ const README = join(root, "README.md");
 
 beforeAll(() => {
   if (ON_WINDOWS) return;
-  execFileSync("pnpm", ["build"], { cwd: root, stdio: "inherit" });
+  // `pnpm` is a `.cmd` shim on Windows, which only a shell can start. The arguments are fixed
+  // strings, so the shell is handed nothing it could read as a command.
+  execFileSync("pnpm", ["build"], {
+    cwd: root,
+    stdio: "inherit",
+    shell: process.platform === "win32",
+  });
 }, 180_000);
 
 const DOCS_DIR = join(root, "docs-content");
@@ -322,7 +329,9 @@ describe("a runnable tag is an execution that happens", () => {
  * nothing could not pass.
  */
 describe("the README usage example prints exactly what the page says it prints", () => {
-  const TSX = join(root, "node_modules", ".bin", "tsx");
+  // tsx's own entry, run with the running Node: the `node_modules/.bin` shim is a `.cmd` file
+  // on Windows, which Node cannot start without a shell.
+  const TSX = requireBinScript(root, "tsx");
   const SPECIFIER = '"@cosyte/ccda"';
   const USAGE_TMP = join(root, ".cosyte-usage-stdout");
 
@@ -338,7 +347,7 @@ describe("the README usage example prints exactly what the page says it prints",
     mkdirSync(USAGE_TMP, { recursive: true });
     const file = join(USAGE_TMP, name);
     writeFileSync(file, code.replace(SPECIFIER, JSON.stringify(pathToFileURL(ENTRY).href)), "utf8");
-    const run = spawnSync(TSX, [file], {
+    const run = spawnSync(process.execPath, [TSX, file], {
       cwd: root,
       encoding: "utf8",
       shell: false,
