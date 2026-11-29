@@ -16,9 +16,10 @@ import {
   parseCcda,
   valueSetBinding,
   valueSetBindings,
-  WARNING_CODES,
+  CCDA_WARNING_CODES,
   type CcdaWarning,
   type ValueSetBinding,
+  type ValueSetMembership,
   type ValueSetSource,
 } from "../src/index.js";
 import { CODE_SLOTS } from "../src/parser/warnings.js";
@@ -33,8 +34,8 @@ const codes = (warnings: readonly CcdaWarning[]): string[] => warnings.map((w) =
 function bindingFindings(warnings: readonly CcdaWarning[]): readonly CcdaWarning[] {
   return warnings.filter(
     (w) =>
-      w.code === WARNING_CODES.VALUE_SET_BINDING_VIOLATED ||
-      w.code === WARNING_CODES.VALUE_SET_BINDING_NOT_EVALUATED,
+      w.code === CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED ||
+      w.code === CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED,
   );
 }
 
@@ -42,21 +43,25 @@ function bindingFindings(warnings: readonly CcdaWarning[]): readonly CcdaWarning
 const shapeOf = (warnings: readonly CcdaWarning[]): string[] =>
   warnings.map((w) => JSON.stringify(w));
 
-/** A source that answers `membership` for `valueSet` and declines everything else. */
-function sourceFor(
-  valueSet: string,
-  membership: "member" | "not-a-member" | "no-expansion",
-): ValueSetSource {
+/** The three answers a source can give, by name. */
+const ANSWERS = {
+  member: { undetermined: false, result: true },
+  "not-a-member": { undetermined: false, result: false },
+  "no-expansion": { undetermined: true },
+} as const satisfies Record<string, ValueSetMembership>;
+
+/** A source that gives `answer` for `valueSet` and declines everything else. */
+function sourceFor(valueSet: string, answer: keyof typeof ANSWERS): ValueSetSource {
   return {
     release: RELEASE,
-    isMember: (query) => (query.valueSet === valueSet ? { membership } : undefined),
+    isMember: (query) => (query.valueSet === valueSet ? ANSWERS[answer] : undefined),
   };
 }
 
 /** A source that reports every code it is asked about a non-member. */
 const rejectsEverything: ValueSetSource = {
   release: RELEASE,
-  isMember: () => ({ membership: "not-a-member" }),
+  isMember: () => ({ undetermined: false, result: false }),
 };
 
 describe("value-set binding declaration", () => {
@@ -91,7 +96,7 @@ describe("value-set membership at a Required binding", () => {
 
     const found = bindingFindings(doc.warnings);
     expect(found).toHaveLength(1);
-    expect(found[0]?.code).toBe(WARNING_CODES.VALUE_SET_BINDING_VIOLATED);
+    expect(found[0]?.code).toBe(CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED);
     expect(found[0]?.valueSet).toBe(binding.valueSet);
     expect(found[0]?.message).toContain("medication");
     // The offending value is nowhere in the finding, and the model still has it.
@@ -126,7 +131,7 @@ describe("value-set membership at a Required binding", () => {
       release: RELEASE,
       isMember: ({ coding }) => {
         asked.push(coding.code);
-        return { membership: "not-a-member" };
+        return { undetermined: false, result: false };
       },
     };
     const noDrugCode = xml.replaceAll(`code="${QUIRK_CODES.medication}"`, "");
@@ -155,7 +160,7 @@ describe("value-set membership at a Required binding", () => {
       { path: "manufacturedMaterial" },
       { emit: (w) => emitted.push(w), valueSets: watching },
     );
-    expect(codes(emitted)).toStrictEqual([WARNING_CODES.VALUE_SET_BINDING_VIOLATED]);
+    expect(codes(emitted)).toStrictEqual([CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED]);
   });
 
   it("AC-2: the checker asks nothing when no source is in the parse context", () => {
@@ -192,13 +197,13 @@ describe("a binding the source cannot evaluate", () => {
 
     const found = bindingFindings(doc.warnings);
     expect(found).toHaveLength(1);
-    expect(found[0]?.code).toBe(WARNING_CODES.VALUE_SET_BINDING_NOT_EVALUATED);
+    expect(found[0]?.code).toBe(CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED);
     expect(found[0]?.valueSet).toBe(binding.valueSet);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.VALUE_SET_BINDING_VIOLATED);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED);
   });
 
   it("AC-4: a declared absence of opinion stays silent, which is a different answer", () => {
-    // `undefined` is the source saying "not my authority"; `no-expansion` is it
+    // `undefined` is the source saying "not my authority"; `undetermined: true` is it
     // saying "mine, and I do not hold it". Only the second is reported.
     const doc = parseCcda(xml, { valueSets: { release: RELEASE, isMember: () => undefined } });
     expect(bindingFindings(doc.warnings)).toStrictEqual([]);
@@ -249,7 +254,7 @@ describe("a Preferred binding is never reported at Required severity", () => {
       { path: "manufacturedMaterial" },
       { emit: (w) => emitted.push(w), valueSets: rejectsEverything },
     );
-    expect(codes(emitted)).toStrictEqual([WARNING_CODES.VALUE_SET_BINDING_VIOLATED]);
+    expect(codes(emitted)).toStrictEqual([CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED]);
   });
 });
 
@@ -266,9 +271,11 @@ describe("a parse with no source is the parse this library always produced", () 
     // nothing structural fires and, with no source, nothing else does either:
     // the library forms no opinion about membership it was not given.
     const doc = parseCcda(xml);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.UNEXPECTED_CODE_SYSTEM);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.VALUE_SET_BINDING_VIOLATED);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.VALUE_SET_BINDING_NOT_EVALUATED);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED);
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED,
+    );
   });
 
   it("AC-2: supplying a source adds value-set findings and moves nothing else", () => {
@@ -276,8 +283,8 @@ describe("a parse with no source is the parse this library always produced", () 
     const withSource = parseCcda(xml, { valueSets: rejectsEverything }).warnings;
     const others = withSource.filter(
       (w) =>
-        w.code !== WARNING_CODES.VALUE_SET_BINDING_VIOLATED &&
-        w.code !== WARNING_CODES.VALUE_SET_BINDING_NOT_EVALUATED,
+        w.code !== CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED &&
+        w.code !== CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED,
     );
     // Same findings, same messages, same positions, same order.
     expect(shapeOf(others)).toStrictEqual(shapeOf(baseline));

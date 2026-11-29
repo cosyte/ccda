@@ -25,7 +25,7 @@ import type { II } from "../model/types/ii.js";
  * `nullFlavor` is a property of `ANY`: it marks an *exceptional* value, one
  * with no proper value. An `<id nullFlavor="UNK" extension="X"/>` therefore
  * says both "this identifier is unknown" and "this identifier is X", and
- * `parseIi` already flags that contradiction as `CONTRADICTORY_NULL_FLAVOR`
+ * `parseIi` already flags that contradiction as `CCDA_CONTRADICTORY_NULL_FLAVOR`
  * (safety-critical). Reading `X` out of it anyway is how a record gets filed
  * against the wrong patient, which is silent, persistent, and contaminates
  * everything downstream, so it sits alongside a wrong dose and a wrong code

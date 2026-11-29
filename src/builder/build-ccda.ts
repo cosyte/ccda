@@ -18,14 +18,14 @@
  * failure.** The returned document's `warnings` are the re-parse's warnings plus
  * any diagnostic the builder raises about the *document it just wrote*: today
  * that is two codes, appended after the parse warnings.
- * `MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` reports that a Planned Medication
+ * `CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` reports that a Planned Medication
  * Activity was emitted without the `effectiveTime` its template makes a SHALL,
- * which the published input type still permits, and `MISSING_SELF_CARE_ACTIVITY`
+ * which the published input type still permits, and `CCDA_MISSING_SELF_CARE_ACTIVITY`
  * reports a Functional Status Organizer written as standalone findings because
  * it was given no self-care activity (see
  * {@link BuildCcdaFunctionalStatusOrganizer}). A build carrying no such gap is
  * warning-free exactly as before. **`parseCcda` never raises it**, deliberately,
- * nor `MISSING_SELF_CARE_ACTIVITY`, so neither can appear on a third-party
+ * nor `CCDA_MISSING_SELF_CARE_ACTIVITY`, so neither can appear on a third-party
  * document that was merely read.
  * **`editCcda` DOES raise it**, on the sections that edit grafted, through the
  * same shared check; see {@link BuildCcdaPlannedItemBase.effectiveTime}.
@@ -80,7 +80,7 @@
  * value set. **Unknown is never defaulted to a status:** when the caller supplies
  * no `value` the SHALL `value` is emitted as `nullFlavor="UNK"`, an explicit
  * unknown the parser reads back as `unknown: true` and flags
- * `SMOKING_STATUS_UNKNOWN`, never invented as a "never smoker" (absent status ≠
+ * `CCDA_SMOKING_STATUS_UNKNOWN`, never invented as a "never smoker" (absent status ≠
  * non-smoker, the single safety rule this section turns on). For a document type
  * whose SHALL set does not include it (a Referral Note, a Discharge Summary),
  * Social History is emitted only when populated, so an empty one is never
@@ -250,7 +250,7 @@
  * document. See {@link BuildCcdaEncompassingEncounter}.
  *
  * **Supplied content is emitted or refused, never dropped.** The three
- * Discharge-Summary-only inputs are refused with a `TypeError` on a CCD or a
+ * Discharge-Summary-only inputs are refused with a `CcdaBuildError` on a CCD or a
  * Referral Note, and the Referral Note's two narratives are refused on a
  * Discharge Summary, rather than ignored.
  *
@@ -282,20 +282,20 @@
  *, a small, dependency-free interface a consumer implements to plug in their own
  * licensed terminology service (`@cosyte/ccda` imports none). When supplied, each
  * recognized coded value is semantically validated: a code the adapter rejects is
- * surfaced **verbatim** and flagged `SEMANTIC_CODE_INVALID`, never coerced to a
+ * surfaced **verbatim** and flagged `CCDA_SEMANTIC_CODE_INVALID`, never coerced to a
  * guessed value. The builder emits every code verbatim regardless; the adapter can
  * only add a flag, never change a safety-critical code.
  *
  * **The adapter's `translate` (`$translate`) emits
  * `<translation>` alternates.** When the supplied adapter's optional `translate`
- * returns alternate codings for a clinical coded slot, `buildCcda` emits a
+ * returns equivalent codings for a clinical coded slot, `buildCcda` emits a
  * spec-clean CDA R2 `<translation>` child (a CD/CE alternate coding) beside the
  * primary `@code`/`@codeSystem`, **never** replacing it. The slots wired mirror
  * the parser's recognized coded slots (`checkCodeSlot`: problem value, allergen,
  * medication drug + route, vaccine + route). Per the never-fabricate
- * invariant, `translate` returning `undefined` (no opinion) or an empty `matches`
- * (unmapped) emits **no** `<translation>` and leaves output byte-identical; only a
- * concrete adapter-supplied coding produces one. The alternates round-trip through
+ * invariant, `translate` returning `undefined` (no opinion) or `unmapped: true`
+ * emits **no** `<translation>` and leaves output byte-identical; only a concrete
+ * adapter-supplied target whose relationship is `"equivalent"` produces one. The alternates round-trip through
  * {@link parseCcda} into `CD.translation`. The `buildSectionComponent` edit/append
  * path and the non-`checkCodeSlot` slots (results/vitals LOINC, reaction/severity)
  * are out of scope.
@@ -320,7 +320,15 @@
  * @packageDocumentation
  */
 
-import { CVX, INTERPRETATION, LOINC, NCI_ROUTE, RXNORM, SNOMED_CT } from "../model/code-systems.js";
+import { CcdaBuildError } from "./errors.js";
+import {
+  CVX_OID,
+  INTERPRETATION_OID,
+  LOINC_OID,
+  NCI_ROUTE_OID,
+  RXNORM_OID,
+  SNOMED_CT_OID,
+} from "../model/code-systems.js";
 import type { CcdaDocument } from "../model/document.js";
 import { attr, child, childElements, children } from "../model/dom.js";
 import type { TerminologyAdapter, TerminologyCoding } from "../model/terminology.js";
@@ -476,7 +484,7 @@ const DISCHARGE_DIAGNOSIS_CODE = {
  */
 const DISCHARGE_DIAGNOSIS_TRANSLATION = {
   code: "78375-3",
-  codeSystem: LOINC,
+  codeSystem: LOINC_OID,
   displayName: "Discharge Diagnosis",
   codeSystemName: "LOINC",
 } as const;
@@ -949,7 +957,7 @@ export interface BuildCcdaAllergy {
  * (the parser round-trips it as a `PQ`). The unit is emitted verbatim: it is the
  * caller's responsibility that it be valid, case-correct UCUM (`"mg/dL"`,
  * `"mm[Hg]"`, `"10*3/uL"`), because a non-UCUM or case-slipped unit is a real
- * defect the parser is designed to flag (`NON_UCUM_UNIT` / `UCUM_CASE_SUSPECT`),
+ * defect the parser is designed to flag (`CCDA_NON_UCUM_UNIT` / `CCDA_UCUM_CASE_SUSPECT`),
  * the builder never silently "corrects" a unit to a confident-wrong value.
  *
  * @example
@@ -969,8 +977,8 @@ export interface BuildQuantity {
  * A Medication Activity for the Medications section. `drug` is the RxNorm coded
  * product (RxNorm by default). `dose`, `route`, `frequency`, and `duration` are
  * all optional and **never guessed**: an omitted `dose`/`route` is emitted as
- * absent, which the parser then flags (`MISSING_DOSE_QUANTITY` /
- * `MISSING_ROUTE_CODE`) rather than being defaulted to a confident-wrong value.
+ * absent, which the parser then flags (`CCDA_MISSING_DOSE_QUANTITY` /
+ * `CCDA_MISSING_ROUTE_CODE`) rather than being defaulted to a confident-wrong value.
  * `frequency` is the periodic timing (a `PIVL_TS` period, e.g. every 8 hours);
  * `duration` is the therapy window (an `IVL_TS` low/high), the two are emitted
  * as distinct `effectiveTime` siblings, never conflated.
@@ -1127,7 +1135,7 @@ export interface BuildCcdaVitalsPanel {
  * guessed**, an omitted one is simply left absent. `refused: true` emits the
  * administration with `negationInd="true"` (a *not-administered* / refused
  * record), which the parser reads back as `refused` and flags
- * `IMMUNIZATION_REFUSED`, the clinically load-bearing refusal is surfaced, never
+ * `CCDA_IMMUNIZATION_REFUSED`, the clinically load-bearing refusal is surfaced, never
  * conflated with a `nullFlavor` "unknown". `effectiveTime` is the administration
  * date; when omitted the SHALL slot is filled with `nullFlavor="UNK"`.
  *
@@ -1155,7 +1163,7 @@ export interface BuildCcdaImmunization {
   readonly route?: BuildCode;
   /** The administration date as an HL7 date string; `nullFlavor="UNK"` when omitted. */
   readonly effectiveTime?: string;
-  /** Emit a refused / not-administered record (`negationInd="true"`); parser flags `IMMUNIZATION_REFUSED`. */
+  /** Emit a refused / not-administered record (`negationInd="true"`); parser flags `CCDA_IMMUNIZATION_REFUSED`. */
   readonly refused?: boolean;
   /** The `statusCode`; defaults to `"completed"`. */
   readonly status?: string;
@@ -1307,7 +1315,7 @@ export interface BuildCcdaEncompassingEncounter {
  * **Unknown is never defaulted to a status.** When `value` is omitted the
  * observation's SHALL `value` is emitted as `nullFlavor="UNK"`, an *explicit*
  * unknown that the parser reads back as `unknown: true` (and flags
- * `SMOKING_STATUS_UNKNOWN`). The builder will **never** invent a "never smoker"
+ * `CCDA_SMOKING_STATUS_UNKNOWN`). The builder will **never** invent a "never smoker"
  * (or any other) reading the caller did not supply: absent status ≠ non-smoker.
  * `effectiveTime` is when the status was recorded; `nullFlavor="UNK"` when omitted.
  *
@@ -1470,7 +1478,7 @@ export interface BuildCcdaMentalStatus {
  * LOINC when a `code` is supplied without one.
  *
  * **`findings` must be non-empty.** The organizer SHALL contain at least one
- * [1..\*] Functional Status Observation; an empty organizer is a `TypeError`
+ * [1..\*] Functional Status Observation; an empty organizer is a `CcdaBuildError`
  * (never an organizer emitted with zero members). The Assessment Scale Observation
  * (`…22.4.69`), a scored scale such as a Barthel index, is a *direct section
  * entry* in C-CDA R2.1, **not** an organizer component; only status observations
@@ -1484,7 +1492,7 @@ export interface BuildCcdaMentalStatus {
  * conformant organizer to emit and none is fabricated, so the `findings` are
  * emitted as standalone Functional Status Observations instead, which every
  * reader of this section understands, and the built document carries
- * `MISSING_SELF_CARE_ACTIVITY` saying the grouping was dropped and why. Supply
+ * `CCDA_MISSING_SELF_CARE_ACTIVITY` saying the grouping was dropped and why. Supply
  * one activity and the organizer is emitted with its categorization and its
  * `effectiveTime` intact.
  *
@@ -1525,7 +1533,7 @@ export interface BuildCcdaFunctionalStatusOrganizer {
    * The Self-Care Activities (ADL and IADL) observations grouped by this
    * organizer. The template SHALL contain at least one; with none supplied the
    * organizer is not emitted and its findings are emitted standalone, reported
-   * as `MISSING_SELF_CARE_ACTIVITY`.
+   * as `CCDA_MISSING_SELF_CARE_ACTIVITY`.
    */
   readonly selfCareActivities?: readonly BuildCcdaSelfCareActivity[];
 }
@@ -1547,7 +1555,7 @@ export interface BuildCcdaFunctionalStatusOrganizer {
  * supplied without one.
  *
  * **`findings` must be non-empty.** The organizer SHALL contain at least one
- * [1..\*] Mental Status Observation; an empty organizer is a `TypeError`. The
+ * [1..\*] Mental Status Observation; an empty organizer is a `CcdaBuildError`. The
  * Assessment Scale Observation (`…22.4.69`) is a *direct section entry* in R2.1,
  * **not** an organizer component.
  *
@@ -1753,7 +1761,7 @@ export interface BuildCcdaFamilyHistory {
    * The conditions recorded for the relative; each becomes a Family History
    * Observation. **Must be non-empty**, the organizer SHALL carry at least one
    * observation component; pass `[{}]` (an unknown condition) rather than an empty
-   * list, else {@link buildCcda} throws a `TypeError`.
+   * list, else {@link buildCcda} throws a `CcdaBuildError`.
    */
   readonly observations: readonly BuildCcdaFamilyHistoryObservation[];
 }
@@ -1813,7 +1821,7 @@ interface BuildCcdaPlannedItemBase {
    * BY `buildCcda`.** Making it required would be a breaking change to a
    * published input type, so the decision taken was to keep the type as it is
    * and have {@link buildCcda} raise
-   * `MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` on the returned document. The
+   * `CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` on the returned document. The
    * document is still emitted, still short that element, and no date is ever
    * fabricated to fill it.
    *
@@ -1899,7 +1907,7 @@ export interface BuildCcdaPlannedOrder extends BuildCcdaPlannedItemBase {
  * `buildCcda` can emit a Planned Medication Activity short that SHALL element.
  * Making the field required on `BuildCcdaPlannedOrder` would be a breaking
  * change to a published type, so the field stands as it is and the omission is
- * **reported** instead (`MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME`, raised by
+ * **reported** instead (`CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME`, raised by
  * both writers on the document they emit, never by `parseCcda`).
  * No such diagnostic exists for this template, and adding one would be dead
  * code: omitting the field here does not compile.
@@ -2139,7 +2147,7 @@ export interface BuildCcdaInit {
    * (-9501): with Plan of Treatment it satisfies that choice. Narrative-only, so
    * this is a free-text clinician summary; when omitted the section is emitted as
    * a spec-clean empty `nullFlavor="NI"` section (never a fabricated assessment).
-   * Ignored for a CCD; refused with a `TypeError` for a Discharge Summary, which
+   * Ignored for a CCD; refused with a `CcdaBuildError` for a Discharge Summary, which
    * carries no Assessment Section.
    */
   readonly assessment?: string;
@@ -2148,7 +2156,7 @@ export interface BuildCcdaInit {
    * Note (CONF:1198-30925) and, through its reason choice (-9504), for a
    * Consultation Note. Narrative-only free text; when omitted the SHALL section
    * is emitted as an empty `nullFlavor="NI"` section (never a fabricated reason).
-   * Ignored for a CCD; refused with a `TypeError` for a Discharge Summary, a
+   * Ignored for a CCD; refused with a `CcdaBuildError` for a Discharge Summary, a
    * Progress Note and a History and Physical, which carry no Reason for Referral
    * Section here.
    */
@@ -2158,7 +2166,7 @@ export interface BuildCcdaInit {
    * only, a Discharge Summary SHALL section, CONF:1198-30522). Narrative-only,
    * so this is the free-text account of the stay; when omitted the SHALL section
    * is emitted as a spec-clean empty `nullFlavor="NI"` section, never an
-   * invented course. Refused with a `TypeError` for the other document types,
+   * invented course. Refused with a `CcdaBuildError` for the other document types,
    * rather than dropped.
    */
   readonly hospitalCourse?: string;
@@ -2171,7 +2179,7 @@ export interface BuildCcdaInit {
    * which is conformant because the section's entry is optional
    * (CONF:1198-15489). Read back through `getProblems` is NOT how these surface:
    * they are diagnoses of the stay, not the concern list. Refused with a
-   * `TypeError` for the other document types, rather than dropped.
+   * `CcdaBuildError` for the other document types, rather than dropped.
    */
   readonly dischargeDiagnoses?: readonly BuildCcdaProblem[];
   /**
@@ -2181,7 +2189,7 @@ export interface BuildCcdaInit {
    * frame is always emitted, with every slot the caller omits written as an
    * explicit `nullFlavor="UNK"` rather than guessed; see
    * {@link BuildCcdaEncompassingEncounter} for which slots each type requires.
-   * Refused with a `TypeError` for a CCD and a Referral Note, whose rules do not
+   * Refused with a `CcdaBuildError` for a CCD and a Referral Note, whose rules do not
    * carry the frame, rather than dropped.
    */
   readonly encompassingEncounter?: BuildCcdaEncompassingEncounter;
@@ -2190,7 +2198,7 @@ export interface BuildCcdaInit {
    * (`1.3.6.1.4.1.19376.1.5.3.1.3.4`, LOINC `10164-2`). A SHALL section for a
    * Consultation Note (CONF:1198-28907), emitted as an empty `nullFlavor="NI"`
    * section when omitted. Carried, and emitted only when supplied, by a Progress
-   * Note and a History and Physical. Refused with a `TypeError` for the other
+   * Note and a History and Physical. Refused with a `CcdaBuildError` for the other
    * three types rather than dropped.
    */
   readonly historyOfPresentIllness?: string;
@@ -2200,7 +2208,7 @@ export interface BuildCcdaInit {
    * History and Physical's chief-complaint choice (CONF:1198-30613), so for that
    * type it is always emitted, as an empty `nullFlavor="NI"` section when
    * omitted. Carried, and emitted only when supplied, by a Progress Note and a
-   * Consultation Note. Refused with a `TypeError` for the other three types.
+   * Consultation Note. Refused with a `CcdaBuildError` for the other three types.
    */
   readonly chiefComplaintAndReasonForVisit?: string;
   /**
@@ -2208,7 +2216,7 @@ export interface BuildCcdaInit {
    * LOINC `10187-3`). A SHALL section for a History and Physical
    * (CONF:1198-30608), emitted as an empty `nullFlavor="NI"` section when
    * omitted. Carried, and emitted only when supplied, by a Progress Note and a
-   * Consultation Note. Refused with a `TypeError` for the other three types.
+   * Consultation Note. Refused with a `CcdaBuildError` for the other three types.
    */
   readonly reviewOfSystems?: string;
   /**
@@ -2216,7 +2224,7 @@ export interface BuildCcdaInit {
    * LOINC `29545-1`). A SHALL section for a History and Physical
    * (CONF:1198-30598), emitted as an empty `nullFlavor="NI"` section when
    * omitted. Carried, and emitted only when supplied, by a Progress Note and a
-   * Consultation Note. Refused with a `TypeError` for the other three types.
+   * Consultation Note. Refused with a `CcdaBuildError` for the other three types.
    */
   readonly physicalExam?: string;
   /**
@@ -2224,7 +2232,7 @@ export interface BuildCcdaInit {
    * `10210-3`). A SHALL section for a History and Physical (CONF:1198-30586),
    * emitted as an empty `nullFlavor="NI"` section when omitted. Carried, and
    * emitted only when supplied, by a Progress Note and a Consultation Note.
-   * Refused with a `TypeError` for the other three types.
+   * Refused with a `CcdaBuildError` for the other three types.
    */
   readonly generalStatus?: string;
 }
@@ -2586,13 +2594,14 @@ function refuseForbiddenCharacters(value: unknown, path: string, seen: Set<objec
  * point of refusing it before the lookup is that no such conversion decides
  * anything here. @internal
  */
-function unsupportedDocumentType(value: unknown): TypeError {
+function unsupportedDocumentType(value: unknown): CcdaBuildError {
   const known = DOCUMENT_TYPES.find((type) => type === value);
   const named =
     known === undefined
       ? `of type ${value === null ? "null" : Array.isArray(value) ? "array" : typeof value}`
       : `"${known}"`;
-  return new TypeError(
+  return new CcdaBuildError(
+    "CCDA_BUILD_UNSUPPORTED_DOCUMENT_TYPE",
     `buildCcda: documentType ${named} is not supported yet, this builder emits ` +
       `${Object.keys(DOC_TYPE_SPECS)
         .map((type) => `"${type}"`)
@@ -2676,7 +2685,8 @@ function refuseContentTheTypeDoesNotCarry(
     if (init[field] === undefined) continue;
     if (carriedBy.includes(documentType) || ignoredBy.includes(documentType)) continue;
     const carriers = carriedBy.map((type) => `"${type}"`).join(", ");
-    throw new TypeError(
+    throw new CcdaBuildError(
+      "CCDA_BUILD_FIELD_NOT_CARRIED",
       `buildCcda: \`${field}\` is not carried by documentType "${documentType}". The builder ` +
         `refuses rather than drop supplied content in silence: pass a documentType that ` +
         `carries it (${carriers}), or omit \`${field}\`.`,
@@ -2768,9 +2778,10 @@ function assertResolutionConsistent(
   status: "active" | "resolved" | "inactive" | undefined,
 ): void {
   if (resolution !== undefined && status !== "resolved") {
-    throw new TypeError(
+    throw new CcdaBuildError(
+      "CCDA_BUILD_RESOLUTION_WITHOUT_RESOLVED_STATUS",
       `buildCcda: a ${kind} \`resolution\` date requires \`status: "resolved"\`, a resolution ` +
-        `date on a ${status ?? "active"} ${kind} is a contradiction (a high effectiveTime asserts ` +
+        `date on a ${kind} with any other status is a contradiction (a high effectiveTime asserts ` +
         'the concern is resolved). Set `status: "resolved"` or omit `resolution`.',
     );
   }
@@ -2790,7 +2801,7 @@ function assertResolutionConsistent(
  * does not support, and the emitted `undefined`/negation strings this guard
  * replaces were exactly that. The builder is the conservative-on-emit half of
  * Postel's Law, so it refuses, in the same shape as every other unsatisfiable
- * build input (`buildCcda` throws a {@link TypeError}).
+ * build input (`buildCcda` throws a {@link CcdaBuildError}).
  *
  * Only narrative labels are guarded. A `BuildCode` that reaches the entry alone
  * (an allergy `type`, a result `interpretation`, a medication `route`) is not
@@ -2820,16 +2831,18 @@ function narrativeLabel(code: BuildCode, field: string): string {
     // string passed where the code belongs may be document text.
     const got =
       value === null ? "null" : value === undefined ? "missing" : `of type ${typeof value}`;
-    throw new TypeError(
+    throw new CcdaBuildError(
+      "CCDA_BUILD_CODE_REQUIRED",
       `buildCcda: \`${field}\` is required as a code with a \`displayName\`, and it was ` +
         `${got}. Supply the code.`,
     );
   }
   const displayName: unknown = code.displayName;
   if (typeof displayName !== "string" || displayName.trim() === "") {
-    throw new TypeError(
-      `buildCcda: \`${field}.displayName\` is required and the code "${code.code}" carries ` +
-        "none. The narrative is regenerated from `displayName` so it agrees with the coded " +
+    throw new CcdaBuildError(
+      "CCDA_BUILD_DISPLAY_NAME_REQUIRED",
+      `buildCcda: \`${field}.displayName\` is required and the code carries none. ` +
+        "The narrative is regenerated from `displayName` so it agrees with the coded " +
         "entry; with none there is no truthful narrative to emit, and the builder refuses " +
         "rather than substitute a label the entry does not support. Supply `displayName`.",
     );
@@ -2906,7 +2919,7 @@ function medicationDuration(
  * @example
  * ```ts
  * import type { BuildCcdaOptions, TerminologyAdapter } from "@cosyte/ccda";
- * const adapter: TerminologyAdapter = { validateCode: (c) => ({ result: myService.has(c.code) }) };
+ * const adapter: TerminologyAdapter = { validateCode: (c) => ({ valid: myService.has(c.code) }) };
  * const opts: BuildCcdaOptions = { terminology: adapter };
  * ```
  */
@@ -2914,7 +2927,7 @@ export interface BuildCcdaOptions {
   /**
    * An optional consumer-supplied bring-your-own {@link TerminologyAdapter}. Two
    * paths consume it: (1) its `validateCode` is forwarded to the internal re-parse
-   * so a built document surfaces `SEMANTIC_CODE_INVALID` for any coded value the
+   * so a built document surfaces `CCDA_SEMANTIC_CODE_INVALID` for any coded value the
    * adapter rejects; (2) its optional `translate` is consulted at each clinical
    * coded slot (problem value, allergen, medication drug + route, vaccine + route)
    * to emit `<translation>` alternate codings **beside** the primary code. The
@@ -2940,15 +2953,15 @@ export interface BuildCcdaOptions {
  * @param init - The document content; see {@link BuildCcdaInit}. `patient` is required.
  * @param options - Optional {@link BuildCcdaOptions}; pass a bring-your-own
  *   `terminology` adapter to have the returned document flag adapter-rejected
- *   codes (`SEMANTIC_CODE_INVALID`) and to emit `<translation>` alternate codings
+ *   codes (`CCDA_SEMANTIC_CODE_INVALID`) and to emit `<translation>` alternate codings
  *   from its optional `translate`. The builder never coerces a code to satisfy the
  *   adapter, every primary value is emitted verbatim and a `<translation>` is only
  *   ever an additional alternate coding.
  * @returns The parsed document, the parse of the spec-clean XML just emitted,
  *   carrying the re-parse's warnings plus any build-time diagnostic about the
- *   input (today: `MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` and
- *   `MISSING_SELF_CARE_ACTIVITY`, appended last).
- * @throws {TypeError} When `documentType` is anything other than a
+ *   input (today: `CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` and
+ *   `CCDA_MISSING_SELF_CARE_ACTIVITY`, appended last).
+ * @throws {CcdaBuildError} When `documentType` is anything other than a
  *   {@link BuildableDocumentType} (the six types this builder supports; only an
  *   omitted, `undefined` one defaults to a CCD, and `null` or a non-string is
  *   refused), when a type-specific input is supplied to a type that does not
@@ -3150,7 +3163,7 @@ export function buildCcda(init: BuildCcdaInit, options: BuildCcdaOptions = {}): 
 
   // Re-parse the spec-clean XML we just emitted. When the caller supplied a
   // terminology adapter, forward it so the returned document surfaces
-  // `SEMANTIC_CODE_INVALID` for any coded value the adapter rejects, validation
+  // `CCDA_SEMANTIC_CODE_INVALID` for any coded value the adapter rejects, validation
   // *on build*. The builder still emits every code **verbatim** (it never coerces
   // a value to satisfy an adapter); the adapter can only ever add a flag.
   const parsed =
@@ -3171,7 +3184,7 @@ export function buildCcda(init: BuildCcdaInit, options: BuildCcdaOptions = {}): 
 }
 
 /**
- * One `MISSING_SELF_CARE_ACTIVITY` per Functional Status Organizer this call was
+ * One `CCDA_MISSING_SELF_CARE_ACTIVITY` per Functional Status Organizer this call was
  * asked for and did not write, because its template SHALL contain a Self-Care
  * Activities (ADL and IADL) observation and the caller supplied none. See
  * {@link missingSelfCareActivity} for why it reads the input rather than the
@@ -3362,7 +3375,7 @@ function appendHeader(
   root.appendChild(el(doc, "templateId", { root: US_REALM_HEADER, extension: R21 }));
   root.appendChild(el(doc, "templateId", { root: spec.documentTemplateRoot, extension: R21 }));
   root.appendChild(el(doc, "id", { root: SYNTH_ROOT, extension: init.documentId ?? id("doc") }));
-  root.appendChild(codeEl(doc, "code", { ...spec.documentCode, codeSystem: LOINC }));
+  root.appendChild(codeEl(doc, "code", { ...spec.documentCode, codeSystem: LOINC_OID }));
   root.appendChild(textEl(doc, "title", init.title ?? spec.documentCode.displayName));
   root.appendChild(el(doc, "effectiveTime", { value: effectiveTime }));
   root.appendChild(
@@ -3746,10 +3759,11 @@ type Translate = TerminologyAdapter["translate"];
  *   only ever an *additional* alternate coding beside the original, never a
  *   substitution.
  * - **Never fabricates.** `translate` returning `undefined` (the adapter has no
- *   opinion) or an empty `matches` (the source is unmapped) appends nothing, so
- *   output is unchanged. Only a concrete adapter-supplied coding carrying **both**
- *   a `code` and a `system` becomes a `<translation>`; a match missing a system is
- *   not a spec-clean CD and is skipped (conservative on emit).
+ *   opinion) or `unmapped: true` (the source is unmapped) appends nothing, so
+ *   output is unchanged. Only a concrete adapter-supplied `"equivalent"` target
+ *   carrying **both** a `code` and a `system` becomes a `<translation>`; a target
+ *   with any other relationship is not the same concept, and one missing a system
+ *   is not a spec-clean CD, so both are skipped (conservative on emit).
  * - **Correct sequence position.** In CD/CE the `translation` children follow
  *   `originalText`/`qualifier`; these emitters produce neither, so appending the
  *   translations as the element's only children is XSD-sequence-correct.
@@ -3776,15 +3790,20 @@ function appendTranslations(
     ...(primary.displayName !== undefined ? { display: primary.displayName } : {}),
   };
   const result = translate(coding);
-  // `undefined` = the adapter has no opinion → emit nothing (unchanged output).
-  if (result === undefined) return;
-  for (const [i, match] of result.matches.entries()) {
+  // `undefined` = the adapter has no opinion, and `unmapped` = the map declares no target: either
+  // way nothing is emitted (unchanged output).
+  if (result === undefined || result.unmapped) return;
+  for (const [i, { target: match, relationship }] of result.matches.entries()) {
+    // A `<translation>` says the same concept in another code system, so only an equivalent
+    // target is one. A broader, narrower, merely related or unrelated target is dropped rather
+    // than written as if it were the same concept.
+    if (relationship !== "equivalent") continue;
     // A translation needs a concrete system to be an unambiguous CD; a match
     // missing one is dropped rather than emitted half-formed.
     if (match.system === undefined) continue;
     // The adapter's strings are input too, checked here so the refusal names
     // the adapter rather than the element they would have gone into.
-    const field = `options.terminology.translate() matches[${i.toString()}]`;
+    const field = `options.terminology.translate() matches[${i.toString()}].target`;
     for (const key of ["code", "system", "display", "version"] as const) {
       const v = match[key];
       if (v !== undefined) refuseForbiddenCharacter(v, `${field}.${key}`);
@@ -3918,7 +3937,7 @@ function sectionElement(
   }
   const code = el(doc, "code", {
     code: loinc,
-    codeSystem: LOINC,
+    codeSystem: LOINC_OID,
     displayName: title,
     codeSystemName: "LOINC",
   });
@@ -4047,7 +4066,7 @@ function problemObservation(
     el(doc, "id", { root: SYNTH_ROOT, extension: id("prob-obs") }),
     el(doc, "code", {
       code: "55607006",
-      codeSystem: SNOMED_CT,
+      codeSystem: SNOMED_CT_OID,
       displayName: "Problem",
       codeSystemName: "SNOMED CT",
     }),
@@ -4063,7 +4082,7 @@ function problemObservation(
   // resolved problem: the caller's resolution date when supplied, else a
   // nullFlavor="UNK" high (resolved-but-date-unknown), never a guessed date.
   obs.appendChild(concernEffectiveTime(doc, p.onset, p.resolution, p.status, "problem"));
-  obs.appendChild(cdValue(doc, p.problem, SNOMED_CT, translate));
+  obs.appendChild(cdValue(doc, p.problem, SNOMED_CT_OID, translate));
   return obs;
 }
 
@@ -4128,7 +4147,8 @@ function allergiesSection(
     if (a.noKnownAllergy === true) {
       label = NO_KNOWN_ALLERGY_NARRATIVE;
     } else if (!isSupplied(a.allergen)) {
-      throw new TypeError(
+      throw new CcdaBuildError(
+        "CCDA_BUILD_ALLERGEN_REQUIRED",
         "buildCcda: each allergy must set either `allergen` or `noKnownAllergy: true`.",
       );
     } else {
@@ -4180,7 +4200,11 @@ function allergyEntry(
   // "Drug allergy", which would mis-classify a food/environmental allergen. A
   // caller sets `type` for the specific class.
   obs.appendChild(
-    cdValue(doc, a.type ?? { code: "419199007", displayName: "Allergy to substance" }, SNOMED_CT),
+    cdValue(
+      doc,
+      a.type ?? { code: "419199007", displayName: "Allergy to substance" },
+      SNOMED_CT_OID,
+    ),
   );
   if (!nka && isSupplied(a.allergen)) {
     obs.appendChild(allergenParticipant(doc, a.allergen, translate));
@@ -4224,7 +4248,7 @@ function allergenParticipant(doc: Document, allergen: BuildCode, translate?: Tra
     doc,
     "playingEntity",
     { classCode: "MMAT" },
-    codeEl(doc, "code", { ...allergen, codeSystem: allergen.codeSystem ?? RXNORM }, translate),
+    codeEl(doc, "code", { ...allergen, codeSystem: allergen.codeSystem ?? RXNORM_OID }, translate),
   );
   const role = el(doc, "participantRole", { classCode: "MANU" }, playingEntity);
   return el(doc, "participant", { typeCode: "CSM" }, role);
@@ -4265,7 +4289,7 @@ function reactionRelationship(
     el(doc, "id", { root: SYNTH_ROOT, extension: id("rxn-obs") }),
     el(doc, "code", { code: "ASSERTION", codeSystem: ACT_CODE }),
     el(doc, "statusCode", { code: "completed" }),
-    cdValue(doc, reaction, SNOMED_CT),
+    cdValue(doc, reaction, SNOMED_CT_OID),
   );
   if (severity !== undefined) {
     const sev = el(
@@ -4275,7 +4299,7 @@ function reactionRelationship(
       el(doc, "templateId", { root: SEVERITY_OBSERVATION, extension: "2014-06-09" }),
       el(doc, "code", { code: "SEV", codeSystem: ACT_CODE }),
       el(doc, "statusCode", { code: "completed" }),
-      cdValue(doc, severity, SNOMED_CT),
+      cdValue(doc, severity, SNOMED_CT_OID),
     );
     obs.appendChild(el(doc, "entryRelationship", { typeCode: "SUBJ", inversionInd: "true" }, sev));
   }
@@ -4289,7 +4313,7 @@ function criticalityRelationship(doc: Document, criticality: BuildCode): Element
     "observation",
     { classCode: "OBS", moodCode: "EVN" },
     el(doc, "templateId", { root: CRITICALITY_OBSERVATION }),
-    el(doc, "code", { code: "82606-5", codeSystem: LOINC, displayName: "Criticality" }),
+    el(doc, "code", { code: "82606-5", codeSystem: LOINC_OID, displayName: "Criticality" }),
     el(doc, "statusCode", { code: "completed" }),
     cdValue(doc, criticality, "2.16.840.1.113883.5.1063"),
   );
@@ -4392,14 +4416,14 @@ function medicationEntry(
     );
   }
   // Route + dose are safety-critical and never defaulted: an omitted one is left
-  // absent so the parser flags it (MISSING_ROUTE_CODE / MISSING_DOSE_QUANTITY),
+  // absent so the parser flags it (CCDA_MISSING_ROUTE_CODE / CCDA_MISSING_DOSE_QUANTITY),
   // rather than being invented into a confident-wrong value.
   if (m.route !== undefined) {
     sbadm.appendChild(
       codeEl(
         doc,
         "routeCode",
-        { ...m.route, codeSystem: m.route.codeSystem ?? NCI_ROUTE },
+        { ...m.route, codeSystem: m.route.codeSystem ?? NCI_ROUTE_OID },
         translate,
       ),
     );
@@ -4416,7 +4440,7 @@ function medicationConsumable(doc: Document, drug: BuildCode, translate?: Transl
     doc,
     "manufacturedMaterial",
     undefined,
-    codeEl(doc, "code", { ...drug, codeSystem: drug.codeSystem ?? RXNORM }, translate),
+    codeEl(doc, "code", { ...drug, codeSystem: drug.codeSystem ?? RXNORM_OID }, translate),
   );
   const product = el(
     doc,
@@ -4459,7 +4483,7 @@ function resultOrganizerEntry(
     el(doc, "id", { root: SYNTH_ROOT, extension: id("res-org") }),
     codeEl(doc, "code", {
       ...panel.code,
-      codeSystem: panel.code.codeSystem ?? LOINC,
+      codeSystem: panel.code.codeSystem ?? LOINC_OID,
       codeSystemName: panel.code.codeSystemName ?? "LOINC",
     }),
     el(doc, "statusCode", { code: panel.status ?? "completed" }),
@@ -4503,7 +4527,7 @@ function resultObservation(
     el(doc, "id", { root: SYNTH_ROOT, extension: id("res-obs") }),
     codeEl(doc, "code", {
       ...result.test,
-      codeSystem: result.test.codeSystem ?? LOINC,
+      codeSystem: result.test.codeSystem ?? LOINC_OID,
       codeSystemName: result.test.codeSystemName ?? "LOINC",
     }),
     el(doc, "text", undefined, el(doc, "reference", { value: `#${contentId}` })),
@@ -4518,7 +4542,7 @@ function resultObservation(
     obs.appendChild(
       codeEl(doc, "interpretationCode", {
         ...result.interpretation,
-        codeSystem: result.interpretation.codeSystem ?? INTERPRETATION,
+        codeSystem: result.interpretation.codeSystem ?? INTERPRETATION_OID,
       }),
     );
   }
@@ -4542,8 +4566,9 @@ function observationValue(doc: Document, testCode: BuildCode, r: BuildCcdaResult
   // count and into `null.value`.
   const forms = [r.quantity, r.codedValue, r.stringValue].filter(isSupplied).length;
   if (forms !== 1) {
-    throw new TypeError(
-      `buildCcda: result "${testCode.displayName}" must set exactly one of ` +
+    throw new CcdaBuildError(
+      "CCDA_BUILD_RESULT_VALUE_FORM",
+      "buildCcda: each result must set exactly one of " +
         "`quantity`, `codedValue`, or `stringValue`.",
     );
   }
@@ -4553,7 +4578,7 @@ function observationValue(doc: Document, testCode: BuildCode, r: BuildCcdaResult
   if (isSupplied(r.codedValue)) {
     return typedValue(doc, "CD", {
       code: r.codedValue.code,
-      codeSystem: r.codedValue.codeSystem ?? SNOMED_CT,
+      codeSystem: r.codedValue.codeSystem ?? SNOMED_CT_OID,
       displayName: r.codedValue.displayName,
       codeSystemName: r.codedValue.codeSystemName,
     });
@@ -4613,7 +4638,7 @@ function referenceRangeEl(
  */
 const VITAL_SIGNS_CLUSTER = {
   code: "74728-7",
-  codeSystem: LOINC,
+  codeSystem: LOINC_OID,
   displayName: "Vital signs, weight, height, head circumference, oximetry, BMI, and BSA panel",
   codeSystemName: "LOINC",
 } as const;
@@ -4684,7 +4709,7 @@ function vitalObservation(
     el(doc, "id", { root: SYNTH_ROOT, extension: id("vit-obs") }),
     codeEl(doc, "code", {
       ...vital.code,
-      codeSystem: vital.code.codeSystem ?? LOINC,
+      codeSystem: vital.code.codeSystem ?? LOINC_OID,
       codeSystemName: vital.code.codeSystemName ?? "LOINC",
     }),
     el(doc, "text", undefined, el(doc, "reference", { value: `#${contentId}` })),
@@ -4700,7 +4725,7 @@ function vitalObservation(
     obs.appendChild(
       codeEl(doc, "interpretationCode", {
         ...vital.interpretation,
-        codeSystem: vital.interpretation.codeSystem ?? INTERPRETATION,
+        codeSystem: vital.interpretation.codeSystem ?? INTERPRETATION_OID,
       }),
     );
   }
@@ -4754,7 +4779,7 @@ function immunizationEntry(
   translate?: Translate,
 ): Element {
   // A refused / not-administered shot is `negationInd="true"`, the parser reads
-  // it back as `refused` and flags IMMUNIZATION_REFUSED; it is NEVER conflated
+  // it back as `refused` and flags CCDA_IMMUNIZATION_REFUSED; it is NEVER conflated
   // with a `nullFlavor` "unknown" (opposite clinical meaning).
   // CONF:1198-8985: the Immunization Activity SHALL carry @negationInd, on both
   // arms. `false` is not a default standing in for an unknown; it is the entry's
@@ -4786,7 +4811,7 @@ function immunizationEntry(
       codeEl(
         doc,
         "routeCode",
-        { ...imm.route, codeSystem: imm.route.codeSystem ?? NCI_ROUTE },
+        { ...imm.route, codeSystem: imm.route.codeSystem ?? NCI_ROUTE_OID },
         translate,
       ),
     );
@@ -4806,7 +4831,7 @@ function immunizationConsumable(doc: Document, vaccine: BuildCode, translate?: T
     doc,
     "manufacturedMaterial",
     undefined,
-    codeEl(doc, "code", { ...vaccine, codeSystem: vaccine.codeSystem ?? CVX }, translate),
+    codeEl(doc, "code", { ...vaccine, codeSystem: vaccine.codeSystem ?? CVX_OID }, translate),
   );
   const product = el(
     doc,
@@ -4918,8 +4943,9 @@ function procedureEntry(
   // that violates the SHALL, a caller with an unknown result passes an explicit
   // `nullFlavor`-bearing value form in a later slice; today it is required.
   if (kind === "observation" && p.value === undefined) {
-    throw new TypeError(
-      `buildCcda: procedure "${p.code.displayName}" uses kind "observation", which SHALL ` +
+    throw new CcdaBuildError(
+      "CCDA_BUILD_PROCEDURE_VALUE_REQUIRED",
+      'buildCcda: a procedure of kind "observation" SHALL ' +
         "carry a `value` (Procedure Activity Observation …22.4.13), supply `value`.",
     );
   }
@@ -4934,7 +4960,7 @@ function procedureEntry(
     { classCode: variant.classCode, moodCode },
     el(doc, "templateId", { root: variant.root, extension: PROCEDURE_EXT }),
     el(doc, "id", { root: SYNTH_ROOT, extension: id("proc") }),
-    codeEl(doc, "code", { ...p.code, codeSystem: p.code.codeSystem ?? SNOMED_CT }),
+    codeEl(doc, "code", { ...p.code, codeSystem: p.code.codeSystem ?? SNOMED_CT_OID }),
     el(doc, "text", undefined, el(doc, "reference", { value: `#${contentId}` })),
     el(doc, "statusCode", { code: statusCode }),
   );
@@ -4954,7 +4980,7 @@ function procedureEntry(
   // The assessment `observation` variant carries its SHALL coded result `value`
   // (guaranteed present by the guard above; the parser reads it back).
   if (kind === "observation" && p.value !== undefined) {
-    act.appendChild(cdValue(doc, p.value, SNOMED_CT));
+    act.appendChild(cdValue(doc, p.value, SNOMED_CT_OID));
   }
   return el(doc, "entry", undefined, act);
 }
@@ -5107,7 +5133,7 @@ function smokingStatusEntry(
     el(doc, "id", { root: SYNTH_ROOT, extension: id("smk") }),
     // SHALL code [1..1], the fixed LOINC "Tobacco smoking status"; the specific
     // reading lives in `value`, not here.
-    codeEl(doc, "code", { ...SMOKING_STATUS_CODE, codeSystem: LOINC, codeSystemName: "LOINC" }),
+    codeEl(doc, "code", { ...SMOKING_STATUS_CODE, codeSystem: LOINC_OID, codeSystemName: "LOINC" }),
     // `<text>` slots directly after `<code>`, before statusCode/effectiveTime/value,
     // per the CDA R2 Observation element sequence, emitting it after the value is
     // XSD-invalid.
@@ -5120,12 +5146,12 @@ function smokingStatusEntry(
   obs.appendChild(pointEffectiveTime(doc, s.effectiveTime, "smokingStatus.effectiveTime"));
   // SHALL value [1..1] (SNOMED CT, Current Smoking Status value set). An omitted
   // status is an EXPLICIT nullFlavor="UNK", read back as `unknown: true` and
-  // flagged SMOKING_STATUS_UNKNOWN, NEVER defaulted to a real reading such as
+  // flagged CCDA_SMOKING_STATUS_UNKNOWN, NEVER defaulted to a real reading such as
   // "never smoker" (absent status ≠ non-smoker; the single safety rule here).
   obs.appendChild(
     !isSupplied(s.value)
       ? typedValue(doc, "CD", { nullFlavor: "UNK" })
-      : cdValue(doc, s.value, SNOMED_CT),
+      : cdValue(doc, s.value, SNOMED_CT_OID),
   );
   return el(doc, "entry", undefined, obs);
 }
@@ -5232,7 +5258,11 @@ function functionalStatusObservation(
     el(doc, "id", { root: SYNTH_ROOT, extension: id("func") }),
     // SHALL code [1..1], the template-fixed LOINC "Functional status"; the
     // specific finding lives in `value`, not here.
-    codeEl(doc, "code", { ...FUNCTIONAL_STATUS_CODE, codeSystem: LOINC, codeSystemName: "LOINC" }),
+    codeEl(doc, "code", {
+      ...FUNCTIONAL_STATUS_CODE,
+      codeSystem: LOINC_OID,
+      codeSystemName: "LOINC",
+    }),
     el(doc, "text", undefined, el(doc, "reference", { value: `#${contentId}` })),
     // SHALL statusCode [1..1], fixed "completed".
     el(doc, "statusCode", { code: "completed" }),
@@ -5247,7 +5277,7 @@ function functionalStatusObservation(
   obs.appendChild(
     !isSupplied(s.value)
       ? typedValue(doc, "CD", { nullFlavor: "UNK" })
-      : cdValue(doc, s.value, SNOMED_CT),
+      : cdValue(doc, s.value, SNOMED_CT_OID),
   );
   return obs;
 }
@@ -5300,7 +5330,10 @@ function selfCareActivityObservation(
     // activity is an EXPLICIT nullFlavor="UNK", never a fabricated activity.
     !isSupplied(activity.code)
       ? el(doc, "code", { nullFlavor: "UNK" })
-      : codeEl(doc, "code", { ...activity.code, codeSystem: activity.code.codeSystem ?? LOINC }),
+      : codeEl(doc, "code", {
+          ...activity.code,
+          codeSystem: activity.code.codeSystem ?? LOINC_OID,
+        }),
     el(doc, "text", undefined, el(doc, "reference", { value: `#${contentId}` })),
     // SHALL statusCode [1..1], fixed "completed" (CONF:1098-32491).
     el(doc, "statusCode", { code: "completed" }),
@@ -5319,7 +5352,7 @@ function selfCareActivityObservation(
   obs.appendChild(
     !isSupplied(activity.value)
       ? typedValue(doc, "CD", { nullFlavor: "UNK" })
-      : cdValue(doc, activity.value, SNOMED_CT),
+      : cdValue(doc, activity.value, SNOMED_CT_OID),
   );
   return obs;
 }
@@ -5339,7 +5372,7 @@ function selfCareActivityObservation(
  * which is the emit-side quirk `standards-conformance` S1 forbids. What is left
  * is to emit the findings as standalone Functional Status Observations, which is
  * conformant, loses no finding, reads back through the same extractor, and is
- * reported rather than done in silence (`MISSING_SELF_CARE_ACTIVITY`).
+ * reported rather than done in silence (`CCDA_MISSING_SELF_CARE_ACTIVITY`).
  *
  * Element order inside the organizer follows the CDA organizer schema:
  * templateId, id, code, statusCode, effectiveTime, component+. @internal
@@ -5351,7 +5384,8 @@ function functionalStatusOrganizerEntries(
   id: (prefix: string) => string,
 ): readonly Element[] {
   if (org.findings.length === 0) {
-    throw new TypeError(
+    throw new CcdaBuildError(
+      "CCDA_BUILD_EMPTY_ORGANIZER",
       "buildCcda: a Functional Status Organizer must contain at least one finding " +
         "(the template SHALL contain [1..*] a Functional Status Observation).",
     );
@@ -5500,12 +5534,12 @@ function mentalStatusObservationCode(doc: Document): Element {
     "code",
     {
       ...MENTAL_STATUS_CODE,
-      codeSystem: SNOMED_CT,
+      codeSystem: SNOMED_CT_OID,
       codeSystemName: "SNOMED CT",
     },
     el(doc, "translation", {
       ...MENTAL_STATUS_CODE_TRANSLATION,
-      codeSystem: LOINC,
+      codeSystem: LOINC_OID,
       codeSystemName: "LOINC",
     }),
   );
@@ -5552,7 +5586,7 @@ function mentalStatusObservation(
   obs.appendChild(
     !isSupplied(s.value)
       ? typedValue(doc, "CD", { nullFlavor: "UNK" })
-      : cdValue(doc, s.value, SNOMED_CT),
+      : cdValue(doc, s.value, SNOMED_CT_OID),
   );
   return obs;
 }
@@ -5570,7 +5604,8 @@ function mentalStatusOrganizerEntry(
   id: (prefix: string) => string,
 ): Element {
   if (org.findings.length === 0) {
-    throw new TypeError(
+    throw new CcdaBuildError(
+      "CCDA_BUILD_EMPTY_ORGANIZER",
       "buildCcda: a Mental Status Organizer must contain at least one finding " +
         "(the template SHALL contain [1..*] a Mental Status Observation).",
     );
@@ -5621,7 +5656,7 @@ function organizerCode(doc: Document, code: BuildCode | undefined): Element {
   // Default the system to LOINC (an allowed SHOULD value) when the caller gave a
   // code without one; only label it "LOINC" when we defaulted, so a caller-set
   // codeSystem keeps the caller's (or an absent) system name.
-  const codeSystem = code.codeSystem ?? LOINC;
+  const codeSystem = code.codeSystem ?? LOINC_OID;
   const codeSystemName =
     code.codeSystemName ?? (code.codeSystem === undefined ? "LOINC" : undefined);
   return el(doc, "code", {
@@ -5683,7 +5718,7 @@ function assessmentScaleObservation(
     el(doc, "templateId", { root: ASSESSMENT_SCALE_OBSERVATION }),
     el(doc, "id", { root: SYNTH_ROOT, extension: id("scale") }),
     // SHALL code [1..1], the scale/panel code (LOINC default).
-    codeEl(doc, "code", { ...scale.code, codeSystem: scale.code.codeSystem ?? LOINC }),
+    codeEl(doc, "code", { ...scale.code, codeSystem: scale.code.codeSystem ?? LOINC_OID }),
     el(doc, "text", undefined, el(doc, "reference", { value: `#${contentId}` })),
     // SHALL statusCode [1..1], fixed "completed" (CONF:81-19088).
     el(doc, "statusCode", { code: "completed" }),
@@ -5697,7 +5732,7 @@ function assessmentScaleObservation(
     obs.appendChild(
       codeEl(doc, "interpretationCode", {
         ...scale.interpretation,
-        codeSystem: scale.interpretation.codeSystem ?? INTERPRETATION,
+        codeSystem: scale.interpretation.codeSystem ?? INTERPRETATION_OID,
       }),
     );
   }
@@ -5729,7 +5764,7 @@ function supportingObservation(
     el(doc, "templateId", { root: ASSESSMENT_SCALE_SUPPORTING_OBSERVATION }),
     el(doc, "id", { root: SYNTH_ROOT, extension: id("scale-item") }),
     // SHALL code [1..1], @code from LOINC or SNOMED (LOINC default) (CONF:81-19178..80).
-    codeEl(doc, "code", { ...item.code, codeSystem: item.code.codeSystem ?? LOINC }),
+    codeEl(doc, "code", { ...item.code, codeSystem: item.code.codeSystem ?? LOINC_OID }),
     // SHALL statusCode [1..1], fixed "completed" (CONF:81-19089).
     el(doc, "statusCode", { code: "completed" }),
   );
@@ -5817,7 +5852,7 @@ const PLANNED_VARIANTS: Record<
     classCode: "ACT",
     root: PLANNED_ACT,
     extension: PLAN_OF_TREATMENT_EXT,
-    system: SNOMED_CT,
+    system: SNOMED_CT_OID,
   },
   encounter: {
     element: "encounter",
@@ -5831,35 +5866,35 @@ const PLANNED_VARIANTS: Record<
     classCode: "PROC",
     root: PLANNED_PROCEDURE,
     extension: PLAN_OF_TREATMENT_EXT,
-    system: SNOMED_CT,
+    system: SNOMED_CT_OID,
   },
   medicationActivity: {
     element: "substanceAdministration",
     classCode: "SBADM",
     root: PLANNED_MEDICATION_ACTIVITY,
     extension: PLAN_OF_TREATMENT_EXT,
-    system: RXNORM,
+    system: RXNORM_OID,
   },
   supply: {
     element: "supply",
     classCode: "SPLY",
     root: PLANNED_SUPPLY,
     extension: PLAN_OF_TREATMENT_EXT,
-    system: SNOMED_CT,
+    system: SNOMED_CT_OID,
   },
   observation: {
     element: "observation",
     classCode: "OBS",
     root: PLANNED_OBSERVATION,
     extension: PLAN_OF_TREATMENT_EXT,
-    system: LOINC,
+    system: LOINC_OID,
   },
   // Root-only: the Planned Immunization Activity asserts no @extension.
   immunizationActivity: {
     element: "substanceAdministration",
     classCode: "SBADM",
     root: PLANNED_IMMUNIZATION_ACTIVITY,
-    system: CVX,
+    system: CVX_OID,
   },
 };
 
@@ -6059,7 +6094,7 @@ function dischargeDiagnosisSection(
     el(doc, "id", { root: SYNTH_ROOT, extension: id("dx-act") }),
     el(doc, "code", {
       code: DISCHARGE_DIAGNOSIS_CODE.code,
-      codeSystem: LOINC,
+      codeSystem: LOINC_OID,
       displayName: DISCHARGE_DIAGNOSIS_CODE.displayName,
       codeSystemName: "LOINC",
     }),
@@ -6184,7 +6219,7 @@ function plannedItemEntry(
   // still emitted short that SHALL element, because closing it means a breaking
   // change to a published input type. What changed is that the omission is no
   // longer silent: `plannedMedicationDiagnostics` reads the emitted DOM back and
-  // raises `MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` for both writers. The
+  // raises `CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` for both writers. The
   // emitted XML is byte-identical to what it was; do not "fix" this by
   // fabricating a date or a nullFlavor here.
   if (p.effectiveTime !== undefined) {
@@ -6206,7 +6241,7 @@ function plannedItemEntry(
   // The Planned Observation MAY carry the expected coded result (value [0..1]);
   // emitted only when supplied, never invented for the caller.
   if (p.kind === "observation" && p.value !== undefined) {
-    act.appendChild(cdValue(doc, p.value, SNOMED_CT));
+    act.appendChild(cdValue(doc, p.value, SNOMED_CT_OID));
   }
   return el(doc, "entry", undefined, act);
 }
@@ -6296,7 +6331,8 @@ function familyHistoryEntry(
   // becomes value nullFlavor="UNK"); "no known family history" needs the negation
   // form, which is a later slice.
   if (h.observations.length === 0) {
-    throw new TypeError(
+    throw new CcdaBuildError(
+      "CCDA_BUILD_EMPTY_ORGANIZER",
       "buildCcda: each family-history entry must carry at least one observation " +
         "(pass `[{}]` for an unknown condition rather than an empty list).",
     );
@@ -6341,7 +6377,7 @@ function familyMemberSubject(doc: Document, relative: BuildCcdaFamilyMember): El
       ? el(doc, "code", { nullFlavor: "UNK" })
       : codeEl(doc, "code", {
           ...relative.relationship,
-          codeSystem: relative.relationship.codeSystem ?? SNOMED_CT,
+          codeSystem: relative.relationship.codeSystem ?? SNOMED_CT_OID,
         }),
   );
   // The relative's demographics live in the nested person <subject>. Emitted only
@@ -6389,12 +6425,12 @@ function familyHistoryConditionCode(doc: Document): Element {
     "code",
     {
       ...FAMILY_HISTORY_CONDITION_CODE,
-      codeSystem: SNOMED_CT,
+      codeSystem: SNOMED_CT_OID,
       codeSystemName: "SNOMED CT",
     },
     el(doc, "translation", {
       ...FAMILY_HISTORY_CONDITION_TRANSLATION,
-      codeSystem: LOINC,
+      codeSystem: LOINC_OID,
       codeSystemName: "LOINC",
     }),
   );
@@ -6447,7 +6483,7 @@ function familyHistoryObservation(
   observation.appendChild(
     !isSupplied(obs.condition)
       ? typedValue(doc, "CD", { nullFlavor: "UNK" })
-      : cdValue(doc, obs.condition, SNOMED_CT),
+      : cdValue(doc, obs.condition, SNOMED_CT_OID),
   );
   // MAY Age Observation [0..1], the relative's age at onset; emitted only when
   // supplied. The relationship is SHALL `typeCode="SUBJ"` **and** SHALL
@@ -6487,7 +6523,7 @@ function ageObservation(doc: Document, years: number): Element {
     el(doc, "templateId", { root: AGE_OBSERVATION }),
     codeEl(doc, "code", {
       ...AGE_OBSERVATION_CODE,
-      codeSystem: SNOMED_CT,
+      codeSystem: SNOMED_CT_OID,
       codeSystemName: "SNOMED CT",
     }),
     el(doc, "statusCode", { code: "completed" }),
@@ -6511,7 +6547,7 @@ function deathObservation(doc: Document): Element {
     el(doc, "statusCode", { code: "completed" }),
     typedValue(doc, "CD", {
       code: DEATH_VALUE.code,
-      codeSystem: SNOMED_CT,
+      codeSystem: SNOMED_CT_OID,
       displayName: DEATH_VALUE.displayName,
       codeSystemName: "SNOMED CT",
     }),

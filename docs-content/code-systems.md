@@ -7,8 +7,8 @@ description: "How codes are read with their code system and provenance, how valu
 
 # Code systems and provenance
 
-Slot validation (`checkCodeSlot`, exported OIDs `SNOMED_CT` / `RXNORM` / `ICD10_CM` / `NDC` / `UNII` /
-`NCI_ROUTE` / …) is **structural recognition only**: it checks that a coded value's `@codeSystem` OID
+Slot validation (`checkCodeSlot`, exported OIDs `SNOMED_CT_OID` / `RXNORM_OID` / `ICD10_CM_OID` / `NDC_OID` / `UNII_OID` /
+`NCI_ROUTE_OID` / …) is **structural recognition only**: it checks that a coded value's `@codeSystem` OID
 is one expected for its slot and flags a deprecated (ICD-9) or unexpected terminology. It deliberately
 does **not** verify that a code is a real member of its system: that needs licensed terminology
 content (SNOMED CT / RxNorm via UMLS), which this suite never bundles. The OIDs themselves are public
@@ -32,28 +32,28 @@ const adapter: TerminologyAdapter = {
   // system is the C-CDA @codeSystem OID exactly as the document carries it.
   validateCode: (coding) =>
     coding.system === "2.16.840.1.113883.6.96" // SNOMED CT
-      ? { result: mySnomedService.has(coding.code) }
+      ? { valid: mySnomedService.has(coding.code) }
       : undefined, // no opinion on other systems → no warning
 };
 
-adapter.validateCode({ system: "2.16.840.1.113883.6.96", code: "59621000" }); // => { result: true }
-adapter.validateCode({ system: "2.16.840.1.113883.6.96", code: "99999999" }); // => { result: false }
+adapter.validateCode({ system: "2.16.840.1.113883.6.96", code: "59621000" }); // => { valid: true }
+adapter.validateCode({ system: "2.16.840.1.113883.6.96", code: "99999999" }); // => { valid: false }
 adapter.validateCode({ system: "2.16.840.1.113883.6.1", code: "2345-7" }); // => undefined
 ```
 
 Pass it as `parseCcda(xml, { terminology: adapter })`. A structurally valid but non-member code then
-carries `SEMANTIC_CODE_INVALID`, surfaced verbatim, never rewritten to a "corrected" value;
+carries `CCDA_SEMANTIC_CODE_INVALID`, surfaced verbatim, never rewritten to a "corrected" value;
 [Check codes with your own terminology service](./check-codes-with-your-terminology.md) runs an
 adapter like this one over a document.
 
-The adapter can only ever **report**: a `validateCode` verdict of `{ result: false }` raises
-`SEMANTIC_CODE_INVALID` with the code preserved verbatim (never coerced); `undefined` means "no
+The adapter can only ever **report**: a `validateCode` verdict of `{ valid: false }` raises
+`CCDA_SEMANTIC_CODE_INVALID` with the code preserved verbatim (never coerced); `undefined` means "no
 opinion" (silent).
 
 > **The adapter is consulted at five coded slots only, so read a silent document carefully.** Those
 > slots are the `CodeSlot` set `checkCodeSlot` recognizes: `problem`, `medication`, `allergen`, `route`,
 > and `vaccine`. Every other coded value is **never handed to your adapter** and therefore can never
-> raise `SEMANTIC_CODE_INVALID`: the Results and Vital Signs LOINC codes, the procedure, encounter, and
+> raise `CCDA_SEMANTIC_CODE_INVALID`: the Results and Vital Signs LOINC codes, the procedure, encounter, and
 > family-history codes, the planned-item codes for the five variants whose `code` is the planned act
 > (the other two are exceptions: a planned **medication**'s `code` is the drug and a planned
 > **immunization**'s is the vaccine, so those are checked at the `medication` and `vaccine` slots
@@ -64,13 +64,13 @@ opinion" (silent).
 > **A clean run means those five slots passed, not that the document's terminology was verified.**
 
 A coded value at one of those slots that asserts a `@code` with **no** `@codeSystem` never reaches the
-adapter, which validates a system + code pair. It is flagged `MISSING_CODE_SYSTEM` instead, and the
+adapter, which validates a system + code pair. It is flagged `CCDA_MISSING_CODE_SYSTEM` instead, and the
 system is **never inferred**, not from the slot's expected list and not from a `@codeSystemName` label,
 which is display text rather than an identifier. A code without its system is not a code: `250.00` is
 diabetes in ICD-9-CM and an unrelated concept elsewhere.
 
 The mirror shape is flagged too: a slot that is **present** but asserts no usable `@code` (absent,
-empty, or whitespace) **and** declares no `@nullFlavor` raises `MISSING_CODE_VALUE`. A system without
+empty, or whitespace) **and** declares no `@nullFlavor` raises `CCDA_MISSING_CODE_VALUE`. A system without
 a symbol identifies a concept no better than a symbol without a system. The `@nullFlavor` is what
 separates the two cases, and a `nullFlavor`-only value stays silent: it is a _complete_ statement
 ("this concept is unknown"), while a value that says nothing at all leaves you unable to tell an
@@ -105,25 +105,25 @@ const valueSets: ValueSetSource = {
   release: "my-value-set-package-2026.1", // rides on every finding
   isMember: ({ valueSet, coding }) => {
     const expansion = myPackage.get(valueSet);
-    if (expansion === undefined) return { membership: "no-expansion" };
-    return { membership: expansion.has(coding.code) ? "member" : "not-a-member" };
+    if (expansion === undefined) return { undetermined: true };
+    return { undetermined: false, result: expansion.has(coding.code) };
   },
 };
 
 const route = "2.16.840.1.113883.3.88.12.3221.8.7";
-valueSets.isMember({ valueSet: route, coding: { code: "C38288" } }); // => { membership: "member" }
-valueSets.isMember({ valueSet: route, coding: { code: "C38276" } }); // => { membership: "not-a-member" }
+valueSets.isMember({ valueSet: route, coding: { code: "C38288" } }); // => { undetermined: false, result: true }
+valueSets.isMember({ valueSet: route, coding: { code: "C38276" } }); // => { undetermined: false, result: false }
 ```
 
 Pass it as `parseCcda(xml, { valueSets })`. A non-member at a Required binding then carries
-`VALUE_SET_BINDING_VIOLATED`, with the value set OID on `valueSet` and your declared release on
+`CCDA_VALUE_SET_BINDING_VIOLATED`, with the value set OID on `valueSet` and your declared release on
 `valueSetRelease`, and the document's own code is preserved verbatim, exactly as with the adapter.
 [Check a coded value against its value set](./check-value-set-membership.md) runs a source like this
 one over a document.
 
 Member codes are licensed data, so this package ships **identifiers only** and never an expansion.
-Three answers are possible and the third is why this is not a boolean: `no-expansion` says the
-source holds nothing for that value set, and raises `VALUE_SET_BINDING_NOT_EVALUATED` rather than
+Three answers are possible and the third is why this is not a boolean: `undetermined: true` says the
+source holds nothing for that value set, and raises `CCDA_VALUE_SET_BINDING_NOT_EVALUATED` rather than
 passing in silence, because a skipped value set reads exactly like a clean one. Returning
 `undefined` is "no opinion" and is silent. Supply no source and nothing is asked: membership is
 never inferred from the code system alone.
@@ -131,11 +131,11 @@ never inferred from the code system alone.
 ## A `nullFlavor` asserted beside a value
 
 `<doseQuantity nullFlavor="UNK" value="10" unit="mg"/>` says two incompatible things: this quantity is
-unknown, and this quantity is 10 mg. The parser flags it `CONTRADICTORY_NULL_FLAVOR` (safety-critical,
+unknown, and this quantity is 10 mg. The parser flags it `CCDA_CONTRADICTORY_NULL_FLAVOR` (safety-critical,
 so no profile can tolerate it) and **resolves the contradiction against the number**:
 
 ```ts runnable
-import { parseCcda, WARNING_CODES } from "@cosyte/ccda";
+import { parseCcda, CCDA_WARNING_CODES } from "@cosyte/ccda";
 
 // Synthetic progress note: invented patient, fake OIDs and ids.
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -182,14 +182,14 @@ dose?.value; // => undefined
 dose?.raw; // => "10"
 dose?.unit; // => "mg"
 dose?.nullFlavor; // => "UNK"
-doc.warnings.some((w) => w.code === WARNING_CODES.CONTRADICTORY_NULL_FLAVOR); // => true
+doc.warnings.some((w) => w.code === CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR); // => true
 ```
 
 `dose.value` is `undefined`, not 10.
 
 Nothing the document said is lost. What is withheld is the reading the parser would have
 _manufactured_ from it: `value` is a `number` derived from `raw`, and `raw` is still right there. This
-is the same rule `MALFORMED_DATETIME` already applies one datatype over, where `TS` keeps `raw` and
+is the same rule `CCDA_MALFORMED_DATETIME` already applies one datatype over, where `TS` keeps `raw` and
 drops the parsed `date`.
 
 The warning itself is **class-wide**: `PQ`, `TS`, `IVL_PQ`, `IVL_TS`, `CD`, `II`, `ST`, `ED`, and `BL`
@@ -252,9 +252,9 @@ are only ever reported as the whole datatype beside the warning, so there is no 
 withhold. `templateId` is the stated exception: document- and section-type recognition does derive a
 reading from its `@root`, so a null-marked `templateId` still resolves a document type. That is
 deliberate, a `templateId` is a conformance assertion about the document's shape rather than an
-identifier for a person or a record, so a mis-read costs a spurious `REQUIRED_SECTION_MISSING`, not
+identifier for a person or a record, so a mis-read costs a spurious `CCDA_REQUIRED_SECTION_MISSING`, not
 a misattributed clinical fact. On the emit side, `editCcda` refuses to stamp an `RPLC` revision from
-a null-marked `ClinicalDocument.id` (`CcdaEditError` `SOURCE_MISSING_ID`) rather than copy
+a null-marked `ClinicalDocument.id` (`CcdaEditError` `CCDA_EDIT_SOURCE_MISSING_ID`) rather than copy
 `root`/`extension` forward and drop the marking.
 
 Only a _value-bearing_ assertion contradicts. Metadata that qualifies a null value is coherent and
@@ -277,16 +277,24 @@ _additional_ coding, never a substitution:
 import { buildCcda, type TerminologyAdapter } from "@cosyte/ccda";
 
 const adapter: TerminologyAdapter = {
-  validateCode: () => ({ result: true }),
-  // Map a SNOMED problem to an ICD-10-CM alternate; empty matches ⇒ unmapped (never fabricated).
+  validateCode: () => ({ valid: true }),
+  // Map a SNOMED problem to an ICD-10-CM alternate; anything else is unmapped (never fabricated).
   translate: (coding) =>
     coding.code === "38341003" // Hypertension (SNOMED CT)
       ? {
+          unmapped: false,
           matches: [
-            { system: "2.16.840.1.113883.6.90", code: "I10", display: "Essential hypertension" },
+            {
+              target: {
+                system: "2.16.840.1.113883.6.90",
+                code: "I10",
+                display: "Essential hypertension",
+              },
+              relationship: "equivalent",
+            },
           ],
         }
-      : { matches: [] },
+      : { unmapped: true },
 };
 
 const init = {
@@ -302,9 +310,9 @@ value?.code; // => "38341003"
 value?.translation?.[0]?.code; // => "I10"
 ```
 
-Here too the adapter can only ever **add**: `translate` returning `undefined` (no opinion) or an empty
-`matches` (unmapped) emits no `<translation>` and leaves output byte-identical, and the primary code is
-never rewritten to satisfy it. The Results and Vital Signs LOINC codes, the reaction / severity /
+Here too the adapter can only ever **add**: `translate` returning `undefined` (no opinion) or
+`{ unmapped: true }` emits no `<translation>` and leaves output byte-identical, only a target whose
+`relationship` is `"equivalent"` is written, and the primary code is never rewritten to satisfy it. The Results and Vital Signs LOINC codes, the reaction / severity /
 criticality observations, and the procedure, encounter, planned-item and family-history codes are **not**
 wired for `<translation>` emission, and neither is the section-rebuild path `editCcda` uses.
 

@@ -26,16 +26,16 @@ checked against C-CDA 5.0.0.** C-CDA 3.0.0 gave every document template a new `@
 `templateId` that resolves its type. Recognition reads that stamp into one of **four** states, and a
 boolean cannot hold them:
 
-| the resolving `templateId` | reading             | diagnostic                                                                 | required-section verdict         |
-| -------------------------- | ------------------- | -------------------------------------------------------------------------- | -------------------------------- |
-| `@extension="2015-08-01"`  | `r21-stamped`       | none                                                                       | the full R2.1 obligation         |
-| `@extension="2024-05-01"`  | `r30-stamped`       | `TEMPLATE_EXTENSION_UNMODELED_RELEASE`                                     | the C-CDA 5.0.0 obligation       |
-| no `@extension` at all     | `unstamped`         | `TEMPLATE_EXTENSION_ABSENT`                                                | the R1.1-origin reading          |
-| any other `@extension`     | `unmodeled-release` | `TEMPLATE_EXTENSION_UNMODELED_RELEASE` + `REQUIRED_SECTIONS_NOT_EVALUATED` | **not evaluated**, never reduced |
+| the resolving `templateId` | reading             | diagnostic                                                                           | required-section verdict         |
+| -------------------------- | ------------------- | ------------------------------------------------------------------------------------ | -------------------------------- |
+| `@extension="2015-08-01"`  | `r21-stamped`       | none                                                                                 | the full R2.1 obligation         |
+| `@extension="2024-05-01"`  | `r30-stamped`       | `CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE`                                          | the C-CDA 5.0.0 obligation       |
+| no `@extension` at all     | `unstamped`         | `CCDA_TEMPLATE_EXTENSION_ABSENT`                                                     | the R1.1-origin reading          |
+| any other `@extension`     | `unmodeled-release` | `CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE` + `CCDA_REQUIRED_SECTIONS_NOT_EVALUATED` | **not evaluated**, never reduced |
 
 The `2024-05-01` row reads the document type's required sections off the C-CDA 5.0.0 document
 profiles, and `requiredSectionStatus` names `release: "5.0.0"`. A `2024-05-01` CCD carrying neither
-Social History nor Vital Signs draws a `REQUIRED_SECTION_MISSING` for each, as 5.0.0's CCD requires
+Social History nor Vital Signs draws a `CCDA_REQUIRED_SECTION_MISSING` for each, as 5.0.0's CCD requires
 both. The one type 5.0.0 does not publish, Diagnostic Imaging Report, is reported not evaluated.
 Only the required sections are read against 5.0.0: sections and entries are read with the R2.1
 catalogs, so a template added after R2.1 may be kept as narrative only.
@@ -62,7 +62,7 @@ Knowing which guide a document was written for is the whole of what is claimed.
 ## Required-section validation
 
 For a recognized `DocumentType`, a required (SHALL) catalog section that is absent surfaces a
-`REQUIRED_SECTION_MISSING` **warning**, never a fatal, so a missing section never blocks reading the
+`CCDA_REQUIRED_SECTION_MISSING` **warning**, never a fatal, so a missing section never blocks reading the
 data that _is_ present. `requiredSectionKeys(documentType)` and
 `missingRequiredSections(documentType, presentKeys)` expose the table directly.
 
@@ -92,7 +92,7 @@ document stamped either way still reads back the same.
 **Those six CONF ids are scoped to the R2.1 stamp**, because the rule they live in matches only a
 `ClinicalDocument` whose CCD `templateId` carries `@extension="2015-08-01"`. **Social History** and
 **Vital Signs** are therefore asserted only against an R2.1-stamped document. An R1.1-origin CCD
-(the same root with no extension, the condition that raises `TEMPLATE_EXTENSION_ABSENT`) is asserted
+(the same root with no extension, the condition that raises `CCDA_TEMPLATE_EXTENSION_ABSENT`) is asserted
 exactly as it was before this table was traced: Allergies, Medications, Problems, Results. That is
 not a claim that R1.1 omitted the other two; it is the absence of a source, recorded rather than
 guessed. Both `requiredSectionKeys` and `missingRequiredSections` take an optional
@@ -104,8 +104,8 @@ guessed. Both `requiredSectionKeys` and `missingRequiredSections` take an option
 C-CDA 5.0.0 table instead, with `requiredSectionStatus(type, { stamp: "r30-stamped" })` reporting
 `release: "5.0.0"`. A document stamped for any other release gets no reading at all: it is outside
 those rules just as an unstamped document is, but it is a different document and the unstamped
-reduction is a statement about the past. It draws a `REQUIRED_SECTIONS_NOT_EVALUATED` warning and **no
-`REQUIRED_SECTION_MISSING` at all**, and `requiredSectionStatus(type, { stamp: "unmodeled-release" })`
+reduction is a statement about the past. It draws a `CCDA_REQUIRED_SECTIONS_NOT_EVALUATED` warning and **no
+`CCDA_REQUIRED_SECTION_MISSING` at all**, and `requiredSectionStatus(type, { stamp: "unmodeled-release" })`
 reports `evaluation: "not-evaluated"` so an empty key set still says which emptiness it is. See
 [Which C-CDA release this validates against](#which-c-cda-release-this-validates-against).
 
@@ -121,7 +121,7 @@ this parser recognizes. It does **not** assert **Discharge Medications**: the no
 that section in the document's _warnings_ rule as a SHOULD (-30525), so a conformant Discharge
 Summary that omits it draws no warning. **Hospital Course** (-30522) is an unconditional SHALL, an
 IHE PCC template the parser recognizes by its root when a document carries it (so it draws no
-`UNKNOWN_SECTION_CODE`) but does **not** assert: asserting it would newly warn on, and under
+`CCDA_UNKNOWN_SECTION_CODE`) but does **not** assert: asserting it would newly warn on, and under
 `strict: true` refuse, a Discharge Summary that omits it and parses clean today. It is reported as
 unasserted, with the reason `assertion-would-tighten-parse`, rather than silently dropped.
 
@@ -129,7 +129,7 @@ A **History and Physical** asserts seven of the ten sections its errors rule nam
 (-30572), Family History (-30584), Past Medical History (-30588), Medications (-30596), Results
 (-30606), Social History (-30610), and Vital Signs (-30612). General Status (-30586), Physical Exam
 (-30598) and Review of Systems (-30608) are recognized by their roots when a document carries them
-(so none draws `UNKNOWN_SECTION_CODE`) but are not asserted, with the reason
+(so none draws `CCDA_UNKNOWN_SECTION_CODE`) but are not asserted, with the reason
 `assertion-would-tighten-parse`, and its two choices (-30613, -30614) assert neither half. A **Transfer Summary** asserts all six of its named SHALL
 sections: Allergies (-28256), Medications (-28278), Problems (-28284), Results (-28288), Vital Signs
 (-28292) and Reason for Referral (-31343); its Assessment/Plan choice (-31582) stays out. A **Care

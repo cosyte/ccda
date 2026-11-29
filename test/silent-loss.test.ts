@@ -18,7 +18,13 @@
 
 import { describe, expect, it } from "vitest";
 
-import { parseCcda, toDate, toObject, WARNING_CODES, type CcdaDocument } from "../src/index.js";
+import {
+  parseCcda,
+  toDate,
+  toObject,
+  CCDA_WARNING_CODES,
+  type CcdaDocument,
+} from "../src/index.js";
 import { buildCcda, NO_REQUIRED_SECTIONS_DOC_OID } from "./__fixtures__/ccda.js";
 import {
   ALLERGY_NON_FOOD,
@@ -162,7 +168,9 @@ describe("no silent loss: classes that keep the value", () => {
       raw: "Synthetic encapsulated report text",
     });
     const range = linesOf(xml, 'xsi:type="ED"', "<value", "</value>");
-    expect(warningsWithin(doc, range)).toStrictEqual([WARNING_CODES.RESULT_VALUE_TYPE_UNHANDLED]);
+    expect(warningsWithin(doc, range)).toStrictEqual([
+      CCDA_WARNING_CODES.CCDA_RESULT_VALUE_TYPE_UNHANDLED,
+    ]);
   });
 
   it("a Family History section keeps the relative and the condition", () => {
@@ -217,22 +225,24 @@ describe("no silent loss: the classes that used to drop a value without a warnin
     });
   });
 
-  it("a medication entry with no templateId is reported with MISSING_TEMPLATE_ID on its act", () => {
+  it("a medication entry with no templateId is reported with CCDA_MISSING_TEMPLATE_ID on its act", () => {
     const xml = documentWith(MEDICATION_MISSING_TEMPLATE);
     const doc = parseCcda(xml);
     const range = linesOf(xml, "med-unstamped-1", "<entry>", "</entry>");
-    expect(warningsWithin(doc, range)).toStrictEqual([WARNING_CODES.MISSING_TEMPLATE_ID]);
+    expect(warningsWithin(doc, range)).toStrictEqual([CCDA_WARNING_CODES.CCDA_MISSING_TEMPLATE_ID]);
   });
 
   it("a Goal Observation in a Goals section is kept or reported", () => {
     expectKeptOrReported(GOALS_WITH_ENTRY, "SYN-GOAL-1", { open: "<entry>", close: "</entry>" });
   });
 
-  it("a Goal Observation is reported with PLAN_ENTRY_NOT_MODELED on its act", () => {
+  it("a Goal Observation is reported with CCDA_PLAN_ENTRY_NOT_MODELED on its act", () => {
     const xml = documentWith(GOALS_WITH_ENTRY);
     const doc = parseCcda(xml);
     const range = linesOf(xml, "SYN-GOAL-1", "<entry>", "</entry>");
-    expect(warningsWithin(doc, range)).toStrictEqual([WARNING_CODES.PLAN_ENTRY_NOT_MODELED]);
+    expect(warningsWithin(doc, range)).toStrictEqual([
+      CCDA_WARNING_CODES.CCDA_PLAN_ENTRY_NOT_MODELED,
+    ]);
   });
 
   it("an implant's device and UDI are kept or reported", () => {
@@ -260,7 +270,9 @@ describe("no silent loss: the classes that used to drop a value without a warnin
     // The C-CDA R2.1 Medical Equipment Section (V2) names this entry itself:
     // CONF:1098-31885 / 1098-31886.
     const doc = parse(IMPLANTS);
-    expect(doc.warnings.map((w) => w.code)).not.toContain(WARNING_CODES.SECTION_PLACEMENT_SUSPECT);
+    expect(doc.warnings.map((w) => w.code)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_SECTION_PLACEMENT_SUSPECT,
+    );
   });
 
   // The parts of those three that held before the fix, kept as regressions.
@@ -338,7 +350,7 @@ describe("no silent loss: an entry with no templateId, in every section that rea
       for (const [i] of ACTS.entries()) {
         const range = linesOf(xml, `unstamped-${String(i)}"`, "<entry>", "</entry>");
         expect(warningsWithin(doc, range), `act ${String(i)} in ${title}`).toStrictEqual([
-          WARNING_CODES.MISSING_TEMPLATE_ID,
+          CCDA_WARNING_CODES.CCDA_MISSING_TEMPLATE_ID,
         ]);
       }
     });
@@ -346,7 +358,9 @@ describe("no silent loss: an entry with no templateId, in every section that rea
 
   it("does not report an entry act that carries a templateId", () => {
     const doc = parse(MEDICATION_SECOND_TEMPLATE);
-    expect(doc.warnings.map((w) => w.code)).not.toContain(WARNING_CODES.MISSING_TEMPLATE_ID);
+    expect(doc.warnings.map((w) => w.code)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MISSING_TEMPLATE_ID,
+    );
   });
 });
 
@@ -391,7 +405,9 @@ describe("no silent loss: the edges of the fixes", () => {
       raw: "7.25",
       nullFlavor: "UNK",
     });
-    expect(doc.warnings.map((w) => w.code)).toContain(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR);
+    expect(doc.warnings.map((w) => w.code)).toContain(
+      CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
+    );
   });
 
   it("reports a REAL whose @value is not a number, and keeps no number", () => {
@@ -400,7 +416,9 @@ describe("no silent loss: the edges of the fixes", () => {
       kind: "unsupported",
       xsiType: "REAL",
     });
-    expect(doc.warnings.map((w) => w.code)).toContain(WARNING_CODES.RESULT_VALUE_TYPE_UNHANDLED);
+    expect(doc.warnings.map((w) => w.code)).toContain(
+      CCDA_WARNING_CODES.CCDA_RESULT_VALUE_TYPE_UNHANDLED,
+    );
   });
 
   it("reads only DEV participants with a role, and a device with no code keeps its ids", () => {
@@ -439,7 +457,9 @@ describe("no silent loss: the edges of the fixes", () => {
   it("still flags a Procedure Activity Procedure in a section the guide does not name", () => {
     // Results is neither its home nor Medical Equipment.
     const doc = parse(procedureIn("2.16.840.1.113883.10.20.22.2.3.1", "30954-2", ""));
-    expect(doc.warnings.map((w) => w.code)).toContain(WARNING_CODES.SECTION_PLACEMENT_SUSPECT);
+    expect(doc.warnings.map((w) => w.code)).toContain(
+      CCDA_WARNING_CODES.CCDA_SECTION_PLACEMENT_SUSPECT,
+    );
   });
 
   it("reports nothing for an entry that holds no clinical statement", () => {
@@ -453,6 +473,8 @@ describe("no silent loss: the edges of the fixes", () => {
           <entry/>
         </section>
       </component>`);
-    expect(doc.warnings.map((w) => w.code)).not.toContain(WARNING_CODES.MISSING_TEMPLATE_ID);
+    expect(doc.warnings.map((w) => w.code)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MISSING_TEMPLATE_ID,
+    );
   });
 });

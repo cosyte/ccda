@@ -5,7 +5,7 @@
  * Information `…22.4.54`), on either arm of the CDA R2 `ManufacturedProduct`
  * choice; `doseQuantity` and `routeCode` are carried when
  * present. `negationInd="true"` means a **refused/not-administered** vaccination
- *, surfaced as `refused` and flagged (`IMMUNIZATION_REFUSED`), never silently
+ *, surfaced as `refused` and flagged (`CCDA_IMMUNIZATION_REFUSED`), never silently
  * dropped or conflated with a `nullFlavor` "unknown".
  */
 
@@ -62,7 +62,7 @@ export interface Immunization {
  * Extract every Immunization Activity from an Immunizations `<section>` element.
  * Each `<entry>` whose `substanceAdministration` carries the Immunization
  * Activity template becomes an {@link Immunization}. A `negationInd` record is
- * flagged `IMMUNIZATION_REFUSED`. Never throws.
+ * flagged `CCDA_IMMUNIZATION_REFUSED`. Never throws.
  *
  * @example
  * ```ts
@@ -102,7 +102,7 @@ function buildImmunization(
   // Same rule as a Medication Activity: an immunization with no coded vaccine
   // on any arm is a safety-critical absence, never a silent `undefined`, and a
   // vaccine withheld because the two arms disagreed is covered by the stronger
-  // `MEDICATION_PRODUCT_ARM_CONFLICT` instead.
+  // `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT` instead.
   if (vaccineEl === undefined && conflicted !== true) {
     ctx.emit(missingProductCode(positionOf(sbadm)));
   }

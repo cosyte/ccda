@@ -22,7 +22,7 @@ import {
   parseCcda,
   valueSetBinding,
   valueSetBindings,
-  WARNING_CODES,
+  CCDA_WARNING_CODES,
   type CcdaWarning,
   type ValueSetSource,
 } from "../src/index.js";
@@ -38,13 +38,13 @@ const RELEASE = "stub-value-set-package-2026.1";
 /** Rejects every code it is asked about, so every Required slot produces a finding. */
 const rejectsEverything: ValueSetSource = {
   release: RELEASE,
-  isMember: () => ({ membership: "not-a-member" }),
+  isMember: () => ({ undetermined: false, result: false }),
 };
 
 /** Holds no expansion for anything, so every Required slot reports "not evaluated". */
 const holdsNothing: ValueSetSource = {
   release: RELEASE,
-  isMember: () => ({ membership: "no-expansion" }),
+  isMember: () => ({ undetermined: true }),
 };
 
 /**
@@ -85,8 +85,8 @@ describe("PHI: a value-set finding carries identifiers, never the value it is ab
       // produce value-set findings about the sentinel-coded slots.
       const bindingFindings = doc.warnings.filter(
         (w) =>
-          w.code === WARNING_CODES.VALUE_SET_BINDING_VIOLATED ||
-          w.code === WARNING_CODES.VALUE_SET_BINDING_NOT_EVALUATED,
+          w.code === CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED ||
+          w.code === CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED,
       );
       expect(bindingFindings.length, name).toBeGreaterThan(0);
 
@@ -118,7 +118,7 @@ describe("PHI: a value-set finding carries identifiers, never the value it is ab
   it("AC-3: the finding names the value set by identifier and the release it was checked against", () => {
     const doc = parseCcda(xml, { valueSets: rejectsEverything });
     const findings = doc.warnings.filter(
-      (w) => w.code === WARNING_CODES.VALUE_SET_BINDING_VIOLATED,
+      (w) => w.code === CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED,
     );
     const required = new Set(
       valueSetBindings()

@@ -61,7 +61,7 @@ const doc = buildCcda({
       route: { code: "C28161", displayName: "Intramuscular" }, // NCI Thesaurus
       effectiveTime: "20240101",
     },
-    // A refused shot: emitted as negationInd="true", flagged IMMUNIZATION_REFUSED, never an "unknown".
+    // A refused shot: emitted as negationInd="true", flagged CCDA_IMMUNIZATION_REFUSED, never an "unknown".
     {
       vaccine: {
         code: "140",
@@ -74,7 +74,7 @@ const doc = buildCcda({
 
 doc.getImmunizations()[0]?.vaccine?.code; // => "140"
 doc.getImmunizations()[1]?.refused; // => true
-doc.warnings.map((w) => w.code).includes("IMMUNIZATION_REFUSED"); // => true
+doc.warnings.map((w) => w.code).includes("CCDA_IMMUNIZATION_REFUSED"); // => true
 ```
 
 `buildCcda` also emits **Procedures** and **Encounters** when supplied. A procedure's
@@ -221,7 +221,7 @@ doc.warnings.length; // => 0
 
 `BuildableDocumentType` is the union of the six types `buildCcda` emits (`"ccd"`,
 `"referralNote"`, `"dischargeSummary"`, `"progressNote"`, `"historyAndPhysical"`,
-`"consultationNote"`); ask for any other type and you get a `TypeError` naming what you asked for,
+`"consultationNote"`); ask for any other type and you get a `CcdaBuildError` naming what you asked for,
 never a document that merely resembles it.
 
 A Discharge Summary carries one more thing than a CCD or a Referral Note: the encounter it
@@ -263,7 +263,7 @@ summary.findSection("hospitalCourse")?.narrativeText; // => "Admitted for observ
 > **What you supply is emitted or refused.** `problems` and `medications` are emitted when you pass
 > them (the medications in the Medications Section, not the Discharge Medications Section). Passing
 > `assessment` or `reasonForReferral`, which a Discharge Summary does not carry, throws a
-> `TypeError`, as does passing `hospitalCourse` or `dischargeDiagnoses` to any other type, or
+> `CcdaBuildError`, as does passing `hospitalCourse` or `dischargeDiagnoses` to any other type, or
 > `encompassingEncounter` to a CCD or a Referral Note.
 
 ## Build a Progress Note, a History and Physical or a Consultation Note
@@ -286,7 +286,7 @@ The narratives are plain strings: `historyOfPresentIllness`, `chiefComplaintAndR
 `reviewOfSystems`, `physicalExam` and `generalStatus`, beside `assessment` and (for a Consultation
 Note) `reasonForReferral`. A Progress Note or a Consultation Note emits one it does not require only
 when you supply it. A CCD, a Referral Note or a Discharge Summary refuses all five with a
-`TypeError`.
+`CcdaBuildError`.
 
 Each of the three carries the `componentOf/encompassingEncounter` frame its rule requires. The
 period start you supply is emitted, and an omitted one is `nullFlavor="UNK"`; the end and a
@@ -396,11 +396,11 @@ conflated with a performed Procedure/Encounter; the immunization variant's `effe
 rather than optional, because its template makes it `[1..1]`. Planned Medication Activity is
 `[1..1]` too (CONF:1098-30468) and its builder input still types the field as optional, so a planned
 medication can be built short that element. **That omission is now reported rather than silent**: the
-returned document carries `MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME`, appended after the re-parse's
+returned document carries `CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME`, appended after the re-parse's
 warnings. The field stays optional on purpose, because requiring it would break a published input
 type, and the builder still emits exactly what it was given: no date is fabricated, no `nullFlavor` is
 invented, and the emitted XML is byte-identical to what it was before the diagnostic existed. This is
-one of the two warnings only the **emit side** raises (the other is `MISSING_SELF_CARE_ACTIVITY`,
+one of the two warnings only the **emit side** raises (the other is `CCDA_MISSING_SELF_CARE_ACTIVITY`,
 under [Known limitations](./limitations.md)): re-parsing the same document says nothing.
 **`editCcda` raises it too**, on the sections that edit grafted, so a planned medication written in
 by an edit is no longer emitted short that element in silence.
@@ -413,7 +413,7 @@ with Family History Observations `…22.4.46` for each condition, optionally nes
 via `getFamilyHistory`, grouped by relative). Safety-critical values are never guessed: an omitted medication dose/route
 is left absent so the parser flags it (rather than being defaulted), a `PQ` unit is emitted verbatim and
 re-checked against the computable UCUM grammar, a **refused** immunization is emitted as
-`negationInd="true"` (flagged `IMMUNIZATION_REFUSED` on re-parse) never conflated with a `nullFlavor`
+`negationInd="true"` (flagged `CCDA_IMMUNIZATION_REFUSED` on re-parse) never conflated with a `nullFlavor`
 "unknown", a **planned** procedure is emitted as `moodCode="INT"` so the parser never reads it as
 performed, and an unrecorded smoking-status / functional-status `value` is emitted as an explicit
 `nullFlavor="UNK"` rather than defaulted to a real finding. A Problem or Allergy concern accepts an
@@ -428,7 +428,7 @@ Plan of Treatment / Family History sections are emitted only when populated. The
 the twelve document types (**CCD**, **Referral Note**, inpatient **Discharge Summary**, **Progress
 Note**, **History and Physical**, and **Consultation Note**); the other six are **not implemented**,
 and any
-other `documentType` throws a `TypeError` rather than emitting something that merely resembles the type
+other `documentType` throws a `CcdaBuildError` rather than emitting something that merely resembles the type
 you asked for. Any C-CDA section outside the set listed above cannot be built at all.
 `buildCcda(init, { terminology })` accepts an optional bring-your-own terminology adapter (see [Code
 systems and provenance](./code-systems.md)). Every code is still emitted verbatim; the adapter can only flag, never coerce.
@@ -440,7 +440,7 @@ other than tab, line feed and carriage return, an unpaired surrogate (U+D800 to 
 and U+FFFF. Escaping cannot carry them, so a document holding one is not XML and no conforming
 parser reads it. `buildCcda` checks every string you pass, in every field, and every string a
 terminology adapter's `translate` returns, before it writes anything. On the first such character it
-throws a `TypeError` that names the field and the code point, and never the text:
+throws a `CcdaBuildError` that names the field and the code point, and never the text:
 
 ```text
 buildCcda: problems[0].problem.displayName holds U+0001, a character XML 1.0 does not allow in a

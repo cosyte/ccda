@@ -22,7 +22,7 @@ document is a hard failure.
 
 ## The warning-code model
 
-Every Tier-2 warning carries a **stable string code** (`WARNING_CODES.*`), a `message`, and a
+Every Tier-2 warning carries a **stable string code** (`CCDA_WARNING_CODES.*`), a `message`, and a
 structural `position`. Consumers branch on `w.code`, so **renaming a code is a breaking change**.
 
 The `message` comes whole from a frozen registry and **interpolates nothing**: no warning factory takes
@@ -35,13 +35,13 @@ whole `.warnings` array without leaking PHI.
 
 `sectionCode` and `templateId` are carried by a **short list** of codes and no others, which is what
 you need to know before narrowing a profile tolerance with `match`. `sectionCode` comes with
-`UNKNOWN_SECTION_CODE`, `SECTION_MATCHED_BY_LOINC_FALLBACK` and `SUBJECT_CONTEXT_OVERRIDE`; `templateId` comes with those two
+`CCDA_UNKNOWN_SECTION_CODE`, `CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK` and `CCDA_SUBJECT_CONTEXT_OVERRIDE`; `templateId` comes with those two
 (the section's first `<templateId>` root) and with the two document-level stamp codes,
-`TEMPLATE_EXTENSION_ABSENT` and `TEMPLATE_EXTENSION_UNMODELED_RELEASE` (the matched document-type
+`CCDA_TEMPLATE_EXTENSION_ABSENT` and `CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE` (the matched document-type
 root, which is the one template either warning is about). Everything else carries neither, so a
 `match` keyed on one of them elsewhere applies to nothing rather than to everything. That includes
-`MISSING_TEMPLATE_ID`, which has no template to name, `UNKNOWN_DOCUMENT_TEMPLATE`, whose subject is
-the whole `templateId` set rather than any one root, and `REQUIRED_SECTIONS_NOT_EVALUATED`, whose
+`CCDA_MISSING_TEMPLATE_ID`, which has no template to name, `CCDA_UNKNOWN_DOCUMENT_TEMPLATE`, whose subject is
+the whole `templateId` set rather than any one root, and `CCDA_REQUIRED_SECTIONS_NOT_EVALUATED`, whose
 subject is the document's whole obligation.
 
 ## The version stamp, and what a profile may quiet about it
@@ -49,10 +49,10 @@ subject is the document's whole obligation.
 The two stamp codes are deliberately separate, and which one you may tolerate is a decision about
 your own pipeline rather than a formality:
 
-- `TEMPLATE_EXTENSION_ABSENT` means the resolving `templateId` carried **no** `@extension` at all.
+- `CCDA_TEMPLATE_EXTENSION_ABSENT` means the resolving `templateId` carried **no** `@extension` at all.
   That is the R1.1-origin shape, which a certified receiver must accept, and the built-in
   `legacyR11` profile tolerates it on exactly that grounding.
-- `TEMPLATE_EXTENSION_UNMODELED_RELEASE` means it carried a stamp that is **not** the R2.1 one, so
+- `CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE` means it carried a stamp that is **not** the R2.1 one, so
   the document was written for a release these tables do not model. **`legacyR11` does not tolerate
   it**, and that omission is deliberate: a receive-tolerance profile for documents from the past has
   no business silencing a stamp from the future. Neither code is safety-critical, so a consumer who
@@ -61,7 +61,7 @@ your own pipeline rather than a formality:
 
 Neither code is a refusal. A stamp this package does not model is a warning, the document is parsed
 leniently, and its clinical reading is unchanged; what stops is the R2.1-scoped conformance claim
-(`REQUIRED_SECTIONS_NOT_EVALUATED`). Under `{ strict: true }` both escalate to a throw exactly as
+(`CCDA_REQUIRED_SECTIONS_NOT_EVALUATED`). Under `{ strict: true }` both escalate to a throw exactly as
 every other Tier-2 warning does, which is the caller's own opt-in and not a new behavior here.
 
 A stamp a message **names** always comes from this package's own closed table (`CCDA_RELEASE_STAMPS`),
@@ -71,18 +71,18 @@ stamp at all.
 Most of the specifics a message used to name are still on the model: a section's `<code>` is on
 `section.code`, a unit on `PQ.unit`, an unmodelled datatype's raw text on the observation value. Two
 are not, and it is worth naming them rather than implying the model covers everything.
-`MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED` no longer says how many siblings it could not classify and no
-model field counts them, so that number is only in the source. And a `PROFILE_QUIRK_APPLIED` carries
+`CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED` no longer says how many siblings it could not classify and no
+model field counts them, so that number is only in the source. And a `CCDA_PROFILE_QUIRK_APPLIED` carries
 the tolerated warning's `code` and `position` but not its text, so where the original had a per-slot
-wording (which `CodeSlot` an `UNEXPECTED_CODE_SYSTEM` was about) the slot is not recoverable from the
+wording (which `CodeSlot` an `CCDA_UNEXPECTED_CODE_SYSTEM` was about) the slot is not recoverable from the
 re-badged warning. In every case `doc.toString()` re-emits the parsed DOM byte-for-byte.
 
 Warnings are collected on `doc.warnings` and also delivered live to the `onWarning` callback, in
-emission order. That is the order they are found in, with one exception: `UNKNOWN_NAMESPACE_PREFIX`
+emission order. That is the order they are found in, with one exception: `CCDA_UNKNOWN_NAMESPACE_PREFIX`
 is found before the model is built and emitted last, after it.
 
 ```ts runnable
-import { parseCcda, WARNING_CODES } from "@cosyte/ccda";
+import { parseCcda, CCDA_WARNING_CODES } from "@cosyte/ccda";
 
 // A medication with no doseQuantity and no routeCode: both safety-critical, both flagged.
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -126,8 +126,8 @@ const doc = parseCcda(xml, { onWarning: (w) => collected.push(w.code) });
 // The drug is read; the missing safety-critical fields are preserved-as-absent, never defaulted.
 doc.getMedications()[0]?.drug?.code; // => "1191"
 doc.getMedications()[0]?.dose; // => undefined
-doc.warnings.some((w) => w.code === WARNING_CODES.MISSING_DOSE_QUANTITY); // => true
-doc.warnings.some((w) => w.code === WARNING_CODES.MISSING_ROUTE_CODE); // => true
+doc.warnings.some((w) => w.code === CCDA_WARNING_CODES.CCDA_MISSING_DOSE_QUANTITY); // => true
+doc.warnings.some((w) => w.code === CCDA_WARNING_CODES.CCDA_MISSING_ROUTE_CODE); // => true
 collected.length; // => 2
 ```
 
@@ -143,20 +143,20 @@ Seven Tier-3 codes are unrecoverable and throw a `CcdaParseError` regardless of 
 five are **security fatals** raised by the XML substrate before/while building the DOM, the
 load-bearing defense against hostile XML:
 
-| Fatal code                     | Meaning                                                      |
-| ------------------------------ | ------------------------------------------------------------ |
-| `XXE_OR_DTD_PRESENT`           | The document declared a DTD or an external entity.           |
-| `ENTITY_EXPANSION_LIMIT`       | Too many `&…;` entity references (billion-laughs).           |
-| `INPUT_SIZE_LIMIT_EXCEEDED`    | Decoded input exceeds the byte cap.                          |
-| `ELEMENT_DEPTH_LIMIT_EXCEEDED` | Element nesting too deep.                                    |
-| `NODE_COUNT_LIMIT_EXCEEDED`    | Too many element nodes.                                      |
-| `NOT_WELL_FORMED_XML`          | The bytes did not parse as XML.                              |
-| `NOT_A_CLINICAL_DOCUMENT`      | Well-formed, but the root element is not `ClinicalDocument`. |
+| Fatal code                          | Meaning                                                      |
+| ----------------------------------- | ------------------------------------------------------------ |
+| `CCDA_XXE_OR_DTD_PRESENT`           | The document declared a DTD or an external entity.           |
+| `CCDA_ENTITY_EXPANSION_LIMIT`       | Too many `&…;` entity references (billion-laughs).           |
+| `CCDA_INPUT_SIZE_LIMIT_EXCEEDED`    | Decoded input exceeds the byte cap.                          |
+| `CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED` | Element nesting too deep.                                    |
+| `CCDA_NODE_COUNT_LIMIT_EXCEEDED`    | Too many element nodes.                                      |
+| `CCDA_NOT_WELL_FORMED_XML`          | The bytes did not parse as XML.                              |
+| `CCDA_NOT_A_CLINICAL_DOCUMENT`      | Well-formed, but the root element is not `ClinicalDocument`. |
 
 Narrow on `err.code`:
 
 ```ts runnable
-import { parseCcda, CcdaParseError, FATAL_CODES } from "@cosyte/ccda";
+import { parseCcda, CcdaParseError, CCDA_FATAL_CODES } from "@cosyte/ccda";
 
 let code: string | undefined;
 try {
@@ -165,12 +165,13 @@ try {
 } catch (err) {
   if (err instanceof CcdaParseError) code = err.code;
 }
-code; // => "NOT_A_CLINICAL_DOCUMENT"
-code === FATAL_CODES.NOT_A_CLINICAL_DOCUMENT; // => true
+code; // => "CCDA_NOT_A_CLINICAL_DOCUMENT"
+code === CCDA_FATAL_CODES.CCDA_NOT_A_CLINICAL_DOCUMENT; // => true
 ```
 
 The safety caps (`maxInputBytes`, `maxDepth`, `maxNodeCount`, `maxEntityExpansions`) have library
-defaults; tighten them (or, at your own risk, loosen them) via `ParseCcdaOptions.limits`.
+defaults. Tighten them via `ParseCcdaOptions.limits`; a limit cannot be raised, and a value above a
+default resolves to that default.
 
 ## How-to guides that apply this
 

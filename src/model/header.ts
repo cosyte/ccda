@@ -118,7 +118,7 @@ export interface CcdaAuthoringDevice {
  * `unidentified` is `true` exactly when the participation carried neither arm of
  * the choice, which the US Realm Header requires one of (CONF:1198-8456). Such
  * an author is still surfaced and still conducts to nested levels, beside an
- * `UNIDENTIFIED_AUTHOR` warning, rather than being dropped: "an author whose
+ * `CCDA_UNIDENTIFIED_AUTHOR` warning, rather than being dropped: "an author whose
  * identity the document never states" and "no author" are different facts.
  *
  * @example
@@ -282,7 +282,7 @@ export interface RelatedDocument {
 /**
  * The parsed US Realm Header. `documentId` + `code` + `title` + `effectiveTime`
  * answer the document's identity; `recordTargets` are the patient(s) (usually
- * exactly one, more than one emits `MULTIPLE_RECORD_TARGETS`). `setId` +
+ * exactly one, more than one emits `CCDA_MULTIPLE_RECORD_TARGETS`). `setId` +
  * `versionNumber` + `relatedDocuments` carry the CDA R2 revision chain, a
  * replacement document (see {@link editCcda}) shares its predecessor's `setId`,
  * bumps `versionNumber`, and names the prior version in a `RPLC`
@@ -323,8 +323,8 @@ export interface CcdaHeader {
 /**
  * Extract the {@link CcdaHeader} from a `ClinicalDocument` root element. Never
  * throws; omits any field the document does not carry. Emits
- * `MULTIPLE_RECORD_TARGETS` when more than one `recordTarget` is present, and
- * `UNIDENTIFIED_AUTHOR` once per `author` participation carrying neither arm of
+ * `CCDA_MULTIPLE_RECORD_TARGETS` when more than one `recordTarget` is present, and
+ * `CCDA_UNIDENTIFIED_AUTHOR` once per `author` participation carrying neither arm of
  * the `assignedAuthor` choice.
  *
  * More than one `author` at the document level is read as more than one author,
@@ -439,7 +439,7 @@ export function readAuthorship(
  * not use, yields whatever is readable and omits the rest, because `child()`
  * matches a direct child by name rather than by position.
  *
- * Emits `UNIDENTIFIED_AUTHOR` when the `assignedAuthor` carries neither an
+ * Emits `CCDA_UNIDENTIFIED_AUTHOR` when the `assignedAuthor` carries neither an
  * `assignedPerson` nor an `assignedAuthoringDevice`, positioned on the `author`
  * element. That is also the reading an `author` with no `assignedAuthor` at all
  * gets: nothing in it identifies anybody either.

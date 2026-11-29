@@ -14,19 +14,19 @@ into typed shapes: `II` (instance identifier), `ST` (string), `BL` (boolean), `C
 constrained `CE` parses into the same `CD` shape), `PQ` (physical quantity), `IVL_PQ` (quantity
 interval), `TS` (point in time), `IVL_TS` (time interval), and `ED` (encapsulated data). A `TS` supports **variable precision** (year → year-month → … → second) and
 exposes both the verbatim `raw` string and a parsed `date`; a malformed value keeps its `raw` and
-leaves `date` undefined (`MALFORMED_DATETIME`). Following the canonical CDA R2 / HL7 v3 `TS` literal
+leaves `date` undefined (`CCDA_MALFORMED_DATETIME`). Following the canonical CDA R2 / HL7 v3 `TS` literal
 `YYYYMMDDHHMMSS.UUUU[±ZZzz]` (and the ISO 8601 it derives from), a fractional-second or `±ZZZZ`
 timezone offset is only accepted once the **time-of-day** (at least the hour) is present. An offset
 or fraction hung on a bare date, such as the dropped-dash `"2026-0721"`, is a malformed value, not a
 year `2026` with a `-07:21` offset. `@nullFlavor` is preserved verbatim
 throughout, and a value outside the HL7 v3 NullFlavor code system is flagged
-(`INVALID_NULL_FLAVOR`) rather than dropped.
+(`CCDA_INVALID_NULL_FLAVOR`) rather than dropped.
 
 `NULL_FLAVORS` is the **whole** code system (`2.16.840.1.113883.5.1008`), all seventeen concepts, so
 a conforming `nullFlavor="PINF"` on a `PQ` or the `nullFlavor="NP"` a real Plan of Treatment carries
 on a `<code>` reads as conforming. It was eight of the seventeen through `0.0.4`, which flagged those
 as invalid. `NP` is retired in the published code system and is admitted all the same, because
-`INVALID_NULL_FLAVOR` asserts that a token is not a concept of the system, and it is one.
+`CCDA_INVALID_NULL_FLAVOR` asserts that a token is not a concept of the system, and it is one.
 
 ### A `nullFlavor` asserted beside a value
 
@@ -36,7 +36,7 @@ itself: this quantity is unknown, and this quantity is 10 mg. The CDA R2 schema 
 independently, so the shape is schema-valid and no normative SHALL is cited here (none is invented
 either); the parser's response rests on the datatype semantics above and on the harm ordering.
 
-Every v3 datatype flags it as `CONTRADICTORY_NULL_FLAVOR`, which is **safety-critical**, so no vendor
+Every v3 datatype flags it as `CCDA_CONTRADICTORY_NULL_FLAVOR`, which is **safety-critical**, so no vendor
 profile can tolerate it back into silence. That includes the `INT` and `ST` arms of an observation
 `<value>`, the slot carrying lab values and assessment-scale scores, which are parsed inline rather
 than through the datatype layer. The contradiction is then resolved **against the derived reading**:
@@ -44,7 +44,7 @@ than through the datatype layer. The contradiction is then resolved **against th
 and the `nullFlavor` are all preserved. A caller reading `med.dose.value` gets `undefined` rather than
 `10`, and one reading a contradicted PHQ-9 score gets `undefined` rather than `12`. This is exactly
 what
-`MALFORMED_DATETIME` already does to `TS.date`, a second reason not to trust an interpretation rather
+`CCDA_MALFORMED_DATETIME` already does to `TS.date`, a second reason not to trust an interpretation rather
 than a new rule, and it costs nothing because `value`/`date` are readings the parser manufactured from
 a `raw` that survives.
 
@@ -69,14 +69,14 @@ ever reported whole beside the warning, so there is nothing there to withhold. `
 stated exception rather than a member of that list: recognition does derive the document type (and
 its required-section SHALL set) from `templateId.@root`, and a null-marked `templateId` still
 resolves it. That is deliberate, it asserts a document _shape_ rather than a person or a record, so
-a mis-read costs a spurious `REQUIRED_SECTION_MISSING` rather than a misattributed clinical fact,
-and refusing would replace a working type with `UNKNOWN_DOCUMENT_TEMPLATE`. The emit side is guarded
+a mis-read costs a spurious `CCDA_REQUIRED_SECTION_MISSING` rather than a misattributed clinical fact,
+and refusing would replace a working type with `CCDA_UNKNOWN_DOCUMENT_TEMPLATE`. The emit side is guarded
 separately: `editCcda` refuses to build an `RPLC` `parentDocument` out of a null-marked source `<id>`
 rather than copy `root`/`extension` forward and lose the marking.
 
 One thing the check deliberately does **not** do is short-circuit the rest of the slot's validation. A
 `nullFlavor`-only `CD` still names a terminology, so a wrong or deprecated `@codeSystem` on it still
-draws `UNEXPECTED_CODE_SYSTEM` / `DEPRECATED_CODE_SYSTEM` exactly as before.
+draws `CCDA_UNEXPECTED_CODE_SYSTEM` / `CCDA_DEPRECATED_CODE_SYSTEM` exactly as before.
 
 Only a value-bearing assertion contradicts. A `PQ` `@unit` with no `@value` (a dimension without a
 magnitude), an `II` `@root` with no `@extension` (a namespace without a local identifier), and a `CD`'s
@@ -87,11 +87,11 @@ null value rather than contradicting it, and stay silent.
 On the **emit** side `buildCcda` is symmetric but strict (Postel's Law, conservative on emit): every
 date it writes into an `<effectiveTime>`/`low`/`high`/`value`/`birthTime` is validated against the same
 v3 TS grammar the parser reads, so a malformed caller input (`"2026-07-21"` with dashes, `"July 2026"`,
-or a calendar-invalid `"20260230"`) **throws a `TypeError` at build time** rather than serializing a
+or a calendar-invalid `"20260230"`) **throws a `CcdaBuildError` at build time** rather than serializing a
 schema-invalid or clinically-misread timestamp. Legitimate variable precision (`"2026"`, `"202607"`,
 `"20260721"`) is accepted unchanged. The builder never guesses or coerces a date it was given in the
 wrong shape. It fails loud. Everything it does accept round-trips back through `parseCcda` without a
-`MALFORMED_DATETIME` warning.
+`CCDA_MALFORMED_DATETIME` warning.
 
 ### Converting a `TS`: `toObject`, `toISO`, `toDate`
 
@@ -211,30 +211,30 @@ The other package's half is the same shape: `import { toISO as hl7ToISO } from "
 
 Coded slots are validated **structurally**: `checkCodeSlot` checks that a value's `@codeSystem` OID is
 one expected for its slot (e.g. RxNorm on a medication, SNOMED CT / ICD-10-CM on a problem) and flags a
-deprecated (`DEPRECATED_CODE_SYSTEM`, e.g. ICD-9) or unexpected (`UNEXPECTED_CODE_SYSTEM`) terminology.
-A value that asserts a `@code` with **no** `@codeSystem` at all is flagged `MISSING_CODE_SYSTEM`: a code
+deprecated (`CCDA_DEPRECATED_CODE_SYSTEM`, e.g. ICD-9) or unexpected (`CCDA_UNEXPECTED_CODE_SYSTEM`) terminology.
+A value that asserts a `@code` with **no** `@codeSystem` at all is flagged `CCDA_MISSING_CODE_SYSTEM`: a code
 without its system is not a code (`250.00` is diabetes in ICD-9-CM and an unrelated concept elsewhere),
 so it is preserved verbatim and no system is ever inferred for it, neither from the slot's expected
 list nor from a `@codeSystemName` label, which is display text rather than an identifier. A value that
 is **present** but asserts no usable `@code` and declares no `@nullFlavor` to say why is flagged
-`MISSING_CODE_VALUE`, the mirror shape: a system without a symbol names a concept no better than a
+`CCDA_MISSING_CODE_VALUE`, the mirror shape: a system without a symbol names a concept no better than a
 symbol without a system. A `nullFlavor`-only value stays silent, it is a complete statement ("this
 concept is unknown"), and so does an absent element, there is nothing there to judge.
 It deliberately does **not** verify that a code is a real member of its system: that needs licensed
 terminology content (SNOMED CT / RxNorm via UMLS) this suite never bundles. The exported OIDs
-(`SNOMED_CT`, `RXNORM`, `ICD10_CM`, `LOINC`, `NDC`, `UNII`, `CVX`, …) are public identifiers, not
+(`SNOMED_CT_OID`, `RXNORM_OID`, `ICD10_CM_OID`, `LOINC_OID`, `NDC_OID`, `UNII_OID`, `CVX_OID`, …) are public identifiers, not
 redistributable code-system data. For membership checks, bring your own: pass a `TerminologyAdapter`
 to `parseCcda` or `buildCcda` and it is consulted at the five recognized coded slots (`problem`,
 `medication`, `allergen`, `route`, `vaccine`). A code your adapter rejects is flagged
-`SEMANTIC_CODE_INVALID` and preserved **verbatim**, never rewritten. A code with no `@codeSystem`
+`CCDA_SEMANTIC_CODE_INVALID` and preserved **verbatim**, never rewritten. A code with no `@codeSystem`
 cannot reach the adapter at all (it validates a system + code pair), which is why the structural
-`MISSING_CODE_SYSTEM` above is the signal for it.
+`CCDA_MISSING_CODE_SYSTEM` above is the signal for it.
 
 ## Computable UCUM units
 
 Every physical quantity (`PQ`) `@unit` is checked against a **computable, zero-dependency UCUM grammar**.
-A non-UCUM unit is flagged `NON_UCUM_UNIT`; a letter-case slip (e.g. `ML` for `mL`) is caught as
-`UCUM_CASE_SUSPECT`. The **raw unit is always preserved, never normalized away**, so a quantity is
+A non-UCUM unit is flagged `CCDA_NON_UCUM_UNIT`; a letter-case slip (e.g. `ML` for `mL`) is caught as
+`CCDA_UCUM_CASE_SUSPECT`. The **raw unit is always preserved, never normalized away**, so a quantity is
 never silently re-dimensioned. The validators are exported for your own use:
 
 ```ts runnable
@@ -248,7 +248,7 @@ isUcumCaseSuspect("mg"); // => false
 ```
 
 The grammar covers a **curated atom subset** (the prefixes and atoms that appear in lab Results and
-Vital Signs), not the full UCUM atom registry. A valid but uncurated atom may read as `NON_UCUM_UNIT`;
+Vital Signs), not the full UCUM atom registry. A valid but uncurated atom may read as `CCDA_NON_UCUM_UNIT`;
 because the raw unit is preserved, nothing is lost.
 
 ## The serializer: faithful, round-trip emit

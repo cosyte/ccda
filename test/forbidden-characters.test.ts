@@ -22,6 +22,7 @@ import { el, textEl } from "../src/builder/dom.js";
 import { newCdaDocument } from "../src/builder/dom.js";
 import {
   buildCcda,
+  CcdaBuildError,
   CcdaParseError,
   parseCcda,
   serializeCcda,
@@ -132,7 +133,7 @@ describe("buildCcda refuses a character XML 1.0 forbids", () => {
       [field]: `${MARKER} before${charOf(0x1)}after`,
     };
     const err = thrownBy(() => buildCcda(init));
-    expect(err).toBeInstanceOf(TypeError);
+    expect(err).toBeInstanceOf(CcdaBuildError);
     expect(err?.message).toContain(`${field} holds U+0001`);
     expect(err?.message).not.toContain(MARKER);
   });
@@ -168,7 +169,7 @@ describe("buildCcda refuses a character XML 1.0 forbids", () => {
     ["an unpaired low surrogate", { title: `${MARKER}${charOf(0xdc00)}` }, "title holds U+DC00"],
   ] as const)("in %s", (_name, extra, message) => {
     const err = thrownBy(() => buildCcda({ patient: PATIENT, ...extra }));
-    expect(err).toBeInstanceOf(TypeError);
+    expect(err).toBeInstanceOf(CcdaBuildError);
     expect(err?.message).toContain(message);
     expect(err?.message).not.toContain(MARKER);
   });
@@ -178,7 +179,7 @@ describe("buildCcda refuses a character XML 1.0 forbids", () => {
       const err = thrownBy(() =>
         buildCcda({ documentType, patient: PATIENT } as unknown as BuildCcdaInit),
       );
-      expect(err).toBeInstanceOf(TypeError);
+      expect(err).toBeInstanceOf(CcdaBuildError);
       expect(err?.message).toMatch(/^buildCcda: documentType of type string is not supported yet/u);
       expect(err?.message).not.toContain(MARKER);
     }
@@ -211,20 +212,31 @@ describe("buildCcda refuses a character XML 1.0 forbids", () => {
 
   it("refuses a terminology adapter's translation that holds one, naming the adapter", () => {
     const adapter: TerminologyAdapter = {
-      validateCode: () => ({ result: true }),
+      validateCode: () => ({ valid: true }),
       translate: () => ({
+        unmapped: false,
         matches: [
-          { system: "2.16.840.1.113883.6.90", code: "I10", version: "2024" },
-          { system: "2.16.840.1.113883.6.90", code: "I10", display: `${MARKER}${charOf(0x7)}` },
+          {
+            target: { system: "2.16.840.1.113883.6.90", code: "I10", version: "2024" },
+            relationship: "equivalent",
+          },
+          {
+            target: {
+              system: "2.16.840.1.113883.6.90",
+              code: "I10",
+              display: `${MARKER}${charOf(0x7)}`,
+            },
+            relationship: "equivalent",
+          },
         ],
       }),
     };
     const err = thrownBy(() =>
       buildCcda({ patient: PATIENT, problems: [PROBLEM] }, { terminology: adapter }),
     );
-    expect(err).toBeInstanceOf(TypeError);
+    expect(err).toBeInstanceOf(CcdaBuildError);
     expect(err?.message).toContain(
-      "options.terminology.translate() matches[1].display holds U+0007",
+      "options.terminology.translate() matches[1].target.display holds U+0007",
     );
     expect(err?.message).not.toContain(MARKER);
   });
@@ -254,7 +266,7 @@ describe("buildCcda refuses a character XML 1.0 forbids", () => {
           const leaves = stringLeaves(init).filter((path) => path !== "documentType");
           const path = leaves[pick % leaves.length] ?? "patient.mrn";
           const err = thrownBy(() => buildCcda(withLeaf(init, path, `${MARKER}${charOf(code)}`)));
-          expect(err).toBeInstanceOf(TypeError);
+          expect(err).toBeInstanceOf(CcdaBuildError);
           expect(err?.message).toContain(`buildCcda: ${path} holds ${label(code)},`);
           expect(err?.message).not.toContain(MARKER);
         },
@@ -370,26 +382,28 @@ describe("parseCcda refuses a text that holds a character XML 1.0 forbids", () =
   it("refuses every forbidden code point written raw, in text, in an attribute and in a comment", () => {
     for (const code of FORBIDDEN) {
       const ch = charOf(code);
-      expect(fatalOf(wrap(`a${ch}b`)), label(code)).toBe("NOT_WELL_FORMED_XML");
+      expect(fatalOf(wrap(`a${ch}b`)), label(code)).toBe("CCDA_NOT_WELL_FORMED_XML");
       expect(fatalOf(`${ROOT}<title a="${ch}">t</title></ClinicalDocument>`), label(code)).toBe(
-        "NOT_WELL_FORMED_XML",
+        "CCDA_NOT_WELL_FORMED_XML",
       );
       expect(fatalOf(`${ROOT}<!-- ${ch} --><title/></ClinicalDocument>`), label(code)).toBe(
-        "NOT_WELL_FORMED_XML",
+        "CCDA_NOT_WELL_FORMED_XML",
       );
     }
   });
 
   it("refuses every forbidden code point written as a decimal or hexadecimal reference", () => {
     for (const code of FORBIDDEN) {
-      expect(fatalOf(wrap(`&#${String(code)};`)), label(code)).toBe("NOT_WELL_FORMED_XML");
-      expect(fatalOf(wrap(`&#x${code.toString(16)};`)), label(code)).toBe("NOT_WELL_FORMED_XML");
+      expect(fatalOf(wrap(`&#${String(code)};`)), label(code)).toBe("CCDA_NOT_WELL_FORMED_XML");
+      expect(fatalOf(wrap(`&#x${code.toString(16)};`)), label(code)).toBe(
+        "CCDA_NOT_WELL_FORMED_XML",
+      );
       expect(
         fatalOf(
           `${ROOT}<title a="&#x${code.toString(16).toUpperCase()};">t</title></ClinicalDocument>`,
         ),
         label(code),
-      ).toBe("NOT_WELL_FORMED_XML");
+      ).toBe("CCDA_NOT_WELL_FORMED_XML");
     }
   });
 
@@ -399,7 +413,7 @@ describe("parseCcda refuses a text that holds a character XML 1.0 forbids", () =
     ["zero", "&#0;"],
     ["zero, with leading zeros", "&#x0000;"],
   ])("refuses a reference %s", (_name, ref) => {
-    expect(fatalOf(wrap(ref))).toBe("NOT_WELL_FORMED_XML");
+    expect(fatalOf(wrap(ref))).toBe("CCDA_NOT_WELL_FORMED_XML");
   });
 
   it.each([
@@ -475,13 +489,13 @@ describe("parseCcda refuses a text that holds a character XML 1.0 forbids", () =
     // minutes here; the walk reads the text once.
     for (const opener of ["<!--", "<![CDATA[", "<?"]) {
       const text = `${ROOT}<title>${opener.repeat(100_000)}&#1;</title></ClinicalDocument>`;
-      expect(fatalOf(text), opener).toBe("NOT_WELL_FORMED_XML");
+      expect(fatalOf(text), opener).toBe("CCDA_NOT_WELL_FORMED_XML");
     }
   });
 
   it.each(EXPANDED_AFTER)("still refuses a reference %s", async (_name, text) => {
     expect(await wellFormed(text)).toBe(false);
-    expect(fatalOf(text)).toBe("NOT_WELL_FORMED_XML");
+    expect(fatalOf(text)).toBe("CCDA_NOT_WELL_FORMED_XML");
   });
 
   it("still refuses a forbidden code point written raw in a CDATA section and an instruction", async () => {
@@ -491,7 +505,7 @@ describe("parseCcda refuses a text that holds a character XML 1.0 forbids", () =
       `${ROOT}<?pi ${charOf(0xfffe)}?><title/></ClinicalDocument>`,
     ]) {
       expect(await wellFormed(text)).toBe(false);
-      expect(fatalOf(text)).toBe("NOT_WELL_FORMED_XML");
+      expect(fatalOf(text)).toBe("CCDA_NOT_WELL_FORMED_XML");
     }
   });
 
@@ -502,8 +516,8 @@ describe("parseCcda refuses a text that holds a character XML 1.0 forbids", () =
   });
 
   it("reports a declared DTD first, and the entity cap before the character", () => {
-    expect(fatalOf(`<!DOCTYPE x>${wrap(charOf(0x1))}`)).toBe("XXE_OR_DTD_PRESENT");
-    expect(fatalOf(wrap(`${charOf(0x1)}<!DOCTYPE x>`))).toBe("XXE_OR_DTD_PRESENT");
+    expect(fatalOf(`<!DOCTYPE x>${wrap(charOf(0x1))}`)).toBe("CCDA_XXE_OR_DTD_PRESENT");
+    expect(fatalOf(wrap(`${charOf(0x1)}<!DOCTYPE x>`))).toBe("CCDA_XXE_OR_DTD_PRESENT");
     expect(
       thrownBy(() =>
         parseCcda(wrap(`${charOf(0x1)}&a;&b;`), { limits: { maxEntityExpansions: 1 } }),

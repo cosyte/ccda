@@ -7,7 +7,7 @@ description: "Read which sections a document type must carry, how far that list 
 
 # Check a document type's required sections
 
-`REQUIRED_SECTION_MISSING` tells you a section this package expects is absent. Before
+`CCDA_REQUIRED_SECTION_MISSING` tells you a section this package expects is absent. Before
 you route on that, you need to know how much of that document type's obligation this package has
 actually read off the normative source, and whether it evaluated the obligation at all.
 

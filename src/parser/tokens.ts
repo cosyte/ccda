@@ -35,7 +35,7 @@
  * - an **element local name** is an XML NCName, so a forged name is any word,
  *   and the depth-limit walk in `./secure-xml.ts` positions on arbitrary
  *   elements. Bounded against the CDA R2 vocabulary this parser navigates.
- * - an **`xsi:type`** name is an NCName too, and `RESULT_VALUE_TYPE_UNHANDLED`
+ * - an **`xsi:type`** name is an NCName too, and `CCDA_RESULT_VALUE_TYPE_UNHANDLED`
  *   fires exactly when the type is one the model does not specialize, so at the
  *   moment it is reported there is no shape left that distinguishes a real
  *   datatype name from a word. Bounded against the HL7 v3 datatype names.

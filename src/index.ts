@@ -7,7 +7,7 @@
  * {@link CcdaHeader}, and the framed {@link CcdaSection}s, with recoverable
  * deviations surfaced as stable-coded {@link CcdaWarning}s rather than thrown.
  * The XML substrate is hardened against XXE / billion-laughs / oversized input
- * (Tier-3 {@link FatalCode}s). This module re-exports the public surface every
+ * (Tier-3 {@link CcdaFatalCode}s). This module re-exports the public surface every
  * sibling `@cosyte/*` parser mirrors.
  *
  * @example
@@ -44,15 +44,27 @@ export type { ResolvedLimits } from "./parser/secure-xml.js";
 
 // Tier-2 warning registry + Tier-3 fatal registry (stable public contract).
 export {
+  CCDA_WARNING_CODES,
   WARNING_CODES,
   profileQuirkApplied,
   semanticCodeInvalid,
   valueSetBindingNotEvaluated,
   valueSetBindingViolated,
 } from "./parser/warnings.js";
-export type { WarningCode, CcdaWarning, BoundValueSet } from "./parser/warnings.js";
-export { FATAL_CODES, CcdaParseError, CcdaProfileDefinitionError } from "./parser/errors.js";
-export type { FatalCode } from "./parser/errors.js";
+export type {
+  CcdaWarningCode,
+  WarningCode,
+  CcdaWarning,
+  BoundValueSet,
+} from "./parser/warnings.js";
+export {
+  CCDA_FATAL_CODES,
+  FATAL_CODES,
+  CcdaParseError,
+  CcdaProfileDefinitionError,
+  CCDA_PROFILE_ERROR_CODES,
+} from "./parser/errors.js";
+export type { CcdaFatalCode, FatalCode, CcdaProfileErrorCode } from "./parser/errors.js";
 
 // Document model + convenience accessors.
 export { CcdaDocument, buildDocument } from "./model/document.js";
@@ -64,7 +76,13 @@ export { serializeCcda } from "./serialize/index.js";
 // Document editing (the read→edit→write loop): re-emit a parsed document with a
 // section added or replaced, preserving every unedited section byte-faithfully
 // and stamping a CDA R2 revision (`relatedDocument` RPLC + setId/versionNumber).
-export { editCcda, CcdaEditError, SYNTHETIC_SETID_PREFIX, isSyntheticSetId } from "./edit/index.js";
+export {
+  editCcda,
+  CcdaEditError,
+  CCDA_EDIT_ERROR_CODES,
+  SYNTHETIC_SETID_PREFIX,
+  isSyntheticSetId,
+} from "./edit/index.js";
 export type {
   EditCcdaOptions,
   SectionEdit,
@@ -78,8 +96,9 @@ export type {
 // Document builder (the emit *factory*, symmetric with parseCcda): construct a
 // spec-clean C-CDA R2.1 CCD, Referral Note or Discharge Summary from structured
 // input, round-tripping through the same parse model.
-export { buildCcda } from "./builder/index.js";
+export { buildCcda, CcdaBuildError, CCDA_BUILD_ERROR_CODES } from "./builder/index.js";
 export type {
+  CcdaBuildErrorCode,
   BuildableDocumentType,
   BuildCcdaInit,
   BuildCcdaOptions,
@@ -198,6 +217,19 @@ export { isValidUcumUnit, isUcumCaseSuspect } from "./model/ucum.js";
 
 // Code-system OIDs + slot validation used by the entry layer.
 export {
+  SNOMED_CT_OID,
+  RXNORM_OID,
+  ICD10_CM_OID,
+  ICD10_PCS_OID,
+  ICD9_CM_DX_OID,
+  ICD9_CM_PROC_OID,
+  LOINC_OID,
+  NDC_OID,
+  UNII_OID,
+  NCI_ROUTE_OID,
+  CVX_OID,
+  INTERPRETATION_OID,
+  // Deprecated names of the OIDs above, removed in the next minor release.
   SNOMED_CT,
   RXNORM,
   ICD10_CM,
@@ -220,8 +252,9 @@ export type { CodeSlot } from "./model/code-systems.js";
 export type {
   TerminologyAdapter,
   TerminologyCoding,
-  CodeValidationResult,
-  CodeTranslationResult,
+  ValidateCodeResult,
+  TranslateMatch,
+  TranslateResult,
 } from "./model/terminology.js";
 
 // Bring-your-own value-set source, the pluggable membership contract for the
@@ -230,7 +263,7 @@ export type {
 export type {
   ValueSetSource,
   ValueSetMembershipQuery,
-  ValueSetMembershipAnswer,
+  ValueSetMembership,
 } from "./model/terminology.js";
 export { valueSetBinding, valueSetBindings } from "./model/value-set-bindings.js";
 export type {

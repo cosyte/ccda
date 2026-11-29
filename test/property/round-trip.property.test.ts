@@ -18,7 +18,12 @@ import { describe, it, vi } from "vitest";
 import fc from "fast-check";
 import { lenientNeverThrowsProperty, roundTripProperty } from "@cosyte/test-utils";
 
-import { FATAL_CODES, WARNING_CODES, parseCcda, type CcdaDocument } from "../../src/index.js";
+import {
+  CCDA_FATAL_CODES,
+  CCDA_WARNING_CODES,
+  parseCcda,
+  type CcdaDocument,
+} from "../../src/index.js";
 
 import { specCleanCcdaXml } from "./_arbitraries.js";
 import { propertyRun, propertyTimeout } from "./_property.js";
@@ -30,8 +35,8 @@ import { propertyRun, propertyTimeout } from "./_property.js";
 // (see `./_property.ts`), so the nightly run at 10,000 cases is not cut off.
 vi.setConfig({ testTimeout: propertyTimeout() });
 
-const fatalCodes = new Set<string>(Object.values(FATAL_CODES));
-const knownWarningCodes = new Set<string>(Object.values(WARNING_CODES));
+const fatalCodes = new Set<string>(Object.values(CCDA_FATAL_CODES));
+const knownWarningCodes = new Set<string>(Object.values(CCDA_WARNING_CODES));
 
 /**
  * Placeholder arbitrary for **hostile / quirky** input, the lenient-mode generator. Today this is
@@ -49,7 +54,7 @@ describe("ccda conformance (archetype invariants)", () => {
       ...propertyRun("archetype: never throws in lenient mode"),
       arbitrary: hostileInput(),
       parse: (raw: string) => parseCcda(raw),
-      // Only Tier-3 fatals (a code in FATAL_CODES) may escape as a throw.
+      // Only Tier-3 fatals (a code in CCDA_FATAL_CODES) may escape as a throw.
       isFatal: (err) =>
         typeof err === "object" &&
         err !== null &&

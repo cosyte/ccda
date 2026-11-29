@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildCcda,
+  CcdaBuildError,
   editCcda,
   serializeCcda,
   type BuildCcdaInit,
@@ -148,10 +149,18 @@ describe("terminology translation of a coding with no symbol", () => {
   it("does not consult the adapter and emits no translation", () => {
     const seen: TerminologyCoding[] = [];
     const adapter: TerminologyAdapter = {
-      validateCode: () => ({ result: true }),
+      validateCode: () => ({ valid: true }),
       translate: (coding) => {
         seen.push(coding);
-        return { matches: [{ system: "2.16.840.1.113883.6.90", code: "I10" }] };
+        return {
+          unmapped: false,
+          matches: [
+            {
+              target: { system: "2.16.840.1.113883.6.90", code: "I10" },
+              relationship: "equivalent",
+            },
+          ],
+        };
       },
     };
     // An untyped caller can hand the builder a problem with no code; the builder keeps its
@@ -301,7 +310,7 @@ describe("a null or missing coded value from an untyped caller", () => {
   // The types make each of these a `BuildCode`; a caller without them (a JSON row with an empty
   // column) can pass `null`, or leave a required one out. Each reached the narrative builder and
   // threw a raw "Cannot read properties of null" `TypeError`. A required code is now refused with a
-  // `TypeError` that names its field, and an optional one that is `null` reads as absent, the same
+  // `CcdaBuildError` that names its field, and an optional one that is `null` reads as absent, the same
   // as a missing key, in the narrative and in the entry alike.
   const DOC = { documentId: "DOC-NULL-1", effectiveTime: "20240102030405+0000" } as const;
   const untyped = (value: Record<string, unknown>): BuildCcdaInit => {
@@ -373,7 +382,7 @@ describe("a null or missing coded value from an untyped caller", () => {
       ].map((v) => ({ ...r, ...v })),
     ),
   )(
-    "refuses $field set to $value with a TypeError naming the field",
+    "refuses $field set to $value with a CcdaBuildError naming the field",
     ({ field, init, value, got }) => {
       let thrown: unknown;
       try {
@@ -381,8 +390,8 @@ describe("a null or missing coded value from an untyped caller", () => {
       } catch (err) {
         thrown = err;
       }
-      expect(thrown).toBeInstanceOf(TypeError);
-      const message = (thrown as TypeError).message;
+      expect(thrown).toBeInstanceOf(CcdaBuildError);
+      const message = (thrown as CcdaBuildError).message;
       expect(message).toBe(
         `buildCcda: \`${field}\` is required as a code with a \`displayName\`, and it was ${got}. ` +
           "Supply the code.",

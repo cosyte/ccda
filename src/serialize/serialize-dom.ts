@@ -37,7 +37,7 @@ const TEXT_NODE = 3 as const;
  * editor input holding one. `@xmldom/xmldom` escapes `<`, `>` and `&` in text but writes the
  * carriage return raw, so a parsed `&#13;` came back as a line feed on the next parse: a round
  * trip that changed the narrative, and a built narrative that no longer matched its own
- * `displayName` (`CODE_NARRATIVE_MISMATCH` on a clean build). Attribute values need nothing
+ * `displayName` (`CCDA_CODE_NARRATIVE_MISMATCH` on a clean build). Attribute values need nothing
  * here: the serializer already writes a carriage return in one as a reference. Text with no
  * carriage return is written exactly as before.
  *

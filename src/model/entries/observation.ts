@@ -6,7 +6,7 @@
  * into a discriminated {@link ObservationValue} union, runs the **computable
  * UCUM** unit check on any physical quantity, and reads a result's reference
  * range. An unrecognized `xsi:type` becomes an `unsupported` value flagged with
- * `RESULT_VALUE_TYPE_UNHANDLED`; it keeps the type name and the element's text
+ * `CCDA_RESULT_VALUE_TYPE_UNHANDLED`; it keeps the type name and the element's text
  * (`raw`), and nothing else: a type whose content sits in attributes or child
  * elements (an `MO` amount, an `RTO` ratio) is reported, not decoded, and its
  * content is only in `doc.toString()`. A `PQ` with a non-UCUM unit keeps its raw
@@ -38,7 +38,7 @@ import type { Element } from "@xmldom/xmldom";
  * unitless decimal number (`xsi:type="REAL"`); `range` an {@link IVL_PQ}.
  * `unsupported` marks an `xsi:type` the model does not specialize: it keeps the
  * type name and any text content, and is always reported with
- * `RESULT_VALUE_TYPE_UNHANDLED`. `integer` and `real` keep `value` and
+ * `CCDA_RESULT_VALUE_TYPE_UNHANDLED`. `integer` and `real` keep `value` and
  * `nullFlavor` distinct, a scored `INT` never collapses into an unknown one,
  * and vice versa.
  *
@@ -81,7 +81,7 @@ export type ObservationValue =
 /**
  * A result's reference range. `low`/`high` are the structured numeric bounds (an
  * `IVL_PQ`); `text` is the free-text form (preserved when present). A range with
- * no structured bounds emits `FREE_TEXT_REFERENCE_RANGE`, it cannot be compared
+ * no structured bounds emits `CCDA_FREE_TEXT_REFERENCE_RANGE`, it cannot be compared
  * numerically against the result value.
  *
  * @example
@@ -98,9 +98,9 @@ export interface ReferenceRange {
 
 /**
  * Validate a {@link PQ}'s `@unit` with the computable UCUM grammar, emitting the
- * appropriate Tier-2 warning: `MISSING_UNIT_ON_PQ` (numeric value, no unit),
- * `UCUM_CASE_SUSPECT` (a letter-case slip of a canonical unit), or
- * `NON_UCUM_UNIT` (not well-formed UCUM). The quantity itself is never mutated,
+ * appropriate Tier-2 warning: `CCDA_MISSING_UNIT_ON_PQ` (numeric value, no unit),
+ * `CCDA_UCUM_CASE_SUSPECT` (a letter-case slip of a canonical unit), or
+ * `CCDA_NON_UCUM_UNIT` (not well-formed UCUM). The quantity itself is never mutated,
  * the raw unit is always preserved.
  *
  * @example
@@ -127,7 +127,7 @@ export function checkUcumUnit(quantity: PQ, position: CcdaPosition, ctx: ParseCt
  * branching on `xsi:type`. A `PQ` is UCUM-checked; an untyped value with a
  * `@code`/`@value` is treated leniently as coded/quantity; an unrecognized
  * `xsi:type` is preserved as `unsupported` and flagged with
- * `RESULT_VALUE_TYPE_UNHANDLED`. Returns `undefined` when the element is absent.
+ * `CCDA_RESULT_VALUE_TYPE_UNHANDLED`. Returns `undefined` when the element is absent.
  *
  * @example
  * ```ts
@@ -195,7 +195,7 @@ export function readObservationValue(
 /**
  * Read a result's reference range from a Result Observation. Prefers the
  * structured `observationRange/value xsi:type="IVL_PQ"` bounds; falls back to
- * the free-text form (emitting `FREE_TEXT_REFERENCE_RANGE`). Returns `undefined`
+ * the free-text form (emitting `CCDA_FREE_TEXT_REFERENCE_RANGE`). Returns `undefined`
  * when the observation carries no `referenceRange`.
  *
  * @example
@@ -260,7 +260,7 @@ function readNumber(
     // Strict numeric parse, reject whitespace-only / non-numeric so a malformed
     // value is never coerced into a fabricated number (e.g. Number(" ") === 0).
     // An un-parseable @value is read as unsupported and flagged with
-    // RESULT_VALUE_TYPE_UNHANDLED, exactly as any other unhandled typed value:
+    // CCDA_RESULT_VALUE_TYPE_UNHANDLED, exactly as any other unhandled typed value:
     // no number is invented, and the token itself is only in doc.toString().
     const trimmed = raw.trim();
     const n = trimmed === "" ? Number.NaN : Number(trimmed);

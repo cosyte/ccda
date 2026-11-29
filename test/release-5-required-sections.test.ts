@@ -17,7 +17,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   DOCUMENT_TYPES,
-  WARNING_CODES,
+  CCDA_WARNING_CODES,
   documentTypeForOid,
   parseCcda,
   readTemplateStamp,
@@ -57,10 +57,10 @@ function codes(warnings: readonly CcdaWarning[]): string[] {
   return warnings.map((w) => w.code);
 }
 
-/** The section keys the REQUIRED_SECTION_MISSING warnings name, in emission order. */
+/** The section keys the CCDA_REQUIRED_SECTION_MISSING warnings name, in emission order. */
 function missingKeys(warnings: readonly CcdaWarning[]): string[] {
   return warnings
-    .filter((w) => w.code === WARNING_CODES.REQUIRED_SECTION_MISSING)
+    .filter((w) => w.code === CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING)
     .map((w) => /"([A-Za-z]+)"/u.exec(w.message)?.[1] ?? "?");
 }
 
@@ -180,7 +180,9 @@ describe("a document stamped 2024-05-01 is checked against C-CDA 5.0.0", () => {
         buildCcda({ docTypeOid: row.oid, extension: POST_R21_STAMP, sections: "" }),
       );
       expect(doc.documentType).toBe(row.type);
-      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.REQUIRED_SECTIONS_NOT_EVALUATED);
+      expect(codes(doc.warnings)).not.toContain(
+        CCDA_WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED,
+      );
       expect(missingKeys(doc.warnings)).toEqual(row.required);
     });
 
@@ -189,7 +191,9 @@ describe("a document stamped 2024-05-01 is checked against C-CDA 5.0.0", () => {
         buildCcda({ docTypeOid: row.oid, extension: POST_R21_STAMP, sections: row.body }),
       );
       expect(doc.documentType).toBe(row.type);
-      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.REQUIRED_SECTIONS_NOT_EVALUATED);
+      expect(codes(doc.warnings)).not.toContain(
+        CCDA_WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED,
+      );
       expect(missingKeys(doc.warnings)).toEqual([]);
     });
 
@@ -213,8 +217,10 @@ describe("a document stamped 2024-05-01 is checked against C-CDA 5.0.0", () => {
       }),
     );
     expect(doc.documentType).toBe("unstructuredDocument");
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.REQUIRED_SECTIONS_NOT_EVALUATED);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.REQUIRED_SECTION_MISSING);
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED,
+    );
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
     const status = requiredSectionStatus("unstructuredDocument", { stamp: "r30-stamped" });
     expect(status.evaluation).toBe("evaluated");
     expect(status.release).toBe("5.0.0");
@@ -258,7 +264,7 @@ describe("a document stamped 2024-05-01 is checked against C-CDA 5.0.0", () => {
       }),
     );
     expect(doc.documentType).toBe("diagnosticImagingReport");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.REQUIRED_SECTIONS_NOT_EVALUATED);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED);
     const status = requiredSectionStatus("diagnosticImagingReport", { stamp: "r30-stamped" });
     expect(status.evaluation).toBe("not-evaluated");
     expect(status.release).toBeUndefined();
@@ -267,7 +273,7 @@ describe("a document stamped 2024-05-01 is checked against C-CDA 5.0.0", () => {
 
   it("still reports a stamp no release uses not evaluated, with no release named", () => {
     const doc = parseCcda(buildCcda({ extension: UNKNOWN_STAMP, sections: "" }));
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.REQUIRED_SECTIONS_NOT_EVALUATED);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED);
     expect(missingKeys(doc.warnings)).toEqual([]);
     const status = requiredSectionStatus("ccd", { stamp: "unmodeled-release" });
     expect(status.evaluation).toBe("not-evaluated");
@@ -277,7 +283,7 @@ describe("a document stamped 2024-05-01 is checked against C-CDA 5.0.0", () => {
   it("keeps the stamp warning on a 2024-05-01 document and says what it is checked against", () => {
     const doc = parseCcda(buildCcda({ extension: POST_R21_STAMP, sections: "" }));
     const stamp = doc.warnings.find(
-      (w) => w.code === WARNING_CODES.TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+      (w) => w.code === CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
     );
     expect(stamp?.message).toContain(POST_R21_STAMP);
     expect(stamp?.message).toContain("5.0.0");
@@ -285,14 +291,14 @@ describe("a document stamped 2024-05-01 is checked against C-CDA 5.0.0", () => {
 
   it("does not tell a 2024-05-01 reader that nothing is refused: strict and editCcda can refuse it", () => {
     const doc = parseCcda(buildCcda({ extension: POST_R21_STAMP, sections: "" }));
-    // The same empty body draws REQUIRED_SECTION_MISSING, which strict mode throws on and
+    // The same empty body draws CCDA_REQUIRED_SECTION_MISSING, which strict mode throws on and
     // editCcda refuses an edit over, so the stamp warning must not promise otherwise.
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.REQUIRED_SECTION_MISSING);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
     expect(() =>
       parseCcda(buildCcda({ extension: POST_R21_STAMP, sections: "" }), { strict: true }),
     ).toThrow();
     const stamp = doc.warnings.find(
-      (w) => w.code === WARNING_CODES.TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+      (w) => w.code === CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
     );
     expect(stamp?.message).not.toContain("nothing is refused");
     expect(stamp?.message).toContain("strict");
@@ -316,9 +322,11 @@ describe("the Patient Generated Document header", () => {
         }),
       );
       expect(doc.documentType).toBe("patientGeneratedDocument");
-      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.UNKNOWN_DOCUMENT_TEMPLATE);
-      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.REQUIRED_SECTIONS_NOT_EVALUATED);
-      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.REQUIRED_SECTION_MISSING);
+      expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE);
+      expect(codes(doc.warnings)).not.toContain(
+        CCDA_WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED,
+      );
+      expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
       expect(doc.findSection("procedures")).toBeDefined();
     });
   }

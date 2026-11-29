@@ -1,6 +1,6 @@
 /**
  * Tier-2 warning registry and factories for the `@cosyte/ccda` parser
- * pipeline. Consumers compare `warning.code === WARNING_CODES.<CODE>` to
+ * pipeline. Consumers compare `warning.code === CCDA_WARNING_CODES.<CODE>` to
  * narrow and react; the parser uses the factories here to construct every
  * warning it emits so that messages, payload shape, and positional context
  * stay consistent across stages.
@@ -30,95 +30,96 @@
  */
 
 import { CCDA_CONFORMANCE_RELEASE, CCDA_RELEASE_STAMPS, SECTION_KEYS } from "./templates.js";
+import { unprefixedKeys, type UnprefixedKeys } from "./legacy-codes.js";
 import type { CcdaPosition } from "./types.js";
 
 /**
  * Stable string codes for every Tier-2 warning the parser may emit. The
  * registry is typed `as const` so TypeScript infers the exact string
- * literal union for `WarningCode`, there is zero runtime cost and no
+ * literal union for `CcdaWarningCode`, there is zero runtime cost and no
  * magic-string comparisons for consumers. Each code is its own value
  * (`key === value`) so the set survives `Object.values(...)` into a snapshot
  * tripwire. Renaming a code is a **breaking change**.
  *
  * @example
  * ```ts
- * import { parseCcda, WARNING_CODES } from "@cosyte/ccda";
+ * import { parseCcda, CCDA_WARNING_CODES } from "@cosyte/ccda";
  * const doc = parseCcda(raw);
- * if (doc.warnings.some((w) => w.code === WARNING_CODES.UNKNOWN_DOCUMENT_TEMPLATE)) {
+ * if (doc.warnings.some((w) => w.code === CCDA_WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE)) {
  *   // handle an unrecognized document type
  * }
  * ```
  */
-export const WARNING_CODES = {
-  UNKNOWN_DOCUMENT_TEMPLATE: "UNKNOWN_DOCUMENT_TEMPLATE",
-  MISSING_TEMPLATE_ID: "MISSING_TEMPLATE_ID",
-  TEMPLATE_EXTENSION_ABSENT: "TEMPLATE_EXTENSION_ABSENT",
-  TEMPLATE_EXTENSION_UNMODELED_RELEASE: "TEMPLATE_EXTENSION_UNMODELED_RELEASE",
-  REQUIRED_SECTIONS_NOT_EVALUATED: "REQUIRED_SECTIONS_NOT_EVALUATED",
-  UNKNOWN_SECTION_CODE: "UNKNOWN_SECTION_CODE",
-  SECTION_MATCHED_BY_LOINC_FALLBACK: "SECTION_MATCHED_BY_LOINC_FALLBACK",
-  INVALID_NULL_FLAVOR: "INVALID_NULL_FLAVOR",
-  CONTRADICTORY_NULL_FLAVOR: "CONTRADICTORY_NULL_FLAVOR",
-  UNKNOWN_NAMESPACE_PREFIX: "UNKNOWN_NAMESPACE_PREFIX",
-  MALFORMED_DATETIME: "MALFORMED_DATETIME",
-  MULTIPLE_RECORD_TARGETS: "MULTIPLE_RECORD_TARGETS",
-  MISSING_ASSIGNING_AUTHORITY: "MISSING_ASSIGNING_AUTHORITY",
-  UNIDENTIFIED_AUTHOR: "UNIDENTIFIED_AUTHOR",
-  ENCODING_BOM_STRIPPED: "ENCODING_BOM_STRIPPED",
-  NEGATION_VS_NULLFLAVOR_AMBIGUOUS: "NEGATION_VS_NULLFLAVOR_AMBIGUOUS",
-  ALLERGEN_GRANULARITY_SUSPECT: "ALLERGEN_GRANULARITY_SUSPECT",
-  CODE_NARRATIVE_MISMATCH: "CODE_NARRATIVE_MISMATCH",
-  NARRATIVE_REFERENCE_BROKEN: "NARRATIVE_REFERENCE_BROKEN",
-  UNEXPECTED_CODE_SYSTEM: "UNEXPECTED_CODE_SYSTEM",
-  DEPRECATED_CODE_SYSTEM: "DEPRECATED_CODE_SYSTEM",
-  MISSING_CODE_SYSTEM: "MISSING_CODE_SYSTEM",
-  MISSING_CODE_VALUE: "MISSING_CODE_VALUE",
-  MISSING_DOSE_QUANTITY: "MISSING_DOSE_QUANTITY",
-  MISSING_ROUTE_CODE: "MISSING_ROUTE_CODE",
-  MISSING_PRODUCT_CODE: "MISSING_PRODUCT_CODE",
-  MEDICATION_PRODUCT_ARM_UNEXPECTED: "MEDICATION_PRODUCT_ARM_UNEXPECTED",
-  MEDICATION_PRODUCT_ARM_CONFLICT: "MEDICATION_PRODUCT_ARM_CONFLICT",
-  MEDICATION_PRODUCT_ARM_REPEATED: "MEDICATION_PRODUCT_ARM_REPEATED",
-  MEDICATION_PRODUCT_CODE_REPEATED: "MEDICATION_PRODUCT_CODE_REPEATED",
-  MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY: "MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY",
-  MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED: "MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED",
-  PROBLEM_STATUS_INDETERMINATE: "PROBLEM_STATUS_INDETERMINATE",
-  SECTION_PLACEMENT_SUSPECT: "SECTION_PLACEMENT_SUSPECT",
-  SUBJECT_CONTEXT_OVERRIDE: "SUBJECT_CONTEXT_OVERRIDE",
-  NON_UCUM_UNIT: "NON_UCUM_UNIT",
-  UCUM_CASE_SUSPECT: "UCUM_CASE_SUSPECT",
-  MISSING_UNIT_ON_PQ: "MISSING_UNIT_ON_PQ",
-  FREE_TEXT_REFERENCE_RANGE: "FREE_TEXT_REFERENCE_RANGE",
-  RESULT_VALUE_TYPE_UNHANDLED: "RESULT_VALUE_TYPE_UNHANDLED",
-  IMMUNIZATION_REFUSED: "IMMUNIZATION_REFUSED",
-  DEPRECATED_LOINC: "DEPRECATED_LOINC",
-  REQUIRED_SECTION_MISSING: "REQUIRED_SECTION_MISSING",
-  PROCEDURE_MOOD_UNEXPECTED: "PROCEDURE_MOOD_UNEXPECTED",
-  PLANNED_VS_PERFORMED_AMBIGUOUS: "PLANNED_VS_PERFORMED_AMBIGUOUS",
-  MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME: "MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
-  MISSING_SELF_CARE_ACTIVITY: "MISSING_SELF_CARE_ACTIVITY",
-  PLAN_ENTRY_NOT_MODELED: "PLAN_ENTRY_NOT_MODELED",
-  SMOKING_STATUS_UNKNOWN: "SMOKING_STATUS_UNKNOWN",
-  SMOKING_STATUS_CODE_UNRECOGNIZED: "SMOKING_STATUS_CODE_UNRECOGNIZED",
-  SEMANTIC_CODE_INVALID: "SEMANTIC_CODE_INVALID",
-  VALUE_SET_BINDING_VIOLATED: "VALUE_SET_BINDING_VIOLATED",
-  VALUE_SET_BINDING_NOT_EVALUATED: "VALUE_SET_BINDING_NOT_EVALUATED",
-  PROFILE_QUIRK_APPLIED: "PROFILE_QUIRK_APPLIED",
+export const CCDA_WARNING_CODES = {
+  CCDA_UNKNOWN_DOCUMENT_TEMPLATE: "CCDA_UNKNOWN_DOCUMENT_TEMPLATE",
+  CCDA_MISSING_TEMPLATE_ID: "CCDA_MISSING_TEMPLATE_ID",
+  CCDA_TEMPLATE_EXTENSION_ABSENT: "CCDA_TEMPLATE_EXTENSION_ABSENT",
+  CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE: "CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE",
+  CCDA_REQUIRED_SECTIONS_NOT_EVALUATED: "CCDA_REQUIRED_SECTIONS_NOT_EVALUATED",
+  CCDA_UNKNOWN_SECTION_CODE: "CCDA_UNKNOWN_SECTION_CODE",
+  CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK: "CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK",
+  CCDA_INVALID_NULL_FLAVOR: "CCDA_INVALID_NULL_FLAVOR",
+  CCDA_CONTRADICTORY_NULL_FLAVOR: "CCDA_CONTRADICTORY_NULL_FLAVOR",
+  CCDA_UNKNOWN_NAMESPACE_PREFIX: "CCDA_UNKNOWN_NAMESPACE_PREFIX",
+  CCDA_MALFORMED_DATETIME: "CCDA_MALFORMED_DATETIME",
+  CCDA_MULTIPLE_RECORD_TARGETS: "CCDA_MULTIPLE_RECORD_TARGETS",
+  CCDA_MISSING_ASSIGNING_AUTHORITY: "CCDA_MISSING_ASSIGNING_AUTHORITY",
+  CCDA_UNIDENTIFIED_AUTHOR: "CCDA_UNIDENTIFIED_AUTHOR",
+  CCDA_ENCODING_BOM_STRIPPED: "CCDA_ENCODING_BOM_STRIPPED",
+  CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS: "CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS",
+  CCDA_ALLERGEN_GRANULARITY_SUSPECT: "CCDA_ALLERGEN_GRANULARITY_SUSPECT",
+  CCDA_CODE_NARRATIVE_MISMATCH: "CCDA_CODE_NARRATIVE_MISMATCH",
+  CCDA_NARRATIVE_REFERENCE_BROKEN: "CCDA_NARRATIVE_REFERENCE_BROKEN",
+  CCDA_UNEXPECTED_CODE_SYSTEM: "CCDA_UNEXPECTED_CODE_SYSTEM",
+  CCDA_DEPRECATED_CODE_SYSTEM: "CCDA_DEPRECATED_CODE_SYSTEM",
+  CCDA_MISSING_CODE_SYSTEM: "CCDA_MISSING_CODE_SYSTEM",
+  CCDA_MISSING_CODE_VALUE: "CCDA_MISSING_CODE_VALUE",
+  CCDA_MISSING_DOSE_QUANTITY: "CCDA_MISSING_DOSE_QUANTITY",
+  CCDA_MISSING_ROUTE_CODE: "CCDA_MISSING_ROUTE_CODE",
+  CCDA_MISSING_PRODUCT_CODE: "CCDA_MISSING_PRODUCT_CODE",
+  CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED: "CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED",
+  CCDA_MEDICATION_PRODUCT_ARM_CONFLICT: "CCDA_MEDICATION_PRODUCT_ARM_CONFLICT",
+  CCDA_MEDICATION_PRODUCT_ARM_REPEATED: "CCDA_MEDICATION_PRODUCT_ARM_REPEATED",
+  CCDA_MEDICATION_PRODUCT_CODE_REPEATED: "CCDA_MEDICATION_PRODUCT_CODE_REPEATED",
+  CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY: "CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY",
+  CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED: "CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED",
+  CCDA_PROBLEM_STATUS_INDETERMINATE: "CCDA_PROBLEM_STATUS_INDETERMINATE",
+  CCDA_SECTION_PLACEMENT_SUSPECT: "CCDA_SECTION_PLACEMENT_SUSPECT",
+  CCDA_SUBJECT_CONTEXT_OVERRIDE: "CCDA_SUBJECT_CONTEXT_OVERRIDE",
+  CCDA_NON_UCUM_UNIT: "CCDA_NON_UCUM_UNIT",
+  CCDA_UCUM_CASE_SUSPECT: "CCDA_UCUM_CASE_SUSPECT",
+  CCDA_MISSING_UNIT_ON_PQ: "CCDA_MISSING_UNIT_ON_PQ",
+  CCDA_FREE_TEXT_REFERENCE_RANGE: "CCDA_FREE_TEXT_REFERENCE_RANGE",
+  CCDA_RESULT_VALUE_TYPE_UNHANDLED: "CCDA_RESULT_VALUE_TYPE_UNHANDLED",
+  CCDA_IMMUNIZATION_REFUSED: "CCDA_IMMUNIZATION_REFUSED",
+  CCDA_DEPRECATED_LOINC: "CCDA_DEPRECATED_LOINC",
+  CCDA_REQUIRED_SECTION_MISSING: "CCDA_REQUIRED_SECTION_MISSING",
+  CCDA_PROCEDURE_MOOD_UNEXPECTED: "CCDA_PROCEDURE_MOOD_UNEXPECTED",
+  CCDA_PLANNED_VS_PERFORMED_AMBIGUOUS: "CCDA_PLANNED_VS_PERFORMED_AMBIGUOUS",
+  CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME: "CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
+  CCDA_MISSING_SELF_CARE_ACTIVITY: "CCDA_MISSING_SELF_CARE_ACTIVITY",
+  CCDA_PLAN_ENTRY_NOT_MODELED: "CCDA_PLAN_ENTRY_NOT_MODELED",
+  CCDA_SMOKING_STATUS_UNKNOWN: "CCDA_SMOKING_STATUS_UNKNOWN",
+  CCDA_SMOKING_STATUS_CODE_UNRECOGNIZED: "CCDA_SMOKING_STATUS_CODE_UNRECOGNIZED",
+  CCDA_SEMANTIC_CODE_INVALID: "CCDA_SEMANTIC_CODE_INVALID",
+  CCDA_VALUE_SET_BINDING_VIOLATED: "CCDA_VALUE_SET_BINDING_VIOLATED",
+  CCDA_VALUE_SET_BINDING_NOT_EVALUATED: "CCDA_VALUE_SET_BINDING_NOT_EVALUATED",
+  CCDA_PROFILE_QUIRK_APPLIED: "CCDA_PROFILE_QUIRK_APPLIED",
 } as const;
 
 /**
  * Discriminant type for `CcdaWarning.code`. Narrowing a warning by this code
- * guarantees a typo-free comparison against the `WARNING_CODES` registry. The
+ * guarantees a typo-free comparison against the `CCDA_WARNING_CODES` registry. The
  * set is open: a release may add a code, so a `switch` over it keeps a
  * `default` branch.
  *
  * @example
  * ```ts
- * import type { CcdaWarning, WarningCode } from "@cosyte/ccda";
+ * import type { CcdaWarning, CcdaWarningCode } from "@cosyte/ccda";
  * function describe(w: CcdaWarning): string {
- *   const code: WarningCode = w.code;
+ *   const code: CcdaWarningCode = w.code;
  *   switch (code) {
- *     case "UNKNOWN_DOCUMENT_TEMPLATE":
+ *     case "CCDA_UNKNOWN_DOCUMENT_TEMPLATE":
  *       return "unrecognized document type";
  *     default:
  *       return `warning: ${code}`;
@@ -126,7 +127,36 @@ export const WARNING_CODES = {
  * }
  * ```
  */
-export type WarningCode = (typeof WARNING_CODES)[keyof typeof WARNING_CODES];
+export type CcdaWarningCode = (typeof CCDA_WARNING_CODES)[keyof typeof CCDA_WARNING_CODES];
+
+/**
+ * The warning codes keyed by their names before the `CCDA_` prefix, each holding the current code:
+ * `WARNING_CODES.MISSING_DOSE_QUANTITY` is `"CCDA_MISSING_DOSE_QUANTITY"`.
+ *
+ * @deprecated Use {@link CCDA_WARNING_CODES}, whose keys carry the prefix. Removed in the next
+ * minor release.
+ *
+ * @example
+ * ```ts
+ * import { WARNING_CODES } from "@cosyte/ccda";
+ * WARNING_CODES.MISSING_DOSE_QUANTITY; // "CCDA_MISSING_DOSE_QUANTITY"
+ * ```
+ */
+export const WARNING_CODES: UnprefixedKeys<typeof CCDA_WARNING_CODES> =
+  unprefixedKeys(CCDA_WARNING_CODES);
+
+/**
+ * The old name of {@link CcdaWarningCode}.
+ *
+ * @deprecated Use {@link CcdaWarningCode}. Removed in the next minor release.
+ *
+ * @example
+ * ```ts
+ * import type { WarningCode } from "@cosyte/ccda";
+ * const code: WarningCode = "CCDA_MISSING_DOSE_QUANTITY";
+ * ```
+ */
+export type WarningCode = CcdaWarningCode;
 
 /**
  * Data shape for every Tier-2 warning emitted by the parser. Warnings are
@@ -138,14 +168,14 @@ export type WarningCode = (typeof WARNING_CODES)[keyof typeof WARNING_CODES];
  * ```ts
  * import type { CcdaWarning } from "@cosyte/ccda";
  * const w: CcdaWarning = {
- *   code: "UNKNOWN_SECTION_CODE",
+ *   code: "CCDA_UNKNOWN_SECTION_CODE",
  *   message: "The section's LOINC code is not a recognized C-CDA section; retained as narrative-only.",
  *   position: { sectionCode: "99999-9" },
  * };
  * ```
  */
 export interface CcdaWarning {
-  readonly code: WarningCode;
+  readonly code: CcdaWarningCode;
   readonly message: string;
   readonly position: CcdaPosition;
   /**
@@ -159,15 +189,15 @@ export interface CcdaWarning {
   /** The name of the {@link CcdaProfile} that tolerated this warning, when `expected`. */
   readonly profile?: string;
   /**
-   * When `code` is {@link WARNING_CODES.PROFILE_QUIRK_APPLIED}, the original
+   * When `code` is {@link CCDA_WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED}, the original
    * warning code the profile tolerated, so the specific deviation
-   * (`DEPRECATED_LOINC`, `TEMPLATE_EXTENSION_ABSENT`, …) is never lost, only
+   * (`CCDA_DEPRECATED_LOINC`, `CCDA_TEMPLATE_EXTENSION_ABSENT`, …) is never lost, only
    * re-badged as expected.
    */
-  readonly toleratedCode?: WarningCode;
+  readonly toleratedCode?: CcdaWarningCode;
   /**
-   * When `code` is {@link WARNING_CODES.VALUE_SET_BINDING_VIOLATED} or
-   * {@link WARNING_CODES.VALUE_SET_BINDING_NOT_EVALUATED}, the OID of the value
+   * When `code` is {@link CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED} or
+   * {@link CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED}, the OID of the value
    * set the slot's C-CDA binding names.
    *
    * It is a member of {@link BOUND_VALUE_SETS}, a closed list this module owns,
@@ -179,8 +209,8 @@ export interface CcdaWarning {
    */
   readonly valueSet?: BoundValueSet;
   /**
-   * When `code` is {@link WARNING_CODES.VALUE_SET_BINDING_VIOLATED} or
-   * {@link WARNING_CODES.VALUE_SET_BINDING_NOT_EVALUATED}, the release the
+   * When `code` is {@link CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED} or
+   * {@link CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED}, the release the
    * supplying {@link ValueSetSource} declared for the package it answered from.
    *
    * C-CDA states that any valid expansion of a value set is conformant against a
@@ -231,7 +261,7 @@ export const NARRATIVE_SLOTS = [
   "familyHistory",
 ] as const;
 
-/** Which coded slot a `CODE_NARRATIVE_MISMATCH` is about. Closed by construction. @internal */
+/** Which coded slot a `CCDA_CODE_NARRATIVE_MISMATCH` is about. Closed by construction. @internal */
 export type NarrativeSlot = (typeof NARRATIVE_SLOTS)[number];
 
 /**
@@ -249,7 +279,7 @@ export type NarrativeSlot = (typeof NARRATIVE_SLOTS)[number];
  * rather than by the next author's memory.** `CcdaWarning.valueSet` can only
  * ever be a member of this list, so no document value can reach it: the
  * `@codeSystem` OID a sender controls is not assignable to
- * {@link BoundValueSet}, and `MISSING_CODE_SYSTEM` says what happens to a value
+ * {@link BoundValueSet}, and `CCDA_MISSING_CODE_SYSTEM` says what happens to a value
  * whose system is anything else.
  *
  * @internal
@@ -281,7 +311,7 @@ export const BOUND_VALUE_SETS = [
 export type BoundValueSet = (typeof BOUND_VALUE_SETS)[number];
 
 /**
- * The two structural loci a `SUBJECT_CONTEXT_OVERRIDE` warning can name: the
+ * The two structural loci a `CCDA_SUBJECT_CONTEXT_OVERRIDE` warning can name: the
  * top-level `<entry>` that a subject declaration governs, or the `<section>`
  * that declares one and governs no entry anywhere beneath it.
  *
@@ -296,7 +326,7 @@ export type BoundValueSet = (typeof BOUND_VALUE_SETS)[number];
 export const SUBJECT_LOCI = ["entry", "section"] as const;
 
 /**
- * Which structural locus a `SUBJECT_CONTEXT_OVERRIDE` is about. Closed by
+ * Which structural locus a `CCDA_SUBJECT_CONTEXT_OVERRIDE` is about. Closed by
  * construction. (No `@example` import here, deliberately: this type is not on
  * the package entry point.)
  *
@@ -305,7 +335,7 @@ export const SUBJECT_LOCI = ["entry", "section"] as const;
 export type SubjectLocus = (typeof SUBJECT_LOCI)[number];
 
 /**
- * The entry templates a `PLAN_ENTRY_NOT_MODELED` warning can be about: the
+ * The entry templates a `CCDA_PLAN_ENTRY_NOT_MODELED` warning can be about: the
  * three the Plan of Treatment Section (and the Planned Intervention Act) admit
  * that this package recognizes but does not return as a `PlannedItem`.
  *
@@ -332,7 +362,7 @@ export const UNMODELED_PLAN_ENTRIES = [
 ] as const;
 
 /**
- * Which admitted-but-unmodelled template a `PLAN_ENTRY_NOT_MODELED` is about.
+ * Which admitted-but-unmodelled template a `CCDA_PLAN_ENTRY_NOT_MODELED` is about.
  * Closed by construction. (No `@example` import here, deliberately: this type is
  * not on the package entry point, and citing one that does not resolve is the
  * open `@example` defect this repo already has filed.)
@@ -343,7 +373,7 @@ export type UnmodeledPlanEntry = (typeof UNMODELED_PLAN_ENTRIES)[number];
 
 /**
  * The frozen message registry: every string this module can put on a
- * `CcdaWarning.message`, one entry per {@link WarningCode}.
+ * `CcdaWarning.message`, one entry per {@link CcdaWarningCode}.
  *
  * Six codes additionally carry a per-{@link CodeSlot} variant, two a
  * per-section-key variant, one a per-datatype variant, one a per-release-stamp
@@ -354,110 +384,113 @@ export type UnmodeledPlanEntry = (typeof UNMODELED_PLAN_ENTRIES)[number];
  *
  * @internal
  */
-export const WARNING_MESSAGES: Readonly<Record<WarningCode, string>> = Object.freeze({
-  UNKNOWN_DOCUMENT_TEMPLATE:
+export const WARNING_MESSAGES: Readonly<Record<CcdaWarningCode, string>> = Object.freeze({
+  CCDA_UNKNOWN_DOCUMENT_TEMPLATE:
     "The root templateId set names no recognized C-CDA R2.1 document type; parsed as a generic ClinicalDocument.",
-  MISSING_TEMPLATE_ID: "The element carries no templateId; recognition fell back to other signals.",
-  TEMPLATE_EXTENSION_ABSENT:
+  CCDA_MISSING_TEMPLATE_ID:
+    "The element carries no templateId; recognition fell back to other signals.",
+  CCDA_TEMPLATE_EXTENSION_ABSENT:
     "The recognized templateId carries no @extension version stamp; matched by root alone (may pre-date R2.1).",
-  TEMPLATE_EXTENSION_UNMODELED_RELEASE:
+  CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE:
     "The recognized templateId carries an @extension version stamp this library does not model; these conformance tables target C-CDA R2.1, so the document is parsed leniently, nothing is refused, and no R2.1-scoped required-section claim is made about it.",
-  REQUIRED_SECTIONS_NOT_EVALUATED:
-    "The document type's required-section (SHALL) obligations were not evaluated: the templateId that resolved the type names a C-CDA release this library does not model, and the R2.1-scoped tables here do not reach it. No REQUIRED_SECTION_MISSING is reported for this document, and the absence of one says nothing about which sections it carries.",
-  UNKNOWN_SECTION_CODE:
+  CCDA_REQUIRED_SECTIONS_NOT_EVALUATED:
+    "The document type's required-section (SHALL) obligations were not evaluated: the templateId that resolved the type names a C-CDA release this library does not model, and the R2.1-scoped tables here do not reach it. No CCDA_REQUIRED_SECTION_MISSING is reported for this document, and the absence of one says nothing about which sections it carries.",
+  CCDA_UNKNOWN_SECTION_CODE:
     "The section's LOINC code is not a recognized C-CDA section; retained as narrative-only.",
-  SECTION_MATCHED_BY_LOINC_FALLBACK:
+  CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK:
     "Section identified by its LOINC code fallback (no recognized templateId present).",
-  INVALID_NULL_FLAVOR:
+  CCDA_INVALID_NULL_FLAVOR:
     "The nullFlavor token is not in the HL7 v3 NullFlavor code system; preserved verbatim.",
-  CONTRADICTORY_NULL_FLAVOR:
+  CCDA_CONTRADICTORY_NULL_FLAVOR:
     "The element declares a nullFlavor and asserts a value at the same time; the document contradicts itself, so the value is preserved verbatim but never read as the field's value.",
-  UNKNOWN_NAMESPACE_PREFIX:
+  CCDA_UNKNOWN_NAMESPACE_PREFIX:
     "An element outside the recognized v3/xsi/sdtc namespaces, or in no namespace at all, was found; the node is retained and reported once per distinct namespace.",
-  MALFORMED_DATETIME:
+  CCDA_MALFORMED_DATETIME:
     "Value does not match the HL7 v3 TS datetime shape; raw preserved, parsed date left undefined.",
-  MULTIPLE_RECORD_TARGETS:
+  CCDA_MULTIPLE_RECORD_TARGETS:
     "ClinicalDocument carries more than one recordTarget element; getPatient() resolves the first and header.recordTargets carries them all.",
-  MISSING_ASSIGNING_AUTHORITY: "Patient identifier has a root OID but no assigningAuthorityName.",
-  UNIDENTIFIED_AUTHOR:
+  CCDA_MISSING_ASSIGNING_AUTHORITY:
+    "Patient identifier has a root OID but no assigningAuthorityName.",
+  CCDA_UNIDENTIFIED_AUTHOR:
     "An author participation carries neither an assignedPerson nor an assignedAuthoringDevice, so nothing in it names who authored the content; the participation is surfaced as present and marked unidentified, it is never omitted from the header or from a reading inherited from it, and no identity is inferred for it from any other participation.",
-  ENCODING_BOM_STRIPPED: "A UTF-8 byte-order mark was stripped from the head of the input.",
-  NEGATION_VS_NULLFLAVOR_AMBIGUOUS:
+  CCDA_ENCODING_BOM_STRIPPED: "A UTF-8 byte-order mark was stripped from the head of the input.",
+  CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS:
     'Act carries both negationInd="true" and a nullFlavor; modeled as distinct fields, not collapsed.',
-  ALLERGEN_GRANULARITY_SUSPECT:
+  CCDA_ALLERGEN_GRANULARITY_SUSPECT:
     "Allergen appears coded at product level where an ingredient-level concept is expected; granularity flagged.",
-  CODE_NARRATIVE_MISMATCH:
+  CCDA_CODE_NARRATIVE_MISMATCH:
     "A coded value and its referenced narrative disagree; both preserved, no winner chosen.",
-  NARRATIVE_REFERENCE_BROKEN:
+  CCDA_NARRATIVE_REFERENCE_BROKEN:
     "The narrative reference does not resolve to any ID in the section narrative.",
-  UNEXPECTED_CODE_SYSTEM: "The code system OID is not expected for this slot; value preserved.",
-  DEPRECATED_CODE_SYSTEM:
+  CCDA_UNEXPECTED_CODE_SYSTEM:
+    "The code system OID is not expected for this slot; value preserved.",
+  CCDA_DEPRECATED_CODE_SYSTEM:
     "The code system OID is deprecated for this slot; prefer its modern successor. Value preserved.",
-  MISSING_CODE_SYSTEM:
+  CCDA_MISSING_CODE_SYSTEM:
     "The coded value has a @code but no @codeSystem, so the symbol names no terminology; value preserved verbatim, system never inferred, and terminology validation is impossible for it.",
-  MISSING_CODE_VALUE:
+  CCDA_MISSING_CODE_VALUE:
     "The coded value is present but asserts no @code and no @nullFlavor, so nothing distinguishes an absent concept from a lost one; value preserved verbatim, no code inferred.",
-  MISSING_DOSE_QUANTITY:
+  CCDA_MISSING_DOSE_QUANTITY:
     "Medication activity has no doseQuantity; dose preserved as absent, never defaulted.",
-  MISSING_ROUTE_CODE:
+  CCDA_MISSING_ROUTE_CODE:
     "Medication activity has no routeCode; route preserved as absent, never defaulted.",
-  MISSING_PRODUCT_CODE:
+  CCDA_MISSING_PRODUCT_CODE:
     "Substance administration has no coded product on any manufacturedProduct arm the parser reads; the product is preserved as absent, never inferred from narrative or from the entry's other fields.",
-  MEDICATION_PRODUCT_ARM_UNEXPECTED:
-    "manufacturedProduct carries the manufacturedLabeledDrug arm, which C-CDA's medication templates are not written around; the arm is flagged, and unless a companion warning says the product was withheld (MEDICATION_PRODUCT_ARM_CONFLICT), absent (MISSING_PRODUCT_CODE) or unnamed (MISSING_CODE_VALUE) the product code was read and checked as usual.",
-  MEDICATION_PRODUCT_ARM_CONFLICT:
+  CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED:
+    "manufacturedProduct carries the manufacturedLabeledDrug arm, which C-CDA's medication templates are not written around; the arm is flagged, and unless a companion warning says the product was withheld (CCDA_MEDICATION_PRODUCT_ARM_CONFLICT), absent (CCDA_MISSING_PRODUCT_CODE) or unnamed (CCDA_MISSING_CODE_VALUE) the product code was read and checked as usual.",
+  CCDA_MEDICATION_PRODUCT_ARM_CONFLICT:
     "manufacturedProduct carries arms (manufacturedMaterial / manufacturedLabeledDrug, including repeated ones) whose codings name different products, counting each arm's <translation> alternates: they share no coding, or, where both arms name their product only through translations, each also names a coding the other does not and two of those are in the same code system under different symbols. The document contradicts itself and nothing in it ranks the arms, so no product code is selected (every arm survives serialization verbatim).",
-  MEDICATION_PRODUCT_ARM_REPEATED:
-    "manufacturedProduct carries more than one arm of the same kind (manufacturedMaterial or manufacturedLabeledDrug), which CDA R2 models as a choice of one participant; the repeat is reported rather than absorbed, and whether the repeated arms agree is answered separately by MEDICATION_PRODUCT_ARM_CONFLICT.",
-  MEDICATION_PRODUCT_CODE_REPEATED:
-    "The product arm at this position carries more than one <code>, which CDA R2 models as at most one per arm; the repeat is reported rather than absorbed, every <code> on the arm is compared, and whether they agree is answered separately by MEDICATION_PRODUCT_ARM_CONFLICT. No <code> after the first on an arm is ever selected as the product.",
-  MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY:
+  CCDA_MEDICATION_PRODUCT_ARM_REPEATED:
+    "manufacturedProduct carries more than one arm of the same kind (manufacturedMaterial or manufacturedLabeledDrug), which CDA R2 models as a choice of one participant; the repeat is reported rather than absorbed, and whether the repeated arms agree is answered separately by CCDA_MEDICATION_PRODUCT_ARM_CONFLICT.",
+  CCDA_MEDICATION_PRODUCT_CODE_REPEATED:
+    "The product arm at this position carries more than one <code>, which CDA R2 models as at most one per arm; the repeat is reported rather than absorbed, every <code> on the arm is compared, and whether they agree is answered separately by CCDA_MEDICATION_PRODUCT_ARM_CONFLICT. No <code> after the first on an arm is ever selected as the product.",
+  CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY:
     "No manufacturedProduct arm's lead <code> asserts a primary @code, and the product is named in a <translation> alternate at this position; selection reads each arm's lead <code> only, and translations are preserved and re-serialized but are never slot-checked, so no product code is selected.",
-  MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED:
+  CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED:
     "The medication carries effectiveTime siblings that could not be classified as duration vs frequency; all preserved.",
-  PROBLEM_STATUS_INDETERMINATE:
+  CCDA_PROBLEM_STATUS_INDETERMINATE:
     "Problem concern statusCode is missing or unrecognized; active/resolved state is indeterminate.",
-  SECTION_PLACEMENT_SUSPECT:
+  CCDA_SECTION_PLACEMENT_SUSPECT:
     "An entry template was found in a section it does not belong to; extracted but flagged.",
-  SUBJECT_CONTEXT_OVERRIDE:
+  CCDA_SUBJECT_CONTEXT_OVERRIDE:
     "A subject declaration governs clinical content here. CDA R2 makes a subject the primary target of the statements it governs, so the content it governs is not the document's record target's own; it is withheld from every read path that promises the record target's data rather than attributed to that patient, and it survives unchanged in the re-serialized document. What the declaration names is never compared with the record target.",
-  NON_UCUM_UNIT:
+  CCDA_NON_UCUM_UNIT:
     "The @unit is not a well-formed UCUM unit; unit and value preserved verbatim, never normalized.",
-  UCUM_CASE_SUSPECT:
+  CCDA_UCUM_CASE_SUSPECT:
     "The @unit looks like a letter-case slip of a canonical UCUM unit; value preserved, review the casing.",
-  MISSING_UNIT_ON_PQ:
+  CCDA_MISSING_UNIT_ON_PQ:
     "Physical-quantity value has a numeric value but no @unit; preserved as dimensionless, never defaulted.",
-  FREE_TEXT_REFERENCE_RANGE:
+  CCDA_FREE_TEXT_REFERENCE_RANGE:
     "Reference range is free text, not a structured low/high interval; preserved as text, not numerically comparable.",
-  RESULT_VALUE_TYPE_UNHANDLED:
+  CCDA_RESULT_VALUE_TYPE_UNHANDLED:
     "The observation value's xsi:type is not specialized; it is read as unsupported, keeping the type name and any text content. Content held in the value's attributes or child elements is not in the model and survives only in the re-serialized document.",
-  IMMUNIZATION_REFUSED:
+  CCDA_IMMUNIZATION_REFUSED:
     'Immunization activity carries negationInd="true" (vaccine not administered / refused); modeled as refused, never as given.',
-  DEPRECATED_LOINC:
+  CCDA_DEPRECATED_LOINC:
     "The observation's LOINC code is deprecated; prefer its current successor. Code preserved.",
-  REQUIRED_SECTION_MISSING:
+  CCDA_REQUIRED_SECTION_MISSING:
     "The document type requires a section (SHALL) that was not found; parsed without it. missingRequiredSections() names the full set.",
-  PROCEDURE_MOOD_UNEXPECTED:
+  CCDA_PROCEDURE_MOOD_UNEXPECTED:
     "The procedure's moodCode is neither a performed (EVN) nor a recognized planned mood; extracted but unclassified.",
-  PLANNED_VS_PERFORMED_AMBIGUOUS:
+  CCDA_PLANNED_VS_PERFORMED_AMBIGUOUS:
     "Procedure entry has no moodCode; performed (EVN) vs planned (INT) is ambiguous, never conflated, left unclassified.",
-  MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME:
+  CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME:
     "A Planned Medication Activity was just written with no effectiveTime, which the template makes a SHALL (exactly one, CONF:1098-30468): the caller supplied none and this library never fabricates a date, so the act is emitted short that element and says nothing about when the drug is to be given. Only content the emitting call itself wrote is checked, so the absence of this warning says nothing about sections that call did not write.",
-  MISSING_SELF_CARE_ACTIVITY:
+  CCDA_MISSING_SELF_CARE_ACTIVITY:
     "A Functional Status Organizer was asked for with no Self-Care Activities (ADL and IADL) observation, which its template SHALL contain at least one of (CONF:1098-31432): this library never fabricates an assessment nobody performed and never claims a template a document does not satisfy, so the organizer was not written and its findings were written as standalone Functional Status Observations instead. Every finding is in the document and reads back unchanged; the grouping, its categorization code and its effectiveTime are not. Supply at least one self-care activity to have the organizer written.",
-  PLAN_ENTRY_NOT_MODELED:
+  CCDA_PLAN_ENTRY_NOT_MODELED:
     "An entry template the Plan of Treatment reading admits was found where planned items are read (a section entry, or an act nested in a Planned Intervention Act); this parser recognizes it but does not model it as a planned item, so it is excluded from getPlannedItems(), reaches no other model field, and survives only in the re-serialized document.",
-  SMOKING_STATUS_UNKNOWN:
+  CCDA_SMOKING_STATUS_UNKNOWN:
     'Smoking status is recorded as unknown (nullFlavor or an "unknown" SNOMED concept); preserved, flagged as unknown.',
-  SMOKING_STATUS_CODE_UNRECOGNIZED:
+  CCDA_SMOKING_STATUS_CODE_UNRECOGNIZED:
     "The smoking status code is not in the recognized Smoking Status value set; preserved verbatim.",
-  SEMANTIC_CODE_INVALID:
+  CCDA_SEMANTIC_CODE_INVALID:
     "The supplied terminology adapter reports the code is not a valid member of its system; code preserved verbatim, never coerced.",
-  VALUE_SET_BINDING_VIOLATED:
+  CCDA_VALUE_SET_BINDING_VIOLATED:
     "The supplied value-set source reports the code is not a member of the value set C-CDA R2.1 binds this slot to with a Required (SHALL) binding, which makes it a conformance violation rather than a preference; code preserved verbatim, never coerced. The bound value set's OID is on `valueSet` and the release it was checked against on `valueSetRelease`, because any valid expansion of a value set is conformant and the verdict is only ever about the expansion that answered.",
-  VALUE_SET_BINDING_NOT_EVALUATED:
+  CCDA_VALUE_SET_BINDING_NOT_EVALUATED:
     "The supplied value-set source holds no expansion for the value set C-CDA R2.1 binds this slot to, so membership was not evaluated: no non-membership is reported here and this silence says nothing about whether the code is a member. The bound value set's OID is on `valueSet` and the answering package's release on `valueSetRelease`.",
-  PROFILE_QUIRK_APPLIED:
+  CCDA_PROFILE_QUIRK_APPLIED:
     "An active profile expected this deviation and downgraded it; the deviation's own code is on `toleratedCode`, the tolerating profile on `profile`, and `expected` is set.",
 });
 
@@ -541,7 +574,7 @@ const REQUIRED_SECTION_MISSING_BY_SECTION = tableOver(
 );
 
 /**
- * One wording per version stamp a `TEMPLATE_EXTENSION_UNMODELED_RELEASE` may
+ * One wording per version stamp a `CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE` may
  * *name*: the members of this package's closed release table other than the one
  * it targets. That is the `2024-05-01` stamp alone, the one whose required
  * sections are read against C-CDA 5.0.0, and the wording says so; a stamp added
@@ -563,7 +596,7 @@ const TEMPLATE_EXTENSION_UNMODELED_RELEASE_BY_STAMP: Readonly<Record<string, str
       CCDA_RELEASE_STAMPS.filter((entry) => entry.release !== CCDA_CONFORMANCE_RELEASE).map(
         (entry) => [
           entry.stamp,
-          `The recognized templateId carries the C-CDA document-template version stamp ${entry.stamp}, which names release ${entry.release}; its required sections are checked against the C-CDA 5.0.0 document profiles where 5.0.0 has the document type, but its sections and entries are read with the C-CDA ${CCDA_CONFORMANCE_RELEASE} catalogs, so content added after ${CCDA_CONFORMANCE_RELEASE} may be kept as narrative only. The document is parsed leniently, but a required section it lacks is a REQUIRED_SECTION_MISSING, which strict mode throws on and editCcda refuses an edit over.`,
+          `The recognized templateId carries the C-CDA document-template version stamp ${entry.stamp}, which names release ${entry.release}; its required sections are checked against the C-CDA 5.0.0 document profiles where 5.0.0 has the document type, but its sections and entries are read with the C-CDA ${CCDA_CONFORMANCE_RELEASE} catalogs, so content added after ${CCDA_CONFORMANCE_RELEASE} may be kept as narrative only. The document is parsed leniently, but a required section it lacks is a CCDA_REQUIRED_SECTION_MISSING, which strict mode throws on and editCcda refuses an edit over.`,
         ],
       ),
     ),
@@ -626,7 +659,7 @@ const SUBJECT_CONTEXT_OVERRIDE_BY_LOCUS: Readonly<Record<string, string>> = tabl
 );
 
 /**
- * The `PLAN_ENTRY_NOT_MODELED` wording for a Goal Observation, which is reported
+ * The `CCDA_PLAN_ENTRY_NOT_MODELED` wording for a Goal Observation, which is reported
  * wherever it is a section's direct entry rather than only where planned items
  * are read. @internal
  */
@@ -634,7 +667,7 @@ const PLAN_ENTRY_NOT_MODELED_GOAL =
   "A Goal Observation template was found as a section entry; this parser recognizes it but does not model it, so it reaches no model field and survives only in the re-serialized document.";
 
 /**
- * The `MISSING_TEMPLATE_ID` wording for a section entry's clinical statement.
+ * The `CCDA_MISSING_TEMPLATE_ID` wording for a section entry's clinical statement.
  * The generic wording says recognition fell back to other signals, which is true
  * of a document root or a section and false of an entry: entries are recognized
  * by templateId alone, so an entry with none is not read at all. @internal
@@ -642,10 +675,10 @@ const PLAN_ENTRY_NOT_MODELED_GOAL =
 const MISSING_TEMPLATE_ID_ON_ENTRY =
   "A section entry's clinical statement carries no templateId; entries are recognized by templateId alone, so this one reaches no model field and survives only in the re-serialized document.";
 
-/** The two arm-relative wordings of `MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY`. @internal */
+/** The two arm-relative wordings of `CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY`. @internal */
 const TRANSLATION_ONLY_BY_ARM = Object.freeze({
-  selected: `${WARNING_MESSAGES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY} The coding is somewhere on the returned CD's translation list rather than on its code (search the list, the first entry need not be the one naming the product).`,
-  otherArm: `${WARNING_MESSAGES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY} This arm is not the one returned as the product CD, so the coding is reachable only in the re-serialized document.`,
+  selected: `${WARNING_MESSAGES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY} The coding is somewhere on the returned CD's translation list rather than on its code (search the list, the first entry need not be the one naming the product).`,
+  otherArm: `${WARNING_MESSAGES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY} This arm is not the one returned as the product CD, so the coding is reachable only in the re-serialized document.`,
 });
 
 /**
@@ -677,7 +710,7 @@ export const ALL_WARNING_MESSAGES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Build an `UNKNOWN_DOCUMENT_TEMPLATE` warning. Emitted when the document's
+ * Build an `CCDA_UNKNOWN_DOCUMENT_TEMPLATE` warning. Emitted when the document's
  * root `templateId` set contains no OID matching one of the 12 recognized
  * C-CDA R2.1 document types, the document is still parsed as a generic
  * ClinicalDocument.
@@ -692,14 +725,14 @@ export const ALL_WARNING_MESSAGES: ReadonlySet<string> = new Set([
  */
 export function unknownDocumentTemplate(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.UNKNOWN_DOCUMENT_TEMPLATE,
-    message: WARNING_MESSAGES.UNKNOWN_DOCUMENT_TEMPLATE,
+    code: CCDA_WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE,
+    message: WARNING_MESSAGES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE,
     position,
   };
 }
 
 /**
- * Build a `MISSING_TEMPLATE_ID` warning. Emitted when an element that should
+ * Build a `CCDA_MISSING_TEMPLATE_ID` warning. Emitted when an element that should
  * carry a `templateId` (the ClinicalDocument root or a section) has none,
  * recognition falls back to other signals (e.g. a section's LOINC code).
  *
@@ -713,14 +746,14 @@ export function unknownDocumentTemplate(position: CcdaPosition): CcdaWarning {
  */
 export function missingTemplateId(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.MISSING_TEMPLATE_ID,
-    message: WARNING_MESSAGES.MISSING_TEMPLATE_ID,
+    code: CCDA_WARNING_CODES.CCDA_MISSING_TEMPLATE_ID,
+    message: WARNING_MESSAGES.CCDA_MISSING_TEMPLATE_ID,
     position,
   };
 }
 
 /**
- * Build a `MISSING_TEMPLATE_ID` warning for a section entry. Emitted when the
+ * Build a `CCDA_MISSING_TEMPLATE_ID` warning for a section entry. Emitted when the
  * clinical statement inside a section's direct `<entry>` carries no
  * `templateId`. Every entry family is routed by `templateId`, so such an entry
  * reaches no model field; this is what says so, at the statement that holds the
@@ -737,14 +770,14 @@ export function missingTemplateId(position: CcdaPosition): CcdaWarning {
  */
 export function missingEntryTemplateId(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.MISSING_TEMPLATE_ID,
+    code: CCDA_WARNING_CODES.CCDA_MISSING_TEMPLATE_ID,
     message: MISSING_TEMPLATE_ID_ON_ENTRY,
     position,
   };
 }
 
 /**
- * Build a `TEMPLATE_EXTENSION_ABSENT` warning. Emitted when a recognized
+ * Build a `CCDA_TEMPLATE_EXTENSION_ABSENT` warning. Emitted when a recognized
  * `templateId` root is present but carries no `@extension` (the R2.1 version
  * stamp, e.g. `2015-08-01`), the template is matched by root alone and may
  * be an earlier release.
@@ -759,24 +792,24 @@ export function missingEntryTemplateId(position: CcdaPosition): CcdaWarning {
  */
 export function templateExtensionAbsent(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.TEMPLATE_EXTENSION_ABSENT,
-    message: WARNING_MESSAGES.TEMPLATE_EXTENSION_ABSENT,
+    code: CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
+    message: WARNING_MESSAGES.CCDA_TEMPLATE_EXTENSION_ABSENT,
     position,
   };
 }
 
 /**
- * Build a `TEMPLATE_EXTENSION_UNMODELED_RELEASE` warning. Emitted when the
+ * Build a `CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE` warning. Emitted when the
  * `templateId` that resolved the document type carries an `@extension` that is
  * present but is **not** the R2.1 stamp: the document was written for some other
  * release, and this package's conformance tables are C-CDA
  * {@link CCDA_CONFORMANCE_RELEASE}.
  *
- * **This is a distinct code from `TEMPLATE_EXTENSION_ABSENT`, and that is the
- * whole point of it.** Through `0.0.15` this case drew `TEMPLATE_EXTENSION_ABSENT`,
+ * **This is a distinct code from `CCDA_TEMPLATE_EXTENSION_ABSENT`, and that is the
+ * whole point of it.** Through `0.0.15` this case drew `CCDA_TEMPLATE_EXTENSION_ABSENT`,
  * whose frozen message says the templateId "carries no @extension version stamp"
  * and "may pre-date R2.1"; for a document stamped `2024-05-01` both halves are
- * false. `TEMPLATE_EXTENSION_ABSENT` keeps that narrower meaning unchanged.
+ * false. `CCDA_TEMPLATE_EXTENSION_ABSENT` keeps that narrower meaning unchanged.
  *
  * `stamp` is compared against {@link CCDA_RELEASE_STAMPS} and is **never
  * echoed**: a member selects a wording this module owns that names the stamp and
@@ -792,7 +825,7 @@ export function templateExtensionAbsent(position: CcdaPosition): CcdaWarning {
  * @example
  * ```ts
  * const w = templateExtensionUnmodeledRelease({ path: "/ClinicalDocument" }, "2024-05-01");
- * w.code; // "TEMPLATE_EXTENSION_UNMODELED_RELEASE"
+ * w.code; // "CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE"
  * ```
  *
  * @internal
@@ -802,18 +835,18 @@ export function templateExtensionUnmodeledRelease(
   stamp: string,
 ): CcdaWarning {
   return {
-    code: WARNING_CODES.TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+    code: CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
     message: variant(
       TEMPLATE_EXTENSION_UNMODELED_RELEASE_BY_STAMP,
       stamp,
-      WARNING_MESSAGES.TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+      WARNING_MESSAGES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
     ),
     position,
   };
 }
 
 /**
- * Build a `REQUIRED_SECTIONS_NOT_EVALUATED` warning. Emitted once for a document
+ * Build a `CCDA_REQUIRED_SECTIONS_NOT_EVALUATED` warning. Emitted once for a document
  * whose type is recognized and whose resolving `templateId` names a C-CDA release
  * this package does not model, or names `2024-05-01` on a type C-CDA 5.0.0 does
  * not publish (Diagnostic Imaging Report): the required-section (SHALL) obligation is
@@ -824,7 +857,7 @@ export function templateExtensionUnmodeledRelease(
  * scoped by a Schematron context predicate carrying `@extension="2015-08-01"`,
  * so a document stamped for a later release used to take the R1.1-origin
  * *reduction*: a `2024-05-01` CCD missing Social History and Vital Signs drew no
- * `REQUIRED_SECTION_MISSING` at all, because the library had classified a
+ * `CCDA_REQUIRED_SECTION_MISSING` at all, because the library had classified a
  * document from the future as one from the past.
  *
  * (No `@cosyte/ccda` import in the example, deliberately: this factory is not on
@@ -834,21 +867,21 @@ export function templateExtensionUnmodeledRelease(
  * @example
  * ```ts
  * const w = requiredSectionsNotEvaluated({ path: "/ClinicalDocument" });
- * w.code; // "REQUIRED_SECTIONS_NOT_EVALUATED"
+ * w.code; // "CCDA_REQUIRED_SECTIONS_NOT_EVALUATED"
  * ```
  *
  * @internal
  */
 export function requiredSectionsNotEvaluated(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.REQUIRED_SECTIONS_NOT_EVALUATED,
-    message: WARNING_MESSAGES.REQUIRED_SECTIONS_NOT_EVALUATED,
+    code: CCDA_WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED,
+    message: WARNING_MESSAGES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED,
     position,
   };
 }
 
 /**
- * Build an `UNKNOWN_SECTION_CODE` warning. Emitted when a section's LOINC
+ * Build an `CCDA_UNKNOWN_SECTION_CODE` warning. Emitted when a section's LOINC
  * `code` is not one of the recognized C-CDA section codes and no recognized
  * `templateId` identified it either, the section is retained as
  * narrative-only.
@@ -863,14 +896,14 @@ export function requiredSectionsNotEvaluated(position: CcdaPosition): CcdaWarnin
  */
 export function unknownSectionCode(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.UNKNOWN_SECTION_CODE,
-    message: WARNING_MESSAGES.UNKNOWN_SECTION_CODE,
+    code: CCDA_WARNING_CODES.CCDA_UNKNOWN_SECTION_CODE,
+    message: WARNING_MESSAGES.CCDA_UNKNOWN_SECTION_CODE,
     position,
   };
 }
 
 /**
- * Build a `SECTION_MATCHED_BY_LOINC_FALLBACK` warning. Emitted when a section
+ * Build a `CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK` warning. Emitted when a section
  * carried no recognized `templateId` but its LOINC `code` matched a known
  * C-CDA section, recognition succeeded via the fallback path.
  *
@@ -884,14 +917,14 @@ export function unknownSectionCode(position: CcdaPosition): CcdaWarning {
  */
 export function sectionMatchedByLoincFallback(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.SECTION_MATCHED_BY_LOINC_FALLBACK,
-    message: WARNING_MESSAGES.SECTION_MATCHED_BY_LOINC_FALLBACK,
+    code: CCDA_WARNING_CODES.CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK,
+    message: WARNING_MESSAGES.CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK,
     position,
   };
 }
 
 /**
- * Build an `INVALID_NULL_FLAVOR` warning. Emitted when an element's
+ * Build an `CCDA_INVALID_NULL_FLAVOR` warning. Emitted when an element's
  * `@nullFlavor` attribute carries a token outside the HL7 v3 NullFlavor code
  * system (`2.16.840.1.113883.5.1008`), the value is preserved verbatim but
  * flagged as non-conforming.
@@ -906,14 +939,14 @@ export function sectionMatchedByLoincFallback(position: CcdaPosition): CcdaWarni
  */
 export function invalidNullFlavor(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.INVALID_NULL_FLAVOR,
-    message: WARNING_MESSAGES.INVALID_NULL_FLAVOR,
+    code: CCDA_WARNING_CODES.CCDA_INVALID_NULL_FLAVOR,
+    message: WARNING_MESSAGES.CCDA_INVALID_NULL_FLAVOR,
     position,
   };
 }
 
 /**
- * Build a `CONTRADICTORY_NULL_FLAVOR` warning. Emitted when an HL7 v3 datatype
+ * Build a `CCDA_CONTRADICTORY_NULL_FLAVOR` warning. Emitted when an HL7 v3 datatype
  * element declares a `@nullFlavor` **and** asserts a value in the same breath,
  * e.g. `<doseQuantity nullFlavor="UNK" value="10" unit="mg"/>`. The document
  * says two incompatible things about one field: "this quantity is unknown" and
@@ -931,7 +964,7 @@ export function invalidNullFlavor(position: CcdaPosition): CcdaWarning {
  * still carried on the returned value, beside the `nullFlavor`. What the parser
  * declines to do is *manufacture* a computable reading it has been told is not
  * the document's value: on `PQ` the parsed `value` number and on `TS` the
- * resolved `date` are withheld, exactly as `MALFORMED_DATETIME` already
+ * resolved `date` are withheld, exactly as `CCDA_MALFORMED_DATETIME` already
  * withholds `TS.date`, since in both cases the verbatim `raw` survives beside
  * the omission so the caller loses nothing. See {@link parsePq} for the full
  * rule and its argued limits.
@@ -955,18 +988,18 @@ export function invalidNullFlavor(position: CcdaPosition): CcdaWarning {
  */
 export function contradictoryNullFlavor(position: CcdaPosition, datatype: string): CcdaWarning {
   return {
-    code: WARNING_CODES.CONTRADICTORY_NULL_FLAVOR,
+    code: CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
     message: variant(
       CONTRADICTORY_NULL_FLAVOR_BY_DATATYPE,
       datatype,
-      WARNING_MESSAGES.CONTRADICTORY_NULL_FLAVOR,
+      WARNING_MESSAGES.CCDA_CONTRADICTORY_NULL_FLAVOR,
     ),
     position,
   };
 }
 
 /**
- * Build an `UNKNOWN_NAMESPACE_PREFIX` warning. Emitted when an **element** is in
+ * Build an `CCDA_UNKNOWN_NAMESPACE_PREFIX` warning. Emitted when an **element** is in
  * a namespace the parser does not recognize (anything outside `urn:hl7-org:v3`,
  * the XSI namespace and `urn:hl7-org:sdtc`, including an element carrying no
  * namespace at all), the node is still retained and round-trips through
@@ -991,14 +1024,14 @@ export function contradictoryNullFlavor(position: CcdaPosition, datatype: string
  */
 export function unknownNamespacePrefix(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.UNKNOWN_NAMESPACE_PREFIX,
-    message: WARNING_MESSAGES.UNKNOWN_NAMESPACE_PREFIX,
+    code: CCDA_WARNING_CODES.CCDA_UNKNOWN_NAMESPACE_PREFIX,
+    message: WARNING_MESSAGES.CCDA_UNKNOWN_NAMESPACE_PREFIX,
     position,
   };
 }
 
 /**
- * Build a `MALFORMED_DATETIME` warning. Emitted when an HL7 v3 `TS` value
+ * Build a `CCDA_MALFORMED_DATETIME` warning. Emitted when an HL7 v3 `TS` value
  * does not match the `YYYYMMDDHHMMSS[.S][±ZZZZ]` shape (or a recognized
  * truncation of it), the raw string is preserved and the parsed `Date` is
  * left `undefined`.
@@ -1013,14 +1046,14 @@ export function unknownNamespacePrefix(position: CcdaPosition): CcdaWarning {
  */
 export function malformedDateTime(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.MALFORMED_DATETIME,
-    message: WARNING_MESSAGES.MALFORMED_DATETIME,
+    code: CCDA_WARNING_CODES.CCDA_MALFORMED_DATETIME,
+    message: WARNING_MESSAGES.CCDA_MALFORMED_DATETIME,
     position,
   };
 }
 
 /**
- * Build a `MULTIPLE_RECORD_TARGETS` warning. Emitted when a ClinicalDocument
+ * Build a `CCDA_MULTIPLE_RECORD_TARGETS` warning. Emitted when a ClinicalDocument
  * carries more than one `recordTarget` (more than one patient), the parser
  * keeps all of them but `getPatient()` resolves the first.
  *
@@ -1034,14 +1067,14 @@ export function malformedDateTime(position: CcdaPosition): CcdaWarning {
  */
 export function multipleRecordTargets(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.MULTIPLE_RECORD_TARGETS,
-    message: WARNING_MESSAGES.MULTIPLE_RECORD_TARGETS,
+    code: CCDA_WARNING_CODES.CCDA_MULTIPLE_RECORD_TARGETS,
+    message: WARNING_MESSAGES.CCDA_MULTIPLE_RECORD_TARGETS,
     position,
   };
 }
 
 /**
- * Build a `MISSING_ASSIGNING_AUTHORITY` warning. Emitted when a patient
+ * Build a `CCDA_MISSING_ASSIGNING_AUTHORITY` warning. Emitted when a patient
  * identifier `II` has a `@root` but no `@assigningAuthorityName`, the
  * identifier is still usable but lacks a human-readable authority label.
  *
@@ -1055,14 +1088,14 @@ export function multipleRecordTargets(position: CcdaPosition): CcdaWarning {
  */
 export function missingAssigningAuthority(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.MISSING_ASSIGNING_AUTHORITY,
-    message: WARNING_MESSAGES.MISSING_ASSIGNING_AUTHORITY,
+    code: CCDA_WARNING_CODES.CCDA_MISSING_ASSIGNING_AUTHORITY,
+    message: WARNING_MESSAGES.CCDA_MISSING_ASSIGNING_AUTHORITY,
     position,
   };
 }
 
 /**
- * Build an `UNIDENTIFIED_AUTHOR` warning. Emitted when an `author`
+ * Build an `CCDA_UNIDENTIFIED_AUTHOR` warning. Emitted when an `author`
  * participation's `assignedAuthor` carries neither an `assignedPerson` nor an
  * `assignedAuthoringDevice`. The US Realm Header requires one arm or the other
  * (CONF:1198-8456, the same constraint the builder's own `author()` cites), so
@@ -1087,21 +1120,21 @@ export function missingAssigningAuthority(position: CcdaPosition): CcdaWarning {
  * @example
  * ```ts
  * const w = unidentifiedAuthor({ path: "author" });
- * w.code; // "UNIDENTIFIED_AUTHOR"
+ * w.code; // "CCDA_UNIDENTIFIED_AUTHOR"
  * ```
  *
  * @internal
  */
 export function unidentifiedAuthor(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.UNIDENTIFIED_AUTHOR,
-    message: WARNING_MESSAGES.UNIDENTIFIED_AUTHOR,
+    code: CCDA_WARNING_CODES.CCDA_UNIDENTIFIED_AUTHOR,
+    message: WARNING_MESSAGES.CCDA_UNIDENTIFIED_AUTHOR,
     position,
   };
 }
 
 /**
- * Build an `ENCODING_BOM_STRIPPED` warning. Emitted once per parse when a
+ * Build an `CCDA_ENCODING_BOM_STRIPPED` warning. Emitted once per parse when a
  * UTF-8 byte-order mark was detected and removed from the head of the input
  * before XML parsing.
  *
@@ -1115,14 +1148,14 @@ export function unidentifiedAuthor(position: CcdaPosition): CcdaWarning {
  */
 export function encodingBomStripped(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.ENCODING_BOM_STRIPPED,
-    message: WARNING_MESSAGES.ENCODING_BOM_STRIPPED,
+    code: CCDA_WARNING_CODES.CCDA_ENCODING_BOM_STRIPPED,
+    message: WARNING_MESSAGES.CCDA_ENCODING_BOM_STRIPPED,
     position,
   };
 }
 
 /**
- * Build a `NEGATION_VS_NULLFLAVOR_AMBIGUOUS` warning. Emitted when a clinical
+ * Build a `CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS` warning. Emitted when a clinical
  * act carries **both** `@negationInd="true"` and a `@nullFlavor`, two distinct
  * "this did not / is not known" signals at once. The parser never collapses
  * them: both are preserved on the model and this flags the ambiguity.
@@ -1137,14 +1170,14 @@ export function encodingBomStripped(position: CcdaPosition): CcdaWarning {
  */
 export function negationVsNullFlavorAmbiguous(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.NEGATION_VS_NULLFLAVOR_AMBIGUOUS,
-    message: WARNING_MESSAGES.NEGATION_VS_NULLFLAVOR_AMBIGUOUS,
+    code: CCDA_WARNING_CODES.CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS,
+    message: WARNING_MESSAGES.CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS,
     position,
   };
 }
 
 /**
- * Build an `ALLERGEN_GRANULARITY_SUSPECT` warning. Emitted when an allergen is
+ * Build an `CCDA_ALLERGEN_GRANULARITY_SUSPECT` warning. Emitted when an allergen is
  * coded at a product/branded level (a dose-form or strength is detectable in
  * the RxNorm display) where an ingredient-level concept is expected, the code
  * is preserved, the granularity is flagged for review.
@@ -1159,14 +1192,14 @@ export function negationVsNullFlavorAmbiguous(position: CcdaPosition): CcdaWarni
  */
 export function allergenGranularitySuspect(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.ALLERGEN_GRANULARITY_SUSPECT,
-    message: WARNING_MESSAGES.ALLERGEN_GRANULARITY_SUSPECT,
+    code: CCDA_WARNING_CODES.CCDA_ALLERGEN_GRANULARITY_SUSPECT,
+    message: WARNING_MESSAGES.CCDA_ALLERGEN_GRANULARITY_SUSPECT,
     position,
   };
 }
 
 /**
- * Build a `CODE_NARRATIVE_MISMATCH` warning. Emitted when a coded entry value
+ * Build a `CCDA_CODE_NARRATIVE_MISMATCH` warning. Emitted when a coded entry value
  * and the narrative text it references via `<reference value="#id">` disagree.
  * The parser surfaces **both** and picks no winner, a safety-critical
  * fail-safe so a structured/narrative divergence is never silently resolved.
@@ -1181,18 +1214,18 @@ export function allergenGranularitySuspect(position: CcdaPosition): CcdaWarning 
  */
 export function codeNarrativeMismatch(position: CcdaPosition, slot: NarrativeSlot): CcdaWarning {
   return {
-    code: WARNING_CODES.CODE_NARRATIVE_MISMATCH,
+    code: CCDA_WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH,
     message: variant(
       CODE_NARRATIVE_MISMATCH_BY_SLOT,
       slot,
-      WARNING_MESSAGES.CODE_NARRATIVE_MISMATCH,
+      WARNING_MESSAGES.CCDA_CODE_NARRATIVE_MISMATCH,
     ),
     position,
   };
 }
 
 /**
- * Build a `NARRATIVE_REFERENCE_BROKEN` warning. Emitted when an entry's
+ * Build a `CCDA_NARRATIVE_REFERENCE_BROKEN` warning. Emitted when an entry's
  * `<reference value="#id">` points at a narrative `ID` that is not present in
  * the section's narrative index, the structured data is kept, the dangling
  * reference is flagged.
@@ -1207,14 +1240,14 @@ export function codeNarrativeMismatch(position: CcdaPosition, slot: NarrativeSlo
  */
 export function narrativeReferenceBroken(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.NARRATIVE_REFERENCE_BROKEN,
-    message: WARNING_MESSAGES.NARRATIVE_REFERENCE_BROKEN,
+    code: CCDA_WARNING_CODES.CCDA_NARRATIVE_REFERENCE_BROKEN,
+    message: WARNING_MESSAGES.CCDA_NARRATIVE_REFERENCE_BROKEN,
     position,
   };
 }
 
 /**
- * Build an `UNEXPECTED_CODE_SYSTEM` warning. Emitted when a coded value's
+ * Build an `CCDA_UNEXPECTED_CODE_SYSTEM` warning. Emitted when a coded value's
  * `@codeSystem` OID is not one of the systems expected for that slot (e.g. a
  * non-RxNorm OID on a medication, a non-SNOMED/ICD-10 OID on a problem). The
  * value is preserved verbatim.
@@ -1229,14 +1262,18 @@ export function narrativeReferenceBroken(position: CcdaPosition): CcdaWarning {
  */
 export function unexpectedCodeSystem(position: CcdaPosition, slot: CodeSlot): CcdaWarning {
   return {
-    code: WARNING_CODES.UNEXPECTED_CODE_SYSTEM,
-    message: variant(UNEXPECTED_CODE_SYSTEM_BY_SLOT, slot, WARNING_MESSAGES.UNEXPECTED_CODE_SYSTEM),
+    code: CCDA_WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM,
+    message: variant(
+      UNEXPECTED_CODE_SYSTEM_BY_SLOT,
+      slot,
+      WARNING_MESSAGES.CCDA_UNEXPECTED_CODE_SYSTEM,
+    ),
     position,
   };
 }
 
 /**
- * Build a `DEPRECATED_CODE_SYSTEM` warning. Emitted when a coded value uses a
+ * Build a `CCDA_DEPRECATED_CODE_SYSTEM` warning. Emitted when a coded value uses a
  * deprecated code system (ICD-9-CM diagnosis/procedure) where its modern
  * successor (ICD-10-CM/PCS, SNOMED) is expected, the value is preserved.
  *
@@ -1250,14 +1287,18 @@ export function unexpectedCodeSystem(position: CcdaPosition, slot: CodeSlot): Cc
  */
 export function deprecatedCodeSystem(position: CcdaPosition, slot: CodeSlot): CcdaWarning {
   return {
-    code: WARNING_CODES.DEPRECATED_CODE_SYSTEM,
-    message: variant(DEPRECATED_CODE_SYSTEM_BY_SLOT, slot, WARNING_MESSAGES.DEPRECATED_CODE_SYSTEM),
+    code: CCDA_WARNING_CODES.CCDA_DEPRECATED_CODE_SYSTEM,
+    message: variant(
+      DEPRECATED_CODE_SYSTEM_BY_SLOT,
+      slot,
+      WARNING_MESSAGES.CCDA_DEPRECATED_CODE_SYSTEM,
+    ),
     position,
   };
 }
 
 /**
- * Build a `MISSING_CODE_SYSTEM` warning. Emitted when a coded value at a
+ * Build a `CCDA_MISSING_CODE_SYSTEM` warning. Emitted when a coded value at a
  * recognized {@link CodeSlot} asserts a `@code` but carries **no**
  * `@codeSystem`, so nothing names the terminology the symbol belongs to. A code
  * without its system is not a code: `250.00` is diabetes in ICD-9-CM and an
@@ -1286,14 +1327,14 @@ export function deprecatedCodeSystem(position: CcdaPosition, slot: CodeSlot): Cc
  */
 export function missingCodeSystem(position: CcdaPosition, slot: CodeSlot): CcdaWarning {
   return {
-    code: WARNING_CODES.MISSING_CODE_SYSTEM,
-    message: variant(MISSING_CODE_SYSTEM_BY_SLOT, slot, WARNING_MESSAGES.MISSING_CODE_SYSTEM),
+    code: CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM,
+    message: variant(MISSING_CODE_SYSTEM_BY_SLOT, slot, WARNING_MESSAGES.CCDA_MISSING_CODE_SYSTEM),
     position,
   };
 }
 
 /**
- * Build a `MISSING_CODE_VALUE` warning. Emitted when a coded value at a
+ * Build a `CCDA_MISSING_CODE_VALUE` warning. Emitted when a coded value at a
  * recognized {@link CodeSlot} is **present** as an element but asserts no
  * usable `@code` (absent, empty, or whitespace) **and** declares no
  * `@nullFlavor` to explain the gap, e.g. a system-only
@@ -1311,7 +1352,7 @@ export function missingCodeSystem(position: CcdaPosition, slot: CodeSlot): CcdaW
  * datatype leaves `@code` optional, which is exactly why a `nullFlavor`-only CD
  * is well-formed. The warning rests on the parser's stated promise at these
  * five slots, a coded clinical value is either recognized or flagged, and on
- * the same harm ordering that puts `MISSING_DOSE_QUANTITY` in
+ * the same harm ordering that puts `CCDA_MISSING_DOSE_QUANTITY` in
  * `SAFETY_CRITICAL_CODES`: an undeclared absence at a safety-critical slot.
  *
  * @example
@@ -1324,14 +1365,14 @@ export function missingCodeSystem(position: CcdaPosition, slot: CodeSlot): CcdaW
  */
 export function missingCodeValue(position: CcdaPosition, slot: CodeSlot): CcdaWarning {
   return {
-    code: WARNING_CODES.MISSING_CODE_VALUE,
-    message: variant(MISSING_CODE_VALUE_BY_SLOT, slot, WARNING_MESSAGES.MISSING_CODE_VALUE),
+    code: CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE,
+    message: variant(MISSING_CODE_VALUE_BY_SLOT, slot, WARNING_MESSAGES.CCDA_MISSING_CODE_VALUE),
     position,
   };
 }
 
 /**
- * Build a `MISSING_PRODUCT_CODE` warning. Emitted when a `substanceAdministration`
+ * Build a `CCDA_MISSING_PRODUCT_CODE` warning. Emitted when a `substanceAdministration`
  * carries a `consumable` whose `manufacturedProduct` yields **no** product code
  * on any arm the parser reads, so the drug or vaccine identity is absent.
  *
@@ -1347,7 +1388,7 @@ export function missingCodeValue(position: CcdaPosition, slot: CodeSlot): CcdaWa
  * product, but the exact conformance verb and CONF id are not cited here
  * because this repo does not hold the normative R2.1 Schematron. The warning
  * rests on the harm ordering instead, and is classified alongside
- * `MISSING_DOSE_QUANTITY` for the same reason: an absent safety-critical field
+ * `CCDA_MISSING_DOSE_QUANTITY` for the same reason: an absent safety-critical field
  * on a medication is never defaulted and never silent.
  *
  * @example
@@ -1360,14 +1401,14 @@ export function missingCodeValue(position: CcdaPosition, slot: CodeSlot): CcdaWa
  */
 export function missingProductCode(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.MISSING_PRODUCT_CODE,
-    message: WARNING_MESSAGES.MISSING_PRODUCT_CODE,
+    code: CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE,
+    message: WARNING_MESSAGES.CCDA_MISSING_PRODUCT_CODE,
     position,
   };
 }
 
 /**
- * Build a `MEDICATION_PRODUCT_ARM_UNEXPECTED` warning. CDA R2 models
+ * Build a `CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED` warning. CDA R2 models
  * `ManufacturedProduct` with a **choice** of participant: `manufacturedMaterial`
  * (a `Material`) or `manufacturedLabeledDrug` (a `LabeledDrug`). C-CDA's
  * Medication Information and Immunization Medication Information templates are
@@ -1378,7 +1419,7 @@ export function missingProductCode(position: CcdaPosition): CcdaWarning {
  * is the same deviation from the templates, and keying on the code let markup
  * shape rather than meaning decide whether it was reported. Two arms naming
  * *different* products is not this warning, it is
- * `MEDICATION_PRODUCT_ARM_CONFLICT` ({@link medicationProductArmConflict}),
+ * `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT` ({@link medicationProductArmConflict}),
  * which is safety-critical and fires alongside this one.
  *
  * **When this warning stands alone, the arm's `<code>` is read rather than
@@ -1390,16 +1431,16 @@ export function missingProductCode(position: CcdaPosition): CcdaWarning {
  *
  * **There are three states in which no product identity comes back, and none of
  * them is this warning's to carry.** In the first,
- * `MEDICATION_PRODUCT_ARM_CONFLICT` fires beside this one: the arms disagreed,
+ * `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT` fires beside this one: the arms disagreed,
  * so no product code is selected and no code-system or terminology check runs
  * for that slot. In the second, no arm carried a `<code>` at all (the shape a
- * name-only `LabeledDrug` produces) and `MISSING_PRODUCT_CODE` fires beside this
+ * name-only `LabeledDrug` produces) and `CCDA_MISSING_PRODUCT_CODE` fires beside this
  * one instead. In the third an element **is** selected, so neither of those can
  * fire, and it still names nothing: an arm whose `<code>` asserts neither a
- * symbol nor a `nullFlavor`, where the companion is `MISSING_CODE_VALUE`. That
+ * symbol nor a `nullFlavor`, where the companion is `CCDA_MISSING_CODE_VALUE`. That
  * third state was missing from this list, which made the enumeration look
  * exhaustive when it covered only the shapes where *selection* failed rather
- * than every shape where *identity* is absent. `MISSING_CODE_VALUE` is in
+ * than every shape where *identity* is absent. `CCDA_MISSING_CODE_VALUE` is in
  * `SAFETY_CRITICAL_CODES` like the other two, so the classification is
  * unaffected; the argument for it was incomplete, not wrong. The classification
  * below is stated conditionally for that reason: it used to be argued from "the
@@ -1426,14 +1467,14 @@ export function missingProductCode(position: CcdaPosition): CcdaWarning {
  * against the narrative. It used to
  * differ, the planned site only reconciling, and that is precisely what made
  * this argument false there: the companion this classification leans on for the
- * empty-`<code>` shape is `MISSING_CODE_VALUE`, which could not then fire on a
+ * empty-`<code>` shape is `CCDA_MISSING_CODE_VALUE`, which could not then fire on a
  * planned drug.) So this
  * code reports known, meaning-preserving vendor noise a profile may defensibly
  * tolerate. Wherever **no product identity** comes back, this code is by
- * construction not alone: `MEDICATION_PRODUCT_ARM_CONFLICT` (the arms
- * disagreed, nothing selected), `MISSING_PRODUCT_CODE` (no arm carried a
+ * construction not alone: `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT` (the arms
+ * disagreed, nothing selected), `CCDA_MISSING_PRODUCT_CODE` (no arm carried a
  * `<code>` at all, the shape a name-only `LabeledDrug` produces), or
- * `MISSING_CODE_VALUE` (an element was selected and asserts neither a symbol nor
+ * `CCDA_MISSING_CODE_VALUE` (an element was selected and asserts neither a symbol nor
  * a `nullFlavor`) fires beside it. **All three** are in `SAFETY_CRITICAL_CODES`
  * and none of them may any profile quiet. Tolerating this one can therefore
  * never buy silence about an absent or withheld drug, which is why it is
@@ -1451,14 +1492,14 @@ export function missingProductCode(position: CcdaPosition): CcdaWarning {
  */
 export function medicationProductArmUnexpected(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED,
-    message: WARNING_MESSAGES.MEDICATION_PRODUCT_ARM_UNEXPECTED,
+    code: CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED,
+    message: WARNING_MESSAGES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED,
     position,
   };
 }
 
 /**
- * Build a `MEDICATION_PRODUCT_ARM_CONFLICT` warning. Emitted when the arms one
+ * Build a `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT` warning. Emitted when the arms one
  * `manufacturedProduct` carries do not agree on a single product: a different
  * `@code`, or one `@code` under two different `@codeSystem`s.
  *
@@ -1524,20 +1565,20 @@ export function medicationProductArmUnexpected(position: CcdaPosition): CcdaWarn
  * named on one medication is a contradictory document, and picking one is a
  * reading this parser would be *manufacturing*, not reporting: nothing in the
  * document ranks the arms. It is the same resolution
- * `CONTRADICTORY_NULL_FLAVOR` reaches on a `nullFlavor` beside a value, for the
+ * `CCDA_CONTRADICTORY_NULL_FLAVOR` reaches on a `nullFlavor` beside a value, for the
  * same reason, of the available readings the reassuring one is the one that can
  * hurt a patient. `drug` / `vaccine` is therefore `undefined` and this warning
  * is the signal. Nothing the document said is lost: `serializeCcda` re-emits
  * the parsed DOM, so **both** arms survive a round-trip byte-for-byte, and a
  * caller that needs them can read them off `doc.toString()`.
  *
- * `MISSING_PRODUCT_CODE` deliberately does **not** also fire here. It says no
+ * `CCDA_MISSING_PRODUCT_CODE` deliberately does **not** also fire here. It says no
  * arm yielded a code, which would be false, and this warning is the stronger,
- * more specific statement, the same substitution `CONTRADICTORY_NULL_FLAVOR`
- * makes for `MISSING_UNIT_ON_PQ` on a withheld quantity. The other cost is
+ * more specific statement, the same substitution `CCDA_CONTRADICTORY_NULL_FLAVOR`
+ * makes for `CCDA_MISSING_UNIT_ON_PQ` on a withheld quantity. The other cost is
  * named rather than hidden: with no code selected, {@link checkCodeSlot} has
- * nothing to check, so `MISSING_CODE_VALUE`, `MISSING_CODE_SYSTEM`,
- * `UNEXPECTED_CODE_SYSTEM`, `DEPRECATED_CODE_SYSTEM` and `SEMANTIC_CODE_INVALID`
+ * nothing to check, so `CCDA_MISSING_CODE_VALUE`, `CCDA_MISSING_CODE_SYSTEM`,
+ * `CCDA_UNEXPECTED_CODE_SYSTEM`, `CCDA_DEPRECATED_CODE_SYSTEM` and `CCDA_SEMANTIC_CODE_INVALID`
  * cannot fire for that
  * slot either. This warning is the lone signal by construction, which is why
  * it is safety-critical and why it is scoped as narrowly as it is.
@@ -1562,14 +1603,14 @@ export function medicationProductArmUnexpected(position: CcdaPosition): CcdaWarn
  */
 export function medicationProductArmConflict(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT,
-    message: WARNING_MESSAGES.MEDICATION_PRODUCT_ARM_CONFLICT,
+    code: CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+    message: WARNING_MESSAGES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
     position,
   };
 }
 
 /**
- * Build a `MEDICATION_PRODUCT_ARM_REPEATED` warning. Emitted when one
+ * Build a `CCDA_MEDICATION_PRODUCT_ARM_REPEATED` warning. Emitted when one
  * `manufacturedProduct` carries **more than one arm of the same kind**: two or
  * more `manufacturedMaterial`s, or two or more `manufacturedLabeledDrug`s.
  *
@@ -1599,11 +1640,11 @@ export function medicationProductArmConflict(position: CcdaPosition): CcdaWarnin
  * clinical data and a profile may defensibly tolerate it. The states in which
  * that sentence would not be enough each carry an unquietable companion, and
  * there are **four** of them rather than the three this list used to name:
- * `MEDICATION_PRODUCT_ARM_CONFLICT` where the arms named different products and
- * nothing was selected, `MISSING_PRODUCT_CODE` where no arm carried a `<code>`
- * at all, `MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY` where an element was
+ * `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT` where the arms named different products and
+ * nothing was selected, `CCDA_MISSING_PRODUCT_CODE` where no arm carried a `<code>`
+ * at all, `CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY` where an element was
  * selected but the product is named only in a `<translation>`, and
- * `MISSING_CODE_VALUE` where the selected element asserts neither a symbol nor a
+ * `CCDA_MISSING_CODE_VALUE` where the selected element asserts neither a symbol nor a
  * `nullFlavor` (two empty-`<code/>` material arms is exactly that shape, and
  * this code fires on it). The fourth was the one this enumeration omitted; it is
  * also the companion that had to be made reachable on a planned
@@ -1629,14 +1670,14 @@ export function medicationProductArmConflict(position: CcdaPosition): CcdaWarnin
  */
 export function medicationProductArmRepeated(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.MEDICATION_PRODUCT_ARM_REPEATED,
-    message: WARNING_MESSAGES.MEDICATION_PRODUCT_ARM_REPEATED,
+    code: CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED,
+    message: WARNING_MESSAGES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED,
     position,
   };
 }
 
 /**
- * Build a `MEDICATION_PRODUCT_CODE_REPEATED` warning. Emitted when **one**
+ * Build a `CCDA_MEDICATION_PRODUCT_CODE_REPEATED` warning. Emitted when **one**
  * product arm, a single `manufacturedMaterial` or a single
  * `manufacturedLabeledDrug`, carries **more than one `<code>` child**.
  *
@@ -1676,7 +1717,7 @@ export function medicationProductArmRepeated(position: CcdaPosition): CcdaWarnin
  * That leaves a state in which this code fires **alone** and a named drug is
  * lost: the lead `<code>` asserts a `nullFlavor` and the sibling names an RxNorm
  * product, so the product slot comes back empty over a document that names the
- * drug one element along. Nothing else fires there. `MISSING_PRODUCT_CODE`
+ * drug one element along. Nothing else fires there. `CCDA_MISSING_PRODUCT_CODE`
  * cannot (a `<code>` exists), {@link medicationProductArmConflict} cannot (an
  * exceptional value is not a rival drug, which is what lets a null-marked arm
  * lose to a naming one everywhere else), and {@link checkCodeSlot} is quiet by
@@ -1687,7 +1728,7 @@ export function medicationProductArmRepeated(position: CcdaPosition): CcdaWarnin
  * a drug the document names. The milder states are lossy in the same direction,
  * just less. A `displayName` or a `<translation>` list on the non-lead sibling
  * is dropped from the model too, and the `displayName` is what
- * `CODE_NARRATIVE_MISMATCH` reads.
+ * `CCDA_CODE_NARRATIVE_MISMATCH` reads.
  *
  * **So it over-fires on the benign repeat, deliberately.** Two byte-identical
  * `<code>`s lose nothing, and no profile can quiet the code anyway. Splitting
@@ -1707,7 +1748,7 @@ export function medicationProductArmRepeated(position: CcdaPosition): CcdaWarnin
  * document that used to yield a coded `CD` yields none. That is intended,
  * not a side effect. Admitting the newly-visible
  * candidates into selection would have displaced richer sibling codings on equal
- * symbols and taken `CODE_NARRATIVE_MISMATCH` and `MISSING_CODE_VALUE` down with
+ * symbols and taken `CCDA_CODE_NARRATIVE_MISMATCH` and `CCDA_MISSING_CODE_VALUE` down with
  * them. What changed beside this code is only that every `<code>` now reaches
  * {@link medicationProductArmConflict}'s comparison.
  *
@@ -1727,14 +1768,14 @@ export function medicationProductArmRepeated(position: CcdaPosition): CcdaWarnin
  */
 export function medicationProductCodeRepeated(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.MEDICATION_PRODUCT_CODE_REPEATED,
-    message: WARNING_MESSAGES.MEDICATION_PRODUCT_CODE_REPEATED,
+    code: CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
+    message: WARNING_MESSAGES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
     position,
   };
 }
 
 /**
- * Build a `MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY` warning. Emitted when
+ * Build a `CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY` warning. Emitted when
  * **no** arm's **lead** `<code>` asserts a primary `@code` and at least one of
  * them names a product in a `<translation>` alternate instead.
  *
@@ -1744,7 +1785,7 @@ export function medicationProductCodeRepeated(position: CcdaPosition): CcdaWarni
  * warning still fires. The message used to open "No manufacturedProduct arm
  * asserts a primary `@code`" and say the product was named "only" in a
  * translation, both of which are false on that shape, where a sibling `<code>`
- * asserts one and `MEDICATION_PRODUCT_CODE_REPEATED` fires beside this warning
+ * asserts one and `CCDA_MEDICATION_PRODUCT_CODE_REPEATED` fires beside this warning
  * to say so. Narrowed here rather than left, because a safety-critical warning
  * that misdescribes the document it is about is the same defect as one that
  * points at a coding that is not there.
@@ -1762,7 +1803,7 @@ export function medicationProductCodeRepeated(position: CcdaPosition): CcdaWarni
  * What changes is the silence between those two rules. `drug.code` (or
  * `vaccine.code`) is `undefined`, and a consumer reading the product off the
  * slot got a medication with a dose, a route and a timing and no drug, with
- * **no warning of any kind**: `MISSING_PRODUCT_CODE` does not fire (an arm *did*
+ * **no warning of any kind**: `CCDA_MISSING_PRODUCT_CODE` does not fire (an arm *did*
  * carry a `<code>`), and {@link checkCodeSlot} is silent by design on a slot
  * whose only assertion is a `nullFlavor`, because a declared `nullFlavor` is a
  * complete statement that the concept is unknown. Here it is not unknown: the
@@ -1787,18 +1828,18 @@ export function medicationProductCodeRepeated(position: CcdaPosition): CcdaWarni
  *
  * This warning is that missing signal, and it is in `SAFETY_CRITICAL_CODES`
  * because tolerating it would restore a silent `undefined` where the document
- * names a drug, the same harm `MISSING_PRODUCT_CODE` is classified for, one
+ * names a drug, the same harm `CCDA_MISSING_PRODUCT_CODE` is classified for, one
  * markup layer down. **It is the lone signal on the `nullFlavor`-marked shape**
  * (the documented idiom), where nothing else fires. On the variant where the
  * `<code>` carries a `<translation>` and asserts neither a symbol nor a
- * `nullFlavor`, `MISSING_CODE_VALUE` fires beside it, which is itself
+ * `nullFlavor`, `CCDA_MISSING_CODE_VALUE` fires beside it, which is itself
  * safety-critical, so the classification does not rest on being alone there.
  *
- * It is **not** `MISSING_PRODUCT_CODE`, which asserts that no arm carried a
+ * It is **not** `CCDA_MISSING_PRODUCT_CODE`, which asserts that no arm carried a
  * coded product at all: that would be false here. It does **not** fire behind
- * `MEDICATION_PRODUCT_ARM_CONFLICT`, which is the stronger, more specific
+ * `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT`, which is the stronger, more specific
  * statement about the same slot and is the lone signal there, exactly the
- * suppression `MISSING_PRODUCT_CODE` already makes.
+ * suppression `CCDA_MISSING_PRODUCT_CODE` already makes.
  *
  * **Provenance:** that a `CD`'s `<translation>` carries an alternate coding of
  * the same concept is HL7 v3 datatype semantics, and that `nullFlavor="OTH"`
@@ -1819,14 +1860,14 @@ export function medicationProductCodeTranslationOnly(
   onSelectedArm: boolean,
 ): CcdaWarning {
   return {
-    code: WARNING_CODES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+    code: CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
     message: onSelectedArm ? TRANSLATION_ONLY_BY_ARM.selected : TRANSLATION_ONLY_BY_ARM.otherArm,
     position,
   };
 }
 
 /**
- * Build a `MISSING_DOSE_QUANTITY` warning. Emitted when a Medication Activity
+ * Build a `CCDA_MISSING_DOSE_QUANTITY` warning. Emitted when a Medication Activity
  * carries no `doseQuantity`, a safety-critical field. The dose is preserved as
  * absent (never defaulted) and the gap is flagged.
  *
@@ -1840,14 +1881,14 @@ export function medicationProductCodeTranslationOnly(
  */
 export function missingDoseQuantity(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.MISSING_DOSE_QUANTITY,
-    message: WARNING_MESSAGES.MISSING_DOSE_QUANTITY,
+    code: CCDA_WARNING_CODES.CCDA_MISSING_DOSE_QUANTITY,
+    message: WARNING_MESSAGES.CCDA_MISSING_DOSE_QUANTITY,
     position,
   };
 }
 
 /**
- * Build a `MISSING_ROUTE_CODE` warning. Emitted when a Medication Activity
+ * Build a `CCDA_MISSING_ROUTE_CODE` warning. Emitted when a Medication Activity
  * carries no `routeCode`. The route is preserved as absent (never defaulted)
  * and the gap is flagged.
  *
@@ -1861,14 +1902,14 @@ export function missingDoseQuantity(position: CcdaPosition): CcdaWarning {
  */
 export function missingRouteCode(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.MISSING_ROUTE_CODE,
-    message: WARNING_MESSAGES.MISSING_ROUTE_CODE,
+    code: CCDA_WARNING_CODES.CCDA_MISSING_ROUTE_CODE,
+    message: WARNING_MESSAGES.CCDA_MISSING_ROUTE_CODE,
     position,
   };
 }
 
 /**
- * Build a `MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED` warning. A Medication Activity
+ * Build a `CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED` warning. A Medication Activity
  * carries its dosing period (`IVL_TS`) and frequency (`PIVL_TS`) as sibling
  * `effectiveTime` elements distinguished by `xsi:type`. This is emitted when
  * extra `effectiveTime` siblings cannot be classified into those two slots,
@@ -1884,14 +1925,14 @@ export function missingRouteCode(position: CcdaPosition): CcdaWarning {
  */
 export function multipleEffectiveTimesUnresolved(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED,
-    message: WARNING_MESSAGES.MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED,
+    code: CCDA_WARNING_CODES.CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED,
+    message: WARNING_MESSAGES.CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED,
     position,
   };
 }
 
 /**
- * Build a `PROBLEM_STATUS_INDETERMINATE` warning. Emitted when a Problem
+ * Build a `CCDA_PROBLEM_STATUS_INDETERMINATE` warning. Emitted when a Problem
  * Concern Act's `statusCode` is absent or carries a token outside the
  * recognized `active`/`completed`/`suspended`/`aborted` set, the active vs
  * resolved state cannot be determined, so it is reported as `unknown`.
@@ -1906,14 +1947,14 @@ export function multipleEffectiveTimesUnresolved(position: CcdaPosition): CcdaWa
  */
 export function problemStatusIndeterminate(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.PROBLEM_STATUS_INDETERMINATE,
-    message: WARNING_MESSAGES.PROBLEM_STATUS_INDETERMINATE,
+    code: CCDA_WARNING_CODES.CCDA_PROBLEM_STATUS_INDETERMINATE,
+    message: WARNING_MESSAGES.CCDA_PROBLEM_STATUS_INDETERMINATE,
     position,
   };
 }
 
 /**
- * Build a `SECTION_PLACEMENT_SUSPECT` warning. Emitted when a recognized
+ * Build a `CCDA_SECTION_PLACEMENT_SUSPECT` warning. Emitted when a recognized
  * clinical entry template appears in a section where it does not belong (e.g. a
  * Medication Activity inside the Problems section), the entry is still
  * extracted, but the misplacement is flagged.
@@ -1931,18 +1972,18 @@ export function sectionPlacementSuspect(
   entryExpectedSection: string,
 ): CcdaWarning {
   return {
-    code: WARNING_CODES.SECTION_PLACEMENT_SUSPECT,
+    code: CCDA_WARNING_CODES.CCDA_SECTION_PLACEMENT_SUSPECT,
     message: variant(
       SECTION_PLACEMENT_SUSPECT_BY_SECTION,
       entryExpectedSection,
-      WARNING_MESSAGES.SECTION_PLACEMENT_SUSPECT,
+      WARNING_MESSAGES.CCDA_SECTION_PLACEMENT_SUSPECT,
     ),
     position,
   };
 }
 
 /**
- * Build a `SUBJECT_CONTEXT_OVERRIDE` warning, the safety-critical report that a
+ * Build a `CCDA_SUBJECT_CONTEXT_OVERRIDE` warning, the safety-critical report that a
  * `<subject>` declaration governs clinical content. CDA R2 gives `Section.subject`
  * cardinality `0..1` and defines it as the "Primary target of the entries
  * recorded in a section"; C-CDA admits the same override on a clinical
@@ -1989,18 +2030,18 @@ export function sectionPlacementSuspect(
  */
 export function subjectContextOverride(position: CcdaPosition, locus: SubjectLocus): CcdaWarning {
   return {
-    code: WARNING_CODES.SUBJECT_CONTEXT_OVERRIDE,
+    code: CCDA_WARNING_CODES.CCDA_SUBJECT_CONTEXT_OVERRIDE,
     message: variant(
       SUBJECT_CONTEXT_OVERRIDE_BY_LOCUS,
       locus,
-      WARNING_MESSAGES.SUBJECT_CONTEXT_OVERRIDE,
+      WARNING_MESSAGES.CCDA_SUBJECT_CONTEXT_OVERRIDE,
     ),
     position,
   };
 }
 
 /**
- * Build a `NON_UCUM_UNIT` warning. Emitted when a `PQ` `@unit` is not a
+ * Build a `CCDA_NON_UCUM_UNIT` warning. Emitted when a `PQ` `@unit` is not a
  * well-formed UCUM unit (validated by the computable grammar). The raw unit
  * string and the value are **preserved verbatim**, never normalized away, so
  * the quantity is never silently re-dimensioned. The unit itself is **not
@@ -2018,14 +2059,14 @@ export function subjectContextOverride(position: CcdaPosition, locus: SubjectLoc
  */
 export function nonUcumUnit(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.NON_UCUM_UNIT,
-    message: WARNING_MESSAGES.NON_UCUM_UNIT,
+    code: CCDA_WARNING_CODES.CCDA_NON_UCUM_UNIT,
+    message: WARNING_MESSAGES.CCDA_NON_UCUM_UNIT,
     position,
   };
 }
 
 /**
- * Build a `UCUM_CASE_SUSPECT` warning. Emitted when a `PQ` `@unit` differs only
+ * Build a `CCDA_UCUM_CASE_SUSPECT` warning. Emitted when a `PQ` `@unit` differs only
  * in letter case from a canonical clinical UCUM spelling, `ML` for `mL`
  * (megaliter vs milliliter), `Mg` for `mg`, `mEq` for `meq`. The value is
  * preserved; the likely fix is a single case change.
@@ -2040,14 +2081,14 @@ export function nonUcumUnit(position: CcdaPosition): CcdaWarning {
  */
 export function ucumCaseSuspect(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.UCUM_CASE_SUSPECT,
-    message: WARNING_MESSAGES.UCUM_CASE_SUSPECT,
+    code: CCDA_WARNING_CODES.CCDA_UCUM_CASE_SUSPECT,
+    message: WARNING_MESSAGES.CCDA_UCUM_CASE_SUSPECT,
     position,
   };
 }
 
 /**
- * Build a `MISSING_UNIT_ON_PQ` warning. Emitted when a physical-quantity value
+ * Build a `CCDA_MISSING_UNIT_ON_PQ` warning. Emitted when a physical-quantity value
  * carries a numeric `@value` but no `@unit`, a dimensionless measurement where
  * a unit is expected. The value is preserved; the missing unit is flagged, never
  * defaulted.
@@ -2062,14 +2103,14 @@ export function ucumCaseSuspect(position: CcdaPosition): CcdaWarning {
  */
 export function missingUnitOnPq(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.MISSING_UNIT_ON_PQ,
-    message: WARNING_MESSAGES.MISSING_UNIT_ON_PQ,
+    code: CCDA_WARNING_CODES.CCDA_MISSING_UNIT_ON_PQ,
+    message: WARNING_MESSAGES.CCDA_MISSING_UNIT_ON_PQ,
     position,
   };
 }
 
 /**
- * Build a `FREE_TEXT_REFERENCE_RANGE` warning. Emitted when a result's
+ * Build a `CCDA_FREE_TEXT_REFERENCE_RANGE` warning. Emitted when a result's
  * `referenceRange` carries free text instead of a structured `IVL_PQ`
  * (`low`/`high`), the text is preserved on the range, but it cannot be compared
  * numerically against the result value.
@@ -2084,14 +2125,14 @@ export function missingUnitOnPq(position: CcdaPosition): CcdaWarning {
  */
 export function freeTextReferenceRange(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.FREE_TEXT_REFERENCE_RANGE,
-    message: WARNING_MESSAGES.FREE_TEXT_REFERENCE_RANGE,
+    code: CCDA_WARNING_CODES.CCDA_FREE_TEXT_REFERENCE_RANGE,
+    message: WARNING_MESSAGES.CCDA_FREE_TEXT_REFERENCE_RANGE,
     position,
   };
 }
 
 /**
- * Build a `RESULT_VALUE_TYPE_UNHANDLED` warning. Emitted when an observation
+ * Build a `CCDA_RESULT_VALUE_TYPE_UNHANDLED` warning. Emitted when an observation
  * `value` carries an `xsi:type` the model does not specialize (anything beyond
  * `PQ`/`CD`/`CE`/`ST`/`INT`/`REAL`/`IVL_PQ`). The value becomes an
  * `unsupported` value that keeps the type name and the element's text content;
@@ -2111,14 +2152,14 @@ export function freeTextReferenceRange(position: CcdaPosition): CcdaWarning {
  */
 export function resultValueTypeUnhandled(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.RESULT_VALUE_TYPE_UNHANDLED,
-    message: WARNING_MESSAGES.RESULT_VALUE_TYPE_UNHANDLED,
+    code: CCDA_WARNING_CODES.CCDA_RESULT_VALUE_TYPE_UNHANDLED,
+    message: WARNING_MESSAGES.CCDA_RESULT_VALUE_TYPE_UNHANDLED,
     position,
   };
 }
 
 /**
- * Build an `IMMUNIZATION_REFUSED` warning. Emitted (informationally) when an
+ * Build an `CCDA_IMMUNIZATION_REFUSED` warning. Emitted (informationally) when an
  * Immunization Activity carries `@negationInd="true"`, the vaccine was **not**
  * administered (refused / not given). The negation is modeled distinctly on
  * `refused`; this surfaces it so a refusal is never read as an administration.
@@ -2133,14 +2174,14 @@ export function resultValueTypeUnhandled(position: CcdaPosition): CcdaWarning {
  */
 export function immunizationRefused(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.IMMUNIZATION_REFUSED,
-    message: WARNING_MESSAGES.IMMUNIZATION_REFUSED,
+    code: CCDA_WARNING_CODES.CCDA_IMMUNIZATION_REFUSED,
+    message: WARNING_MESSAGES.CCDA_IMMUNIZATION_REFUSED,
     position,
   };
 }
 
 /**
- * Build a `DEPRECATED_LOINC` warning. Emitted when a result/vital observation
+ * Build a `CCDA_DEPRECATED_LOINC` warning. Emitted when a result/vital observation
  * `code` is a known-deprecated LOINC (e.g. BMI `41909-3`, superseded by
  * `39156-5`), the code is preserved; the deprecation is flagged for review. The
  * code is **not** named in the message; it is the observation's own `code`, and
@@ -2156,14 +2197,14 @@ export function immunizationRefused(position: CcdaPosition): CcdaWarning {
  */
 export function deprecatedLoinc(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.DEPRECATED_LOINC,
-    message: WARNING_MESSAGES.DEPRECATED_LOINC,
+    code: CCDA_WARNING_CODES.CCDA_DEPRECATED_LOINC,
+    message: WARNING_MESSAGES.CCDA_DEPRECATED_LOINC,
     position,
   };
 }
 
 /**
- * Build a `REQUIRED_SECTION_MISSING` warning. Emitted when a recognized
+ * Build a `CCDA_REQUIRED_SECTION_MISSING` warning. Emitted when a recognized
  * document type's required (SHALL) section is absent from the document, a
  * conformance gap surfaced as a **warning, never a fatal**, so the document
  * still parses (fail-safe: a missing required section never blocks reading the
@@ -2181,18 +2222,18 @@ export function deprecatedLoinc(position: CcdaPosition): CcdaWarning {
  */
 export function requiredSectionMissing(position: CcdaPosition, sectionKey: string): CcdaWarning {
   return {
-    code: WARNING_CODES.REQUIRED_SECTION_MISSING,
+    code: CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING,
     message: variant(
       REQUIRED_SECTION_MISSING_BY_SECTION,
       sectionKey,
-      WARNING_MESSAGES.REQUIRED_SECTION_MISSING,
+      WARNING_MESSAGES.CCDA_REQUIRED_SECTION_MISSING,
     ),
     position,
   };
 }
 
 /**
- * Build a `PROCEDURE_MOOD_UNEXPECTED` warning. Emitted when a Procedure entry
+ * Build a `CCDA_PROCEDURE_MOOD_UNEXPECTED` warning. Emitted when a Procedure entry
  * carries a `@moodCode` outside the recognized performed (`EVN`) or planned
  * (`INT`/`RQO`/`PRMS`/`PRP`/`APT`/`ARQ`) set, the procedure is still extracted,
  * but its performed-vs-planned disposition cannot be classified. The observed
@@ -2210,14 +2251,14 @@ export function requiredSectionMissing(position: CcdaPosition, sectionKey: strin
  */
 export function procedureMoodUnexpected(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.PROCEDURE_MOOD_UNEXPECTED,
-    message: WARNING_MESSAGES.PROCEDURE_MOOD_UNEXPECTED,
+    code: CCDA_WARNING_CODES.CCDA_PROCEDURE_MOOD_UNEXPECTED,
+    message: WARNING_MESSAGES.CCDA_PROCEDURE_MOOD_UNEXPECTED,
     position,
   };
 }
 
 /**
- * Build a `PLANNED_VS_PERFORMED_AMBIGUOUS` warning. Emitted when a Procedure
+ * Build a `CCDA_PLANNED_VS_PERFORMED_AMBIGUOUS` warning. Emitted when a Procedure
  * entry carries **no** `@moodCode` at all, the parser cannot tell whether the
  * procedure was actually performed (`EVN`) or merely planned/ordered (`INT`).
  * The two are **never conflated**: the procedure is extracted with an undefined
@@ -2233,14 +2274,14 @@ export function procedureMoodUnexpected(position: CcdaPosition): CcdaWarning {
  */
 export function plannedVsPerformedAmbiguous(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.PLANNED_VS_PERFORMED_AMBIGUOUS,
-    message: WARNING_MESSAGES.PLANNED_VS_PERFORMED_AMBIGUOUS,
+    code: CCDA_WARNING_CODES.CCDA_PLANNED_VS_PERFORMED_AMBIGUOUS,
+    message: WARNING_MESSAGES.CCDA_PLANNED_VS_PERFORMED_AMBIGUOUS,
     position,
   };
 }
 
 /**
- * Build a `MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` warning. **Emitted by the
+ * Build a `CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` warning. **Emitted by the
  * emit side (`buildCcda` and `editCcda`), never by `parseCcda`**: it reports that
  * a document this library has just *written* carries a Planned Medication
  * Activity (`…22.4.42`) short the `effectiveTime` that template SHALL carry
@@ -2285,14 +2326,14 @@ export function plannedVsPerformedAmbiguous(position: CcdaPosition): CcdaWarning
  */
 export function missingPlannedMedicationEffectiveTime(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME,
-    message: WARNING_MESSAGES.MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME,
+    code: CCDA_WARNING_CODES.CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME,
+    message: WARNING_MESSAGES.CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME,
     position,
   };
 }
 
 /**
- * Build a `MISSING_SELF_CARE_ACTIVITY` warning. **Emitted by `buildCcda`, never
+ * Build a `CCDA_MISSING_SELF_CARE_ACTIVITY` warning. **Emitted by `buildCcda`, never
  * by `parseCcda`**: it reports that a Functional Status Organizer the caller
  * asked for was not written, because the R2.1 template SHALL contain at least
  * one component holding a Self-Care Activities (ADL and IADL) observation
@@ -2330,14 +2371,14 @@ export function missingPlannedMedicationEffectiveTime(position: CcdaPosition): C
  */
 export function missingSelfCareActivity(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.MISSING_SELF_CARE_ACTIVITY,
-    message: WARNING_MESSAGES.MISSING_SELF_CARE_ACTIVITY,
+    code: CCDA_WARNING_CODES.CCDA_MISSING_SELF_CARE_ACTIVITY,
+    message: WARNING_MESSAGES.CCDA_MISSING_SELF_CARE_ACTIVITY,
     position,
   };
 }
 
 /**
- * Build a `PLAN_ENTRY_NOT_MODELED` warning. Emitted when one of the three
+ * Build a `CCDA_PLAN_ENTRY_NOT_MODELED` warning. Emitted when one of the three
  * templates the Plan of Treatment Section and the Planned Intervention Act admit
  * alongside the seven planned kinds is found where planned items are read, and
  * this package does not return it: Instruction, Handoff Communication
@@ -2365,18 +2406,18 @@ export function planEntryNotModeled(
   position: CcdaPosition,
 ): CcdaWarning {
   return {
-    code: WARNING_CODES.PLAN_ENTRY_NOT_MODELED,
+    code: CCDA_WARNING_CODES.CCDA_PLAN_ENTRY_NOT_MODELED,
     message: variant(
       PLAN_ENTRY_NOT_MODELED_BY_ENTRY,
       entry,
-      WARNING_MESSAGES.PLAN_ENTRY_NOT_MODELED,
+      WARNING_MESSAGES.CCDA_PLAN_ENTRY_NOT_MODELED,
     ),
     position,
   };
 }
 
 /**
- * Build a `PLAN_ENTRY_NOT_MODELED` warning for a Goal Observation (`…22.4.121`)
+ * Build a `CCDA_PLAN_ENTRY_NOT_MODELED` warning for a Goal Observation (`…22.4.121`)
  * that is a section's direct entry. The package does not model goals: it is
  * `moodCode="GOL"`, neither performed nor planned in this package's mood model,
  * so it is not a planned item and reaches no model field. This is what says so,
@@ -2394,14 +2435,14 @@ export function planEntryNotModeled(
  */
 export function goalObservationNotModeled(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.PLAN_ENTRY_NOT_MODELED,
+    code: CCDA_WARNING_CODES.CCDA_PLAN_ENTRY_NOT_MODELED,
     message: PLAN_ENTRY_NOT_MODELED_GOAL,
     position,
   };
 }
 
 /**
- * Build a `SMOKING_STATUS_UNKNOWN` warning. Emitted when a Smoking Status
+ * Build a `CCDA_SMOKING_STATUS_UNKNOWN` warning. Emitted when a Smoking Status
  * observation's value is explicitly an "unknown" concept, a `@nullFlavor`, or
  * one of the SNOMED "unknown if ever smoked" / "current status unknown" codes.
  * The value is preserved; this surfaces that smoking status is recorded as
@@ -2417,14 +2458,14 @@ export function goalObservationNotModeled(position: CcdaPosition): CcdaWarning {
  */
 export function smokingStatusUnknown(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.SMOKING_STATUS_UNKNOWN,
-    message: WARNING_MESSAGES.SMOKING_STATUS_UNKNOWN,
+    code: CCDA_WARNING_CODES.CCDA_SMOKING_STATUS_UNKNOWN,
+    message: WARNING_MESSAGES.CCDA_SMOKING_STATUS_UNKNOWN,
     position,
   };
 }
 
 /**
- * Build a `SMOKING_STATUS_CODE_UNRECOGNIZED` warning. Emitted when a Smoking
+ * Build a `CCDA_SMOKING_STATUS_CODE_UNRECOGNIZED` warning. Emitted when a Smoking
  * Status observation's coded value is not a member of the expected Smoking
  * Status value set (`2.16.840.1.113883.11.20.9.38`), the code is preserved
  * verbatim, but it falls outside the recognized smoking-status concepts. The
@@ -2441,14 +2482,14 @@ export function smokingStatusUnknown(position: CcdaPosition): CcdaWarning {
  */
 export function smokingStatusCodeUnrecognized(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.SMOKING_STATUS_CODE_UNRECOGNIZED,
-    message: WARNING_MESSAGES.SMOKING_STATUS_CODE_UNRECOGNIZED,
+    code: CCDA_WARNING_CODES.CCDA_SMOKING_STATUS_CODE_UNRECOGNIZED,
+    message: WARNING_MESSAGES.CCDA_SMOKING_STATUS_CODE_UNRECOGNIZED,
     position,
   };
 }
 
 /**
- * Build a `SEMANTIC_CODE_INVALID` warning. Emitted only when a consumer-supplied
+ * Build a `CCDA_SEMANTIC_CODE_INVALID` warning. Emitted only when a consumer-supplied
  * bring-your-own {@link TerminologyAdapter} reports (via `validateCode`) that a
  * coded value is **not** a valid, active member of its code system, the semantic
  * validation tier structural recognition cannot reach without a licensed
@@ -2469,14 +2510,18 @@ export function smokingStatusCodeUnrecognized(position: CcdaPosition): CcdaWarni
  */
 export function semanticCodeInvalid(position: CcdaPosition, slot: CodeSlot): CcdaWarning {
   return {
-    code: WARNING_CODES.SEMANTIC_CODE_INVALID,
-    message: variant(SEMANTIC_CODE_INVALID_BY_SLOT, slot, WARNING_MESSAGES.SEMANTIC_CODE_INVALID),
+    code: CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID,
+    message: variant(
+      SEMANTIC_CODE_INVALID_BY_SLOT,
+      slot,
+      WARNING_MESSAGES.CCDA_SEMANTIC_CODE_INVALID,
+    ),
     position,
   };
 }
 
 /**
- * Build a `VALUE_SET_BINDING_VIOLATED` warning. Emitted only when a
+ * Build a `CCDA_VALUE_SET_BINDING_VIOLATED` warning. Emitted only when a
  * consumer-supplied `ValueSetSource` reports that a coded value is **not** a
  * member of the value set C-CDA R2.1 binds its slot to with a **Required**
  * binding, which the standard states as a SHALL. The code is preserved verbatim
@@ -2507,11 +2552,11 @@ export function valueSetBindingViolated(
   release: string,
 ): CcdaWarning {
   return {
-    code: WARNING_CODES.VALUE_SET_BINDING_VIOLATED,
+    code: CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED,
     message: variant(
       VALUE_SET_BINDING_VIOLATED_BY_SLOT,
       slot,
-      WARNING_MESSAGES.VALUE_SET_BINDING_VIOLATED,
+      WARNING_MESSAGES.CCDA_VALUE_SET_BINDING_VIOLATED,
     ),
     position,
     valueSet,
@@ -2520,7 +2565,7 @@ export function valueSetBindingViolated(
 }
 
 /**
- * Build a `VALUE_SET_BINDING_NOT_EVALUATED` warning. Emitted when a
+ * Build a `CCDA_VALUE_SET_BINDING_NOT_EVALUATED` warning. Emitted when a
  * consumer-supplied `ValueSetSource` answers that it holds **no expansion** for
  * the value set a slot's Required binding names: the binding was not evaluated,
  * so no non-membership is reported and the absence of a violation says nothing.
@@ -2550,11 +2595,11 @@ export function valueSetBindingNotEvaluated(
   release: string,
 ): CcdaWarning {
   return {
-    code: WARNING_CODES.VALUE_SET_BINDING_NOT_EVALUATED,
+    code: CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED,
     message: variant(
       VALUE_SET_BINDING_NOT_EVALUATED_BY_SLOT,
       slot,
-      WARNING_MESSAGES.VALUE_SET_BINDING_NOT_EVALUATED,
+      WARNING_MESSAGES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED,
     ),
     position,
     valueSet,
@@ -2563,10 +2608,10 @@ export function valueSetBindingNotEvaluated(
 }
 
 /**
- * Build a `PROFILE_QUIRK_APPLIED` warning, the downgraded form an active
+ * Build a `CCDA_PROFILE_QUIRK_APPLIED` warning, the downgraded form an active
  * {@link CcdaProfile} produces from a deviation it *expects*. The original
  * warning is **not dropped**: its code moves to `toleratedCode`, the deviation
- * is re-badged `PROFILE_QUIRK_APPLIED`, `expected` is set, and the tolerating
+ * is re-badged `CCDA_PROFILE_QUIRK_APPLIED`, `expected` is set, and the tolerating
  * profile is named, so a consumer can filter known, grounded noise while the
  * fact of the deviation, and where it was, survive. A profile can only ever
  * reach this path for a **non-safety-critical** code (enforced at profile-
@@ -2583,7 +2628,7 @@ export function valueSetBindingNotEvaluated(
  * the returned warning, because {@link WARNING_MESSAGES} is internal and is not
  * on the package entry point. And where the original carried a per-closed-key
  * variant, the key is not recoverable from `toleratedCode` alone: a tolerated
- * `UNEXPECTED_CODE_SYSTEM` no longer says which {@link CodeSlot} it was about.
+ * `CCDA_UNEXPECTED_CODE_SYSTEM` no longer says which {@link CodeSlot} it was about.
  * The trade is deliberate, and narrow because a profile may only ever tolerate a
  * **non**-safety-critical code, but it is a trade.
  *
@@ -2596,8 +2641,8 @@ export function valueSetBindingNotEvaluated(
  */
 export function profileQuirkApplied(original: CcdaWarning, profileName: string): CcdaWarning {
   return {
-    code: WARNING_CODES.PROFILE_QUIRK_APPLIED,
-    message: WARNING_MESSAGES.PROFILE_QUIRK_APPLIED,
+    code: CCDA_WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED,
+    message: WARNING_MESSAGES.CCDA_PROFILE_QUIRK_APPLIED,
     position: original.position,
     expected: true,
     profile: profileName,

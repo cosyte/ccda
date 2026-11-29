@@ -4,7 +4,7 @@
  *
  * The package bundles no licensed terminology, so you hand `parseCcda` an adapter. The one here is
  * an in-process `Set` of known codes per code system, standing in for your own service: it opens no
- * socket. On read, a code the adapter says is not a member raises `SEMANTIC_CODE_INVALID` and the
+ * socket. On read, a code the adapter says is not a member raises `CCDA_SEMANTIC_CODE_INVALID` and the
  * document's own code is kept exactly as sent, never corrected. A code system the adapter does not
  * cover gets `undefined`, "no opinion", and stays silent.
  *
@@ -27,7 +27,7 @@ import {
   parseCcda,
   type TerminologyAdapter,
   type TerminologyCoding,
-  WARNING_CODES,
+  CCDA_WARNING_CODES,
 } from "@cosyte/ccda";
 
 import { SYNTHETIC_CCD } from "./data/ccd.js";
@@ -54,15 +54,18 @@ const adapter: TerminologyAdapter = {
     asked.push(coding.code);
     const codes = coding.system === undefined ? undefined : known.get(coding.system);
     if (codes === undefined) return undefined; // not a system we cover: no opinion
-    return { result: codes.has(coding.code) };
+    return { valid: codes.has(coding.code) };
   },
   translate: (coding) => {
     const target = coding.system === SNOMED_CT ? toIcd10[coding.code] : undefined;
-    return { matches: target === undefined ? [] : [target] }; // unmapped: nothing, never a guess
+    // Unmapped: say so, never guess. A mapped target is declared equivalent, so it is written.
+    if (target === undefined) return { unmapped: true };
+    return { unmapped: false, matches: [{ target, relationship: "equivalent" }] };
   },
 };
 
-const isSemanticWarning = (code: string): boolean => code === WARNING_CODES.SEMANTIC_CODE_INVALID;
+const isSemanticWarning = (code: string): boolean =>
+  code === CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID;
 
 // Read 1: every code the adapter covers is known, and the route's NCI Thesaurus code is outside
 // what it covers, so nothing is raised.

@@ -45,7 +45,7 @@ NAME ZZSECRETPATIENTZZ
 NAME ZZCONFORMANCEMARKERZZ
 # Sentinel person-name token for the hostile subject-declaration fixture in
 # test/subject-override.test.ts, repeated so the name is oversized as well as
-# adversarial. It proves SUBJECT_CONTEXT_OVERRIDE's message and locus carry
+# adversarial. It proves CCDA_SUBJECT_CONTEXT_OVERRIDE's message and locus carry
 # nothing a hostile <subject> said.
 NAME ZZHOSTILESUBJECTZZ
 

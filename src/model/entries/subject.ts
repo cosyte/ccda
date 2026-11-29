@@ -320,7 +320,7 @@ function locusOf(el: Element, sectionCode: string | undefined): CcdaPosition {
  * belt-and-braces default rather than a live path).
  *
  * The statement rather than the wrapper, deliberately, and it is the same choice
- * `SECTION_PLACEMENT_SUSPECT` already makes: the report is about the Problem
+ * `CCDA_SECTION_PLACEMENT_SUSPECT` already makes: the report is about the Problem
  * Concern Act (or Medication Activity, or organizer) the reader was expecting
  * back, and it names that act and never a statement nested inside it, however
  * deep the declaration that governed the entry sat.

@@ -75,8 +75,8 @@ export interface CcdaSection {
 /**
  * Frame a `<section>` element into a {@link CcdaSection}. Recognizes the section
  * by `templateId` root (primary) or LOINC `code` (fallback, emitting
- * `SECTION_MATCHED_BY_LOINC_FALLBACK`); an unrecognized coded section emits
- * `UNKNOWN_SECTION_CODE` and is retained as narrative-only. Recurses into
+ * `CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK`); an unrecognized coded section emits
+ * `CCDA_UNKNOWN_SECTION_CODE` and is retained as narrative-only. Recurses into
  * nested `<component><section>` subsections. Never throws.
  *
  * `enclosing` is the author reading of the level this section sits inside (the
@@ -154,8 +154,8 @@ export function buildSection(el: Element, ctx: ParseCtx, enclosing?: CcdaAuthors
  *
  * **A "top-level entry act" is this package's existing notion of one**: the
  * clinical statement {@link anyEntryAct} resolves inside a direct `<entry>`
- * child of the section, which is the same unit `SECTION_PLACEMENT_SUSPECT` and
- * `SUBJECT_CONTEXT_OVERRIDE` are already scoped to. An `<entry>` holding no such
+ * child of the section, which is the same unit `CCDA_SECTION_PLACEMENT_SUSPECT` and
+ * `CCDA_SUBJECT_CONTEXT_OVERRIDE` are already scoped to. An `<entry>` holding no such
  * statement contributes no reading, so the list runs over the section's entry
  * acts rather than over its `<entry>` elements; a statement NESTED inside one
  * (an `entryRelationship` target) gets no reading of its own, because the
@@ -167,7 +167,7 @@ export function buildSection(el: Element, ctx: ParseCtx, enclosing?: CcdaAuthors
  * put another person's entry back on the model through a second door, which is
  * exactly what the whole-entry withholding rule exists to stop. The governance
  * test is the same one `readableEntries` partitions on, called directly so that
- * NO warning is emitted from here: `SUBJECT_CONTEXT_OVERRIDE` belongs to the
+ * NO warning is emitted from here: `CCDA_SUBJECT_CONTEXT_OVERRIDE` belongs to the
  * entry-extraction walk that already reports it, once per section, and framing a
  * section must not move where a safety-critical warning is raised.
  *
@@ -234,7 +234,7 @@ function recognize(
   if (loinc !== undefined) {
     const info = loincInfo;
     // `sectionCode` is echoed only when it has the shape of a LOINC part number.
-    // `UNKNOWN_SECTION_CODE` fires precisely when the code is unrecognized, so
+    // `CCDA_UNKNOWN_SECTION_CODE` fires precisely when the code is unrecognized, so
     // membership would always withhold here and a sender's arbitrary `@code`
     // would otherwise reach the position object verbatim.
     //

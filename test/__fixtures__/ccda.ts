@@ -48,7 +48,7 @@ export const DOC_TYPES: ReadonlyArray<{ readonly key: string; readonly oid: stri
  * A document-type OID whose required-section (SHALL) table is empty (Progress
  * Note). Use it when a test asserts *clean extraction* (zero warnings) for a
  * single section, so the per-document-type required-section validation does not
- * add unrelated `REQUIRED_SECTION_MISSING` noise.
+ * add unrelated `CCDA_REQUIRED_SECTION_MISSING` noise.
  */
 export const NO_REQUIRED_SECTIONS_DOC_OID = `${DOC_OID}.9`;
 

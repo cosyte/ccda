@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   parseCcda,
-  WARNING_CODES,
+  CCDA_WARNING_CODES,
   missingRequiredSections,
   requiredSectionKeys,
   // The real builder, aliased: `buildCcda` in this file is the *fixture* raw-XML
@@ -187,7 +187,7 @@ describe("procedures, performed vs planned (moodCode)", () => {
     const proc = doc.getProcedures()[0];
     expect(proc?.disposition).toBeUndefined();
     expect(proc?.moodCode).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.PLANNED_VS_PERFORMED_AMBIGUOUS);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_PLANNED_VS_PERFORMED_AMBIGUOUS);
   });
 
   it("flags an unrecognized moodCode, leaving disposition undefined", () => {
@@ -199,7 +199,7 @@ describe("procedures, performed vs planned (moodCode)", () => {
     const proc = doc.getProcedures()[0];
     expect(proc?.disposition).toBeUndefined();
     expect(proc?.moodCode).toBe("GOL");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.PROCEDURE_MOOD_UNEXPECTED);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_PROCEDURE_MOOD_UNEXPECTED);
   });
 
   it("extracts the non-altering act variant", () => {
@@ -286,14 +286,14 @@ describe("social history, smoking status", () => {
     const smk = doc.getSmokingStatus()[0];
     expect(smk?.unknown).toBe(true);
     expect(smk?.value?.code).toBe("266927001");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.SMOKING_STATUS_UNKNOWN);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_SMOKING_STATUS_UNKNOWN);
   });
 
   it("marks a nullFlavor value as unknown and flags it", () => {
     const doc = parseCcda(buildCcda({ sections: SMOKING_NULLFLAVOR_SECTION }));
     const smk = doc.getSmokingStatus()[0];
     expect(smk?.unknown).toBe(true);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.SMOKING_STATUS_UNKNOWN);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_SMOKING_STATUS_UNKNOWN);
   });
 
   it("flags a value outside the Current Smoking Status value set, not unknown", () => {
@@ -301,7 +301,7 @@ describe("social history, smoking status", () => {
     const smk = doc.getSmokingStatus()[0];
     expect(smk?.unknown).toBe(false);
     expect(smk?.value?.code).toBe("999999999");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.SMOKING_STATUS_CODE_UNRECOGNIZED);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_SMOKING_STATUS_CODE_UNRECOGNIZED);
   });
 
   it("yields an empty smoking-status array for a document with no social history", () => {
@@ -314,7 +314,9 @@ describe("required-section (SHALL) validation", () => {
     // The default allergies fixture carries allergies + a nested problems
     // section, so a CCD is still missing medications + results.
     const doc = parseCcda(buildCcda());
-    const missing = doc.warnings.filter((w) => w.code === WARNING_CODES.REQUIRED_SECTION_MISSING);
+    const missing = doc.warnings.filter(
+      (w) => w.code === CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING,
+    );
     const messaged = missing.map((w) => w.message);
     expect(messaged.some((m) => m.includes("medications"))).toBe(true);
     expect(messaged.some((m) => m.includes("results"))).toBe(true);
@@ -330,20 +332,20 @@ describe("required-section (SHALL) validation", () => {
     // pinned below.
     const all = `${PROBLEMS_SECTION}${MEDICATIONS_SECTION}${ALLERGY_ENTRY_SECTION}${RESULTS_SECTION}${SOCIAL_HISTORY_SECTION}${VITALS_SECTION}`;
     const doc = parseCcda(buildCcda({ sections: all }));
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.REQUIRED_SECTION_MISSING);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
   });
 
   it("does NOT assert the R2.1-scoped SHALL keys against an R1.1-origin CCD", () => {
     // The six CONF ids live in a Schematron rule whose context predicate is
     // `...22.1.2` AND `@extension='2015-08-01'`. They say nothing about a CCD
     // carrying the same root with no extension, which is exactly the document
-    // that raises TEMPLATE_EXTENSION_ABSENT. Asserting them there would be a
-    // named clause applied outside its own scope, and REQUIRED_SECTION_MISSING
+    // that raises CCDA_TEMPLATE_EXTENSION_ABSENT. Asserting them there would be a
+    // named clause applied outside its own scope, and CCDA_REQUIRED_SECTION_MISSING
     // is safety-critical, so no profile could tolerate the false positive.
     const four = `${ALLERGY_ENTRY_SECTION}${MEDICATIONS_SECTION}${PROBLEMS_SECTION}${RESULTS_SECTION}`;
     const doc = parseCcda(buildCcda({ extension: undefined, sections: four }));
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.TEMPLATE_EXTENSION_ABSENT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.REQUIRED_SECTION_MISSING);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
   });
 
   it("reads the R2.1 stamp existentially, so sibling ORDER cannot drop a SHALL warning", () => {
@@ -361,7 +363,7 @@ describe("required-section (SHALL) validation", () => {
         : `<templateId root="${CCD}" extension="${ext}"/>`;
     const scoped = (ids: string): string[] =>
       parseCcda(buildCcda({ rawTemplateIds: ids, sections: "" }))
-        .warnings.filter((w) => w.code === WARNING_CODES.REQUIRED_SECTION_MISSING)
+        .warnings.filter((w) => w.code === CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING)
         .map((w) => w.message)
         .filter((m) => m.includes("socialHistory") || m.includes("vitalSigns"));
 
@@ -385,7 +387,7 @@ describe("required-section (SHALL) validation", () => {
     // An unstamped CCD missing the old four still warns for all four.
     const doc = parseCcda(buildCcda({ extension: undefined, sections: "" }));
     const missing = doc.warnings
-      .filter((w) => w.code === WARNING_CODES.REQUIRED_SECTION_MISSING)
+      .filter((w) => w.code === CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING)
       .map((w) => w.message);
     expect(missing).toHaveLength(4);
     expect(missing.some((m) => m.includes("socialHistory"))).toBe(false);
@@ -399,7 +401,7 @@ describe("required-section (SHALL) validation", () => {
     const four = `${PROBLEMS_SECTION}${MEDICATIONS_SECTION}${ALLERGY_ENTRY_SECTION}${RESULTS_SECTION}`;
     const doc = parseCcda(buildCcda({ sections: four }));
     const missing = doc.warnings
-      .filter((w) => w.code === WARNING_CODES.REQUIRED_SECTION_MISSING)
+      .filter((w) => w.code === CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING)
       .map((w) => w.message);
     expect(missing.some((m) => m.includes("vitalSigns"))).toBe(true);
     expect(missing.some((m) => m.includes("socialHistory"))).toBe(true);
@@ -411,12 +413,12 @@ describe("required-section (SHALL) validation", () => {
     const doc = parseCcda(
       buildCcda({ docTypeOid: oidFor("progressNote"), sections: PROCEDURES_SECTION }),
     );
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.REQUIRED_SECTION_MISSING);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
   });
 
   it("does not validate required sections for an unrecognized document type", () => {
     const doc = parseCcda(buildCcda({ docTypeOid: "1.2.3.4.5.6.7.8.9" }));
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.REQUIRED_SECTION_MISSING);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
   });
 
   it("exposes the SHALL table via requiredSectionKeys", () => {
@@ -441,7 +443,7 @@ describe("required-section (SHALL) validation", () => {
     // vitalSigns) while this table named four (excluding it), so `buildCcda`
     // always emitted Vital Signs while `parseCcda` stayed silent when a
     // third-party CCD lacked one. Both are now the Schematron's six. A freshly
-    // built, entirely empty CCD must therefore draw no REQUIRED_SECTION_MISSING.
+    // built, entirely empty CCD must therefore draw no CCDA_REQUIRED_SECTION_MISSING.
     // Note the exact scope of that claim: it means the six keys are PRESENT in
     // this parser's catalog framing, NOT that the document would pass a
     // validator. It would not: the empty entries-required shells drop their `.1`
@@ -449,7 +451,7 @@ describe("required-section (SHALL) validation", () => {
     // `buildCcda` returns an already-parsed CcdaDocument, so its `warnings` are
     // the parser's own reading of what the builder just emitted.
     const doc = buildRealCcda({ patient: { mrn: "M" } });
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.REQUIRED_SECTION_MISSING);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
     for (const key of requiredSectionKeys("ccd")) {
       expect(doc.findSection(key)).toBeDefined();
     }
@@ -474,7 +476,7 @@ describe("required-section (SHALL) validation", () => {
     const triad = `${PROBLEMS_SECTION}${MEDICATIONS_SECTION}${ALLERGY_ENTRY_SECTION}`;
     const doc = parseCcda(buildCcda({ docTypeOid: oidFor("referralNote"), sections: triad }));
     const missing = doc.warnings
-      .filter((w) => w.code === WARNING_CODES.REQUIRED_SECTION_MISSING)
+      .filter((w) => w.code === CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING)
       .map((w) => w.message);
     expect(missing.some((m) => m.includes("reasonForReferral"))).toBe(true);
     expect(missing.some((m) => m.includes('"allergies"'))).toBe(false);
@@ -485,7 +487,7 @@ describe("required-section (SHALL) validation", () => {
   it("emits no Reason for Referral warning when the Referral Note carries it", () => {
     const full = `${PROBLEMS_SECTION}${MEDICATIONS_SECTION}${ALLERGY_ENTRY_SECTION}${REASON_FOR_REFERRAL_SECTION}`;
     const doc = parseCcda(buildCcda({ docTypeOid: oidFor("referralNote"), sections: full }));
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.REQUIRED_SECTION_MISSING);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
   });
 
   it("computes the absent subset via missingRequiredSections", () => {

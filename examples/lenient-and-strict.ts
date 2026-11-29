@@ -44,7 +44,7 @@ assert.equal(medication?.drug?.code, "314076");
 assert.equal(medication?.route, undefined);
 assert.deepEqual(
   lenient.warnings.map((w) => w.code),
-  ["MISSING_ROUTE_CODE"],
+  ["CCDA_MISSING_ROUTE_CODE"],
 );
-assert.equal(refusedWith, "MISSING_ROUTE_CODE");
+assert.equal(refusedWith, "CCDA_MISSING_ROUTE_CODE");
 assert.equal(parseCcda(SYNTHETIC_CCD).warnings.length, 0);

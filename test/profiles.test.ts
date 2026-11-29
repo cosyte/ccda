@@ -13,11 +13,11 @@ import {
   profileQuirkApplied,
   SAFETY_CRITICAL_CODES,
   setDefaultCcdaProfile,
-  WARNING_CODES,
+  CCDA_WARNING_CODES,
   wrapEmitterWithProfile,
   type CcdaProfile,
   type CcdaWarning,
-  type WarningCode,
+  type CcdaWarningCode,
 } from "../src/index.js";
 import { WARNING_MESSAGES } from "../src/parser/warnings.js";
 import {
@@ -82,28 +82,31 @@ describe("defineCcdaProfile, construction & validation", () => {
 
   it("rejects a tolerate entry with an unknown warning code", () => {
     expect(() =>
-      // @ts-expect-error, not a real WarningCode.
+      // @ts-expect-error, not a real CcdaWarningCode.
       defineCcdaProfile({ name: "x", tolerate: [{ code: "NOPE", rationale: "r" }] }),
     ).toThrow(/unknown warning code/);
   });
 
   it("rejects a tolerate entry with an empty rationale", () => {
     expect(() =>
-      defineCcdaProfile({ name: "x", tolerate: [{ code: "DEPRECATED_LOINC", rationale: "  " }] }),
+      defineCcdaProfile({
+        name: "x",
+        tolerate: [{ code: "CCDA_DEPRECATED_LOINC", rationale: "  " }],
+      }),
     ).toThrow(/non-empty 'rationale'/);
   });
 
   it("REFUSES to tolerate a safety-critical warning code (the safety gate)", () => {
     for (const code of [
-      "MISSING_DOSE_QUANTITY",
-      "CODE_NARRATIVE_MISMATCH",
-      "NEGATION_VS_NULLFLAVOR_AMBIGUOUS",
-      "NON_UCUM_UNIT",
-      "MISSING_ASSIGNING_AUTHORITY",
-      "REQUIRED_SECTION_MISSING",
-      "UNEXPECTED_CODE_SYSTEM",
-      "MISSING_CODE_SYSTEM",
-      "MALFORMED_DATETIME",
+      "CCDA_MISSING_DOSE_QUANTITY",
+      "CCDA_CODE_NARRATIVE_MISMATCH",
+      "CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS",
+      "CCDA_NON_UCUM_UNIT",
+      "CCDA_MISSING_ASSIGNING_AUTHORITY",
+      "CCDA_REQUIRED_SECTION_MISSING",
+      "CCDA_UNEXPECTED_CODE_SYSTEM",
+      "CCDA_MISSING_CODE_SYSTEM",
+      "CCDA_MALFORMED_DATETIME",
     ] as const) {
       expect(() =>
         defineCcdaProfile({ name: "unsafe", tolerate: [{ code, rationale: "should throw" }] }),
@@ -118,17 +121,17 @@ describe("defineCcdaProfile, extends / merge", () => {
       name: "base",
       description: "base desc",
       provenance: { source: "S", reference: "R" },
-      tolerate: [{ code: "DEPRECATED_LOINC", rationale: "parent" }],
+      tolerate: [{ code: "CCDA_DEPRECATED_LOINC", rationale: "parent" }],
     });
     const child = defineCcdaProfile({
       name: "child",
       extends: parent,
-      tolerate: [{ code: "TEMPLATE_EXTENSION_ABSENT", rationale: "child" }],
+      tolerate: [{ code: "CCDA_TEMPLATE_EXTENSION_ABSENT", rationale: "child" }],
     });
     expect(child.lineage).toEqual(["base", "child"]);
     expect(child.tolerate.map((t) => t.code)).toEqual([
-      "DEPRECATED_LOINC",
-      "TEMPLATE_EXTENSION_ABSENT",
+      "CCDA_DEPRECATED_LOINC",
+      "CCDA_TEMPLATE_EXTENSION_ABSENT",
     ]);
     // Scalars inherit from the parent when the child omits them.
     expect(child.description).toBe("base desc");
@@ -152,12 +155,12 @@ describe("defineCcdaProfile, extends / merge", () => {
   it("dedupes lineage and refines a same-code tolerance (last wins)", () => {
     const parent = defineCcdaProfile({
       name: "base",
-      tolerate: [{ code: "DEPRECATED_LOINC", rationale: "parent-reason" }],
+      tolerate: [{ code: "CCDA_DEPRECATED_LOINC", rationale: "parent-reason" }],
     });
     const child = defineCcdaProfile({
       name: "base", // same name → deduped in lineage
       extends: parent,
-      tolerate: [{ code: "DEPRECATED_LOINC", rationale: "child-reason" }],
+      tolerate: [{ code: "CCDA_DEPRECATED_LOINC", rationale: "child-reason" }],
     });
     expect(child.lineage).toEqual(["base"]);
     expect(child.tolerate).toHaveLength(1);
@@ -168,8 +171,8 @@ describe("defineCcdaProfile, extends / merge", () => {
     const p = defineCcdaProfile({
       name: "multi",
       tolerate: [
-        { code: "DEPRECATED_LOINC", rationale: "vitals", match: { sectionCode: "8716-3" } },
-        { code: "DEPRECATED_LOINC", rationale: "results", match: { sectionCode: "30954-2" } },
+        { code: "CCDA_DEPRECATED_LOINC", rationale: "vitals", match: { sectionCode: "8716-3" } },
+        { code: "CCDA_DEPRECATED_LOINC", rationale: "results", match: { sectionCode: "30954-2" } },
       ],
     });
     expect(p.tolerate).toHaveLength(2);
@@ -180,7 +183,7 @@ describe("defineCcdaProfile, extends / merge", () => {
     const rogue: CcdaProfile = {
       name: "rogue",
       lineage: ["rogue"],
-      tolerate: [{ code: "MISSING_DOSE_QUANTITY", rationale: "hand-crafted bypass" }],
+      tolerate: [{ code: "CCDA_MISSING_DOSE_QUANTITY", rationale: "hand-crafted bypass" }],
     };
     expect(() => defineCcdaProfile({ name: "child", extends: rogue })).toThrow(/safety-critical/);
   });
@@ -198,7 +201,7 @@ describe("defineCcdaProfile, extends / merge", () => {
       provenance: { source: "Src", reference: "Ref" },
       tolerate: [
         {
-          code: "SECTION_MATCHED_BY_LOINC_FALLBACK",
+          code: "CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK",
           rationale: "tmpl",
           match: { templateId: "2.16.840.1.113883.10.20.22.2.5.1" },
         },
@@ -213,38 +216,44 @@ describe("defineCcdaProfile, extends / merge", () => {
 
 describe("safety set", () => {
   it("classifies safety-critical vs tolerable codes", () => {
-    expect(isSafetyCriticalCode(WARNING_CODES.MISSING_DOSE_QUANTITY)).toBe(true);
-    expect(isSafetyCriticalCode(WARNING_CODES.PROFILE_QUIRK_APPLIED)).toBe(true);
-    expect(isSafetyCriticalCode(WARNING_CODES.DEPRECATED_LOINC)).toBe(false);
-    expect(SAFETY_CRITICAL_CODES.has(WARNING_CODES.CODE_NARRATIVE_MISMATCH)).toBe(true);
+    expect(isSafetyCriticalCode(CCDA_WARNING_CODES.CCDA_MISSING_DOSE_QUANTITY)).toBe(true);
+    expect(isSafetyCriticalCode(CCDA_WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED)).toBe(true);
+    expect(isSafetyCriticalCode(CCDA_WARNING_CODES.CCDA_DEPRECATED_LOINC)).toBe(false);
+    expect(SAFETY_CRITICAL_CODES.has(CCDA_WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH)).toBe(true);
     expect(Object.isFrozen(SAFETY_CRITICAL_CODES)).toBe(true);
   });
 
   it("classifies the silent-clinical-data codes", () => {
-    expect(isSafetyCriticalCode(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR)).toBe(true);
-    expect(isSafetyCriticalCode(WARNING_CODES.MISSING_CODE_VALUE)).toBe(true);
-    expect(isSafetyCriticalCode(WARNING_CODES.MISSING_PRODUCT_CODE)).toBe(true);
+    expect(isSafetyCriticalCode(CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR)).toBe(true);
+    expect(isSafetyCriticalCode(CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE)).toBe(true);
+    expect(isSafetyCriticalCode(CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE)).toBe(true);
     // Deliberately tolerable, and the reason is conditional rather than
     // absolute: where this fires alone the alternate arm's code was selected and
     // read as any single-arm document's would be, so it flags known vendor shape
     // rather than lost clinical data; and where NO code was selected it is not
-    // alone, because either MEDICATION_PRODUCT_ARM_CONFLICT (the arms disagreed)
-    // or MISSING_PRODUCT_CODE (no arm carried a <code> at all, the shape a
+    // alone, because either CCDA_MEDICATION_PRODUCT_ARM_CONFLICT (the arms disagreed)
+    // or CCDA_MISSING_PRODUCT_CODE (no arm carried a <code> at all, the shape a
     // name-only LabeledDrug produces) fires beside it, and both are asserted
     // untolerable here. Tolerating this one can never buy silence about a
     // missing drug.
-    expect(isSafetyCriticalCode(WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED)).toBe(false);
+    expect(isSafetyCriticalCode(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED)).toBe(
+      false,
+    );
     // Its sibling is not tolerable: arms naming different drugs means the
-    // product is withheld, and MISSING_PRODUCT_CODE is suppressed behind this,
+    // product is withheld, and CCDA_MISSING_PRODUCT_CODE is suppressed behind this,
     // so a profile quieting it would restore a fully silent drop.
-    expect(isSafetyCriticalCode(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT)).toBe(true);
+    expect(isSafetyCriticalCode(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT)).toBe(
+      true,
+    );
     // A repeated arm carries the same conditional argument as the presence
     // warning above, for the same reason: where it fires alone a <code> was
     // selected and read exactly as any single-arm document's would be, and each
     // state where that would not be enough carries an unquietable companion
-    // (MEDICATION_PRODUCT_ARM_CONFLICT, MISSING_PRODUCT_CODE, or
-    // MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY).
-    expect(isSafetyCriticalCode(WARNING_CODES.MEDICATION_PRODUCT_ARM_REPEATED)).toBe(false);
+    // (CCDA_MEDICATION_PRODUCT_ARM_CONFLICT, CCDA_MISSING_PRODUCT_CODE, or
+    // CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY).
+    expect(isSafetyCriticalCode(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED)).toBe(
+      false,
+    );
     // A repeated <code> on ONE arm is the same cardinality fact one markup layer
     // in, and it lands on the OTHER side of the line from the repeated ARM. The
     // difference is selection: with two arms the one naming a product is read,
@@ -252,18 +261,20 @@ describe("safety set", () => {
     // <code>s on one arm only the arm's LEAD <code> is selected, so a lead
     // asserting a nullFlavor beside a sibling naming an RxNorm product leaves
     // the slot empty over a document that names the drug, with this code as the
-    // only signal. MISSING_PRODUCT_CODE cannot fire (a <code> exists), the
+    // only signal. CCDA_MISSING_PRODUCT_CODE cannot fire (a <code> exists), the
     // conflict rule cannot (an exceptional value is not a rival drug), and
     // checkCodeSlot is quiet on a nullFlavor-only slot. That is
-    // MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY's harm with a sibling <code> in
+    // CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY's harm with a sibling <code> in
     // place of a <translation>, so it is classified the same way.
-    expect(isSafetyCriticalCode(WARNING_CODES.MEDICATION_PRODUCT_CODE_REPEATED)).toBe(true);
+    expect(isSafetyCriticalCode(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED)).toBe(
+      true,
+    );
     expect(() =>
       defineCcdaProfile({
         name: "tolerate-repeated-code",
         tolerate: [
           {
-            code: WARNING_CODES.MEDICATION_PRODUCT_CODE_REPEATED,
+            code: CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
             rationale: "should throw",
           },
         ],
@@ -272,10 +283,12 @@ describe("safety set", () => {
     // A product named only in a <translation> is the opposite case: selection
     // reads primaries only, so the product slot comes back empty over a
     // document that names the drug, and nothing else fires on that shape
-    // (MISSING_PRODUCT_CODE cannot, an arm did carry a <code>, and
+    // (CCDA_MISSING_PRODUCT_CODE cannot, an arm did carry a <code>, and
     // checkCodeSlot is quiet by design on a nullFlavor-only slot). Quieting the
     // lone signal would restore a silent `drug === undefined`.
-    expect(isSafetyCriticalCode(WARNING_CODES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY)).toBe(true);
+    expect(
+      isSafetyCriticalCode(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY),
+    ).toBe(true);
   });
 
   /**
@@ -287,9 +300,9 @@ describe("safety set", () => {
   it("refuses every mutation of the safety set at runtime", () => {
     // The cast is the point of the test: it is exactly what a caller trying to
     // smuggle a code past the gate would write.
-    const escaped = SAFETY_CRITICAL_CODES as unknown as Set<WarningCode>;
-    expect(() => escaped.delete(WARNING_CODES.MISSING_CODE_SYSTEM)).toThrow(TypeError);
-    expect(() => escaped.add(WARNING_CODES.DEPRECATED_LOINC)).toThrow(TypeError);
+    const escaped = SAFETY_CRITICAL_CODES as unknown as Set<CcdaWarningCode>;
+    expect(() => escaped.delete(CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM)).toThrow(TypeError);
+    expect(() => escaped.add(CCDA_WARNING_CODES.CCDA_DEPRECATED_LOINC)).toThrow(TypeError);
     expect(() => escaped.clear()).toThrow(TypeError);
     // Nor can a mutator be bolted on to the frozen view.
     expect(() => {
@@ -298,19 +311,19 @@ describe("safety set", () => {
 
     // The guarantee that matters: the guarded codes are all still in there, and
     // a tolerable one is still absent.
-    expect(SAFETY_CRITICAL_CODES.has(WARNING_CODES.MISSING_CODE_SYSTEM)).toBe(true);
-    expect(SAFETY_CRITICAL_CODES.has(WARNING_CODES.DEPRECATED_LOINC)).toBe(false);
-    expect(isSafetyCriticalCode(WARNING_CODES.MISSING_CODE_SYSTEM)).toBe(true);
+    expect(SAFETY_CRITICAL_CODES.has(CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM)).toBe(true);
+    expect(SAFETY_CRITICAL_CODES.has(CCDA_WARNING_CODES.CCDA_DEPRECATED_LOINC)).toBe(false);
+    expect(isSafetyCriticalCode(CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM)).toBe(true);
   });
 
   it("still reads as a set: size, iteration, and the rest of the read surface", () => {
     expect(SAFETY_CRITICAL_CODES.size).toBeGreaterThan(20);
-    expect([...SAFETY_CRITICAL_CODES]).toContain(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR);
+    expect([...SAFETY_CRITICAL_CODES]).toContain(CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
     expect([...SAFETY_CRITICAL_CODES.values()]).toEqual([...SAFETY_CRITICAL_CODES.keys()]);
     expect([...SAFETY_CRITICAL_CODES.entries()][0]?.[0]).toBe(
-      WARNING_CODES.MISSING_ASSIGNING_AUTHORITY,
+      CCDA_WARNING_CODES.CCDA_MISSING_ASSIGNING_AUTHORITY,
     );
-    const seen: WarningCode[] = [];
+    const seen: CcdaWarningCode[] = [];
     SAFETY_CRITICAL_CODES.forEach((v, _v2, set) => {
       seen.push(v);
       expect(set).toBe(SAFETY_CRITICAL_CODES);
@@ -344,41 +357,41 @@ describe("registry", () => {
 describe("profileQuirkApplied factory", () => {
   it("re-badges a warning while preserving the original code and message", () => {
     const src: CcdaWarning = {
-      code: WARNING_CODES.DEPRECATED_LOINC,
+      code: CCDA_WARNING_CODES.CCDA_DEPRECATED_LOINC,
       message: "BMI 41909-3 deprecated",
       position: { path: "code" },
     };
     const out = profileQuirkApplied(src, "smartScorecard");
-    expect(out.code).toBe(WARNING_CODES.PROFILE_QUIRK_APPLIED);
-    expect(out.toleratedCode).toBe(WARNING_CODES.DEPRECATED_LOINC);
+    expect(out.code).toBe(CCDA_WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED);
+    expect(out.toleratedCode).toBe(CCDA_WARNING_CODES.CCDA_DEPRECATED_LOINC);
     // The tolerated deviation survives on `toleratedCode` / `profile`, never by
     // re-interpolating the original message: a re-badged warning is not a hole
     // in the registry rule.
-    expect(out.message).toBe(WARNING_MESSAGES.PROFILE_QUIRK_APPLIED);
+    expect(out.message).toBe(WARNING_MESSAGES.CCDA_PROFILE_QUIRK_APPLIED);
     expect(out.message).not.toContain("41909-3");
     expect(out.position).toBe(src.position);
   });
 });
 
 describe("applyProfile, pure warning transform", () => {
-  it("downgrades a tolerated warning to PROFILE_QUIRK_APPLIED, preserving the original code", () => {
+  it("downgrades a tolerated warning to CCDA_PROFILE_QUIRK_APPLIED, preserving the original code", () => {
     const w: CcdaWarning = {
-      code: WARNING_CODES.DEPRECATED_LOINC,
+      code: CCDA_WARNING_CODES.CCDA_DEPRECATED_LOINC,
       message: "BMI 41909-3 deprecated",
       position: { path: "code" },
     };
     const out = applyProfile(ccdaProfiles.smartScorecard, w);
-    expect(out.code).toBe(WARNING_CODES.PROFILE_QUIRK_APPLIED);
+    expect(out.code).toBe(CCDA_WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED);
     expect(out.expected).toBe(true);
     expect(out.profile).toBe("smartScorecard");
-    expect(out.toleratedCode).toBe(WARNING_CODES.DEPRECATED_LOINC);
-    expect(out.message).toBe(WARNING_MESSAGES.PROFILE_QUIRK_APPLIED);
+    expect(out.toleratedCode).toBe(CCDA_WARNING_CODES.CCDA_DEPRECATED_LOINC);
+    expect(out.message).toBe(WARNING_MESSAGES.CCDA_PROFILE_QUIRK_APPLIED);
     expect(out.message).not.toContain("41909-3");
   });
 
   it("passes an un-tolerated warning through by identity", () => {
     const w: CcdaWarning = {
-      code: WARNING_CODES.MISSING_DOSE_QUANTITY,
+      code: CCDA_WARNING_CODES.CCDA_MISSING_DOSE_QUANTITY,
       message: "no dose",
       position: {},
     };
@@ -387,7 +400,7 @@ describe("applyProfile, pure warning transform", () => {
 
   it("passes an already-expected warning through untouched", () => {
     const w: CcdaWarning = {
-      code: WARNING_CODES.PROFILE_QUIRK_APPLIED,
+      code: CCDA_WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED,
       message: "x",
       position: {},
       expected: true,
@@ -399,32 +412,36 @@ describe("applyProfile, pure warning transform", () => {
     const p = defineCcdaProfile({
       name: "scoped",
       tolerate: [
-        { code: "DEPRECATED_LOINC", rationale: "only vitals", match: { sectionCode: "8716-3" } },
+        {
+          code: "CCDA_DEPRECATED_LOINC",
+          rationale: "only vitals",
+          match: { sectionCode: "8716-3" },
+        },
       ],
     });
     const inVitals: CcdaWarning = {
-      code: WARNING_CODES.DEPRECATED_LOINC,
+      code: CCDA_WARNING_CODES.CCDA_DEPRECATED_LOINC,
       message: "m",
       position: { sectionCode: "8716-3" },
     };
     const inResults: CcdaWarning = {
-      code: WARNING_CODES.DEPRECATED_LOINC,
+      code: CCDA_WARNING_CODES.CCDA_DEPRECATED_LOINC,
       message: "m",
       position: { sectionCode: "30954-2" },
     };
-    expect(applyProfile(p, inVitals).code).toBe(WARNING_CODES.PROFILE_QUIRK_APPLIED);
-    expect(applyProfile(p, inResults).code).toBe(WARNING_CODES.DEPRECATED_LOINC);
+    expect(applyProfile(p, inVitals).code).toBe(CCDA_WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED);
+    expect(applyProfile(p, inResults).code).toBe(CCDA_WARNING_CODES.CCDA_DEPRECATED_LOINC);
 
     const pt = defineCcdaProfile({
       name: "scoped2",
-      tolerate: [{ code: "DEPRECATED_LOINC", rationale: "t", match: { templateId: "T1" } }],
+      tolerate: [{ code: "CCDA_DEPRECATED_LOINC", rationale: "t", match: { templateId: "T1" } }],
     });
     const wrongTemplate: CcdaWarning = {
-      code: WARNING_CODES.DEPRECATED_LOINC,
+      code: CCDA_WARNING_CODES.CCDA_DEPRECATED_LOINC,
       message: "m",
       position: { templateId: "T2" },
     };
-    expect(applyProfile(pt, wrongTemplate).code).toBe(WARNING_CODES.DEPRECATED_LOINC);
+    expect(applyProfile(pt, wrongTemplate).code).toBe(CCDA_WARNING_CODES.CCDA_DEPRECATED_LOINC);
   });
 
   it("wrapEmitterWithProfile returns the sink unchanged when no profile", () => {
@@ -451,48 +468,48 @@ describe("position.templateId, and the profile matching it enables", () => {
     VENDOR_SECTION_ROOT,
   );
 
-  const find = (warnings: readonly CcdaWarning[], code: WarningCode): CcdaWarning | undefined =>
+  const find = (warnings: readonly CcdaWarning[], code: CcdaWarningCode): CcdaWarning | undefined =>
     warnings.find((w) => w.code === code);
 
-  it("TEMPLATE_EXTENSION_ABSENT names the matched document-type root", () => {
+  it("CCDA_TEMPLATE_EXTENSION_ABSENT names the matched document-type root", () => {
     const doc = parseCcda(buildCcda({ extension: undefined, sections: VITALS_SECTION }));
-    expect(find(doc.warnings, WARNING_CODES.TEMPLATE_EXTENSION_ABSENT)?.position.templateId).toBe(
-      CCD_ROOT,
-    );
+    expect(
+      find(doc.warnings, CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT)?.position.templateId,
+    ).toBe(CCD_ROOT);
   });
 
-  it("UNKNOWN_DOCUMENT_TEMPLATE carries none: its subject is the whole set", () => {
+  it("CCDA_UNKNOWN_DOCUMENT_TEMPLATE carries none: its subject is the whole set", () => {
     // The first rooted templateId here is the US Realm Header, which essentially
     // every real C-CDA carries, so populating the field would give a profile
     // author a `match` that reads like narrowing and tolerates the code
     // everywhere. Pinned so a later "finish the job" pass has to argue with it.
     const doc = parseCcda(buildCcda({ docTypeOid: "2.16.840.1.113883.3.9999.9" }));
-    const w = find(doc.warnings, WARNING_CODES.UNKNOWN_DOCUMENT_TEMPLATE);
+    const w = find(doc.warnings, CCDA_WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE);
     expect(w).toBeDefined();
     expect(w?.position.templateId).toBeUndefined();
   });
 
-  it("MISSING_TEMPLATE_ID carries none: there is no template to name", () => {
+  it("CCDA_MISSING_TEMPLATE_ID carries none: there is no template to name", () => {
     const doc = parseCcda(buildCcda({ includeHeaderTemplate: false, includeDocTemplate: false }));
-    const w = find(doc.warnings, WARNING_CODES.MISSING_TEMPLATE_ID);
+    const w = find(doc.warnings, CCDA_WARNING_CODES.CCDA_MISSING_TEMPLATE_ID);
     expect(w).toBeDefined();
     expect(w?.position.templateId).toBeUndefined();
   });
 
-  it("SECTION_MATCHED_BY_LOINC_FALLBACK names the section's own first root", () => {
+  it("CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK names the section's own first root", () => {
     const doc = parseCcda(buildCcda({ sections: vendorStampedProblems }));
-    const w = find(doc.warnings, WARNING_CODES.SECTION_MATCHED_BY_LOINC_FALLBACK);
+    const w = find(doc.warnings, CCDA_WARNING_CODES.CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK);
     expect(w?.position.templateId).toBe(VENDOR_SECTION_ROOT);
     expect(w?.position.sectionCode).toBe("11450-4");
   });
 
-  it("UNKNOWN_SECTION_CODE names it too, on a section neither signal recognizes", () => {
+  it("CCDA_UNKNOWN_SECTION_CODE names it too, on a section neither signal recognizes", () => {
     // Same section stamp, but a LOINC code that is in no catalog either, so
     // recognition fails on both signals and the other of the two codes fires.
     const unrecognized = vendorStampedProblems.replace(`code="11450-4"`, `code="99999-9"`);
     const w = find(
       parseCcda(buildCcda({ sections: unrecognized })).warnings,
-      WARNING_CODES.UNKNOWN_SECTION_CODE,
+      CCDA_WARNING_CODES.CCDA_UNKNOWN_SECTION_CODE,
     );
     expect(w?.position.templateId).toBe(VENDOR_SECTION_ROOT);
     expect(w?.position.sectionCode).toBe("99999-9");
@@ -505,7 +522,8 @@ describe("position.templateId, and the profile matching it enables", () => {
       }),
     );
     expect(
-      find(doc.warnings, WARNING_CODES.SECTION_MATCHED_BY_LOINC_FALLBACK)?.position.templateId,
+      find(doc.warnings, CCDA_WARNING_CODES.CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK)?.position
+        .templateId,
     ).toBe("<withheld>");
   });
 
@@ -515,28 +533,28 @@ describe("position.templateId, and the profile matching it enables", () => {
       name: "ccdRootOnly",
       tolerate: [
         {
-          code: "TEMPLATE_EXTENSION_ABSENT",
+          code: "CCDA_TEMPLATE_EXTENSION_ABSENT",
           match: { templateId: CCD_ROOT },
           rationale: "R1.1-origin CCDs carry the root without the R2.1 version stamp.",
         },
       ],
     });
     expect(codes(parseCcda(xml, { profile: onTheCcdRoot }).warnings)).not.toContain(
-      WARNING_CODES.TEMPLATE_EXTENSION_ABSENT,
+      CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
     );
 
     const onAnotherRoot = defineCcdaProfile({
       name: "otherRootOnly",
       tolerate: [
         {
-          code: "TEMPLATE_EXTENSION_ABSENT",
+          code: "CCDA_TEMPLATE_EXTENSION_ABSENT",
           match: { templateId: "2.16.840.1.113883.10.20.22.1.14" },
           rationale: "A different document type's root, so this document is untouched.",
         },
       ],
     });
     expect(codes(parseCcda(xml, { profile: onAnotherRoot }).warnings)).toContain(
-      WARNING_CODES.TEMPLATE_EXTENSION_ABSENT,
+      CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
     );
   });
 });
@@ -545,29 +563,33 @@ describe("end-to-end parse with a profile", () => {
   it("smartScorecard re-badges a deprecated LOINC as an expected quirk", () => {
     const xml = deprecatedLoincCcd();
     const bare = parseCcda(xml);
-    expect(codes(bare.warnings)).toContain(WARNING_CODES.DEPRECATED_LOINC);
+    expect(codes(bare.warnings)).toContain(CCDA_WARNING_CODES.CCDA_DEPRECATED_LOINC);
     expect(bare.profile).toBeUndefined();
 
     const doc = parseCcda(xml, { profile: ccdaProfiles.smartScorecard });
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.DEPRECATED_LOINC);
-    const quirk = doc.warnings.find((w) => w.code === WARNING_CODES.PROFILE_QUIRK_APPLIED);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_DEPRECATED_LOINC);
+    const quirk = doc.warnings.find(
+      (w) => w.code === CCDA_WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED,
+    );
     expect(quirk?.expected).toBe(true);
-    expect(quirk?.toleratedCode).toBe(WARNING_CODES.DEPRECATED_LOINC);
+    expect(quirk?.toleratedCode).toBe(CCDA_WARNING_CODES.CCDA_DEPRECATED_LOINC);
     expect(doc.profile).toEqual({ name: "smartScorecard", lineage: ["smartScorecard"] });
   });
 
   it("smartScorecard tolerates a deprecated ICD-9 code system", () => {
     const doc = parseCcda(icd9ProblemCcd(), { profile: ccdaProfiles.smartScorecard });
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.DEPRECATED_CODE_SYSTEM);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.PROFILE_QUIRK_APPLIED);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_DEPRECATED_CODE_SYSTEM);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED);
   });
 
   it("legacyR11 tolerates an absent R2.1 version stamp", () => {
     const xml = buildCcda({ extension: undefined, sections: VITALS_SECTION });
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.TEMPLATE_EXTENSION_ABSENT);
+    expect(codes(parseCcda(xml).warnings)).toContain(
+      CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
+    );
     const doc = parseCcda(xml, { profile: ccdaProfiles.legacyR11 });
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.TEMPLATE_EXTENSION_ABSENT);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.PROFILE_QUIRK_APPLIED);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED);
   });
 
   /**
@@ -580,7 +602,7 @@ describe("end-to-end parse with a profile", () => {
     const xml = buildCcda({ extension: POST_R21_STAMP, sections: VITALS_SECTION });
     const doc = parseCcda(xml, { profile: ccdaProfiles.legacyR11 });
     const stamp = doc.warnings.filter(
-      (w) => w.code === WARNING_CODES.TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+      (w) => w.code === CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
     );
     expect(stamp).toHaveLength(1);
     expect(stamp[0]?.expected).toBeUndefined();
@@ -588,17 +610,17 @@ describe("end-to-end parse with a profile", () => {
     // reports it as an expected quirk either.
     const rebadged = doc.warnings.filter(
       (w) =>
-        w.code === WARNING_CODES.PROFILE_QUIRK_APPLIED &&
-        w.toleratedCode === WARNING_CODES.TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+        w.code === CCDA_WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED &&
+        w.toleratedCode === CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
     );
     expect(rebadged).toEqual([]);
     // And the profile's declared tolerance set says so directly, so the check
     // survives a future document shape that stops reaching this branch.
     expect(ccdaProfiles.legacyR11.tolerate.map((t) => t.code)).not.toContain(
-      WARNING_CODES.TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+      CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
     );
     expect(ccdaProfiles.legacyR11.tolerate.map((t) => t.code)).toContain(
-      WARNING_CODES.TEMPLATE_EXTENSION_ABSENT,
+      CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
     );
   });
 
@@ -609,8 +631,12 @@ describe("end-to-end parse with a profile", () => {
     expect(names.length).toBeGreaterThan(1);
     for (const name of names) {
       const tolerated = (getCcdaProfile(name)?.tolerate ?? []).map((t) => t.code);
-      expect(tolerated, name).not.toContain(WARNING_CODES.TEMPLATE_EXTENSION_UNMODELED_RELEASE);
-      expect(tolerated, name).not.toContain(WARNING_CODES.REQUIRED_SECTIONS_NOT_EVALUATED);
+      expect(tolerated, name).not.toContain(
+        CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+      );
+      expect(tolerated, name).not.toContain(
+        CCDA_WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED,
+      );
     }
   });
 
@@ -619,14 +645,18 @@ describe("end-to-end parse with a profile", () => {
     // accepts a grounded tolerance for it exactly as it does for any Tier-2
     // deviation. What the stamp split forbids is the SHIPPED R1.1 profile quieting it,
     // not a consumer making an informed choice with their own provenance.
-    expect(isSafetyCriticalCode(WARNING_CODES.TEMPLATE_EXTENSION_UNMODELED_RELEASE)).toBe(false);
-    expect(isSafetyCriticalCode(WARNING_CODES.REQUIRED_SECTIONS_NOT_EVALUATED)).toBe(false);
+    expect(isSafetyCriticalCode(CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE)).toBe(
+      false,
+    );
+    expect(isSafetyCriticalCode(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED)).toBe(
+      false,
+    );
     expect(() =>
       defineCcdaProfile({
         name: "svapReceiver",
         tolerate: [
           {
-            code: WARNING_CODES.TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+            code: CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
             rationale: "this receiver has read C-CDA 5.0.0 itself",
           },
         ],
@@ -645,17 +675,17 @@ describe("end-to-end parse with a profile", () => {
   it("the default profile tolerates nothing", () => {
     const xml = deprecatedLoincCcd();
     const doc = parseCcda(xml, { profile: ccdaProfiles.default });
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.DEPRECATED_LOINC);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.PROFILE_QUIRK_APPLIED);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_DEPRECATED_LOINC);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED);
   });
 
   it("applies the process-scoped default, and honours an explicit opt-out", () => {
     setDefaultCcdaProfile(ccdaProfiles.smartScorecard);
     const xml = deprecatedLoincCcd();
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.PROFILE_QUIRK_APPLIED);
+    expect(codes(parseCcda(xml).warnings)).toContain(CCDA_WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED);
     // Explicit null opts out of the default for this call.
     expect(codes(parseCcda(xml, { profile: null }).warnings)).toContain(
-      WARNING_CODES.DEPRECATED_LOINC,
+      CCDA_WARNING_CODES.CCDA_DEPRECATED_LOINC,
     );
   });
 
@@ -667,7 +697,7 @@ describe("end-to-end parse with a profile", () => {
       sections: RESULTS_SECTION,
       mrnAssigningAuthority: true,
     }).replace('code="718-7"', 'code="41909-3"');
-    expect(codes(parseCcda(xml).warnings)).toEqual([WARNING_CODES.DEPRECATED_LOINC]);
+    expect(codes(parseCcda(xml).warnings)).toEqual([CCDA_WARNING_CODES.CCDA_DEPRECATED_LOINC]);
     // With the tolerating profile the sole deviation is expected → no throw.
     expect(() =>
       parseCcda(xml, { profile: ccdaProfiles.smartScorecard, strict: true }),

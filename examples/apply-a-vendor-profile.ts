@@ -4,8 +4,8 @@
  *
  * The input is the synthetic CCD from `examples/data/ccd.ts` with every `extension="2015-08-01"`
  * version stamp taken off its templates, which is how a sender still writing C-CDA R1.1 emits it.
- * Read without a profile, the missing stamp is a `TEMPLATE_EXTENSION_ABSENT` warning. Read with
- * the built-in `legacyR11` profile, the same deviation comes back as `PROFILE_QUIRK_APPLIED`,
+ * Read without a profile, the missing stamp is a `CCDA_TEMPLATE_EXTENSION_ABSENT` warning. Read with
+ * the built-in `legacyR11` profile, the same deviation comes back as `CCDA_PROFILE_QUIRK_APPLIED`,
  * flagged `expected` and naming the code it stands for, so a reviewer still sees what was
  * tolerated and why. The clinical data read is the same either way: a profile acts on warnings
  * only.
@@ -61,7 +61,7 @@ const siteProfile = defineCcdaProfile({
   extends: ccdaProfiles.legacyR11,
   tolerate: [
     {
-      code: "UNKNOWN_SECTION_CODE",
+      code: "CCDA_UNKNOWN_SECTION_CODE",
       rationale: "This sender carries one site-local section we have reviewed and accept.",
     },
   ],
@@ -73,23 +73,23 @@ let refusedWith = "";
 try {
   defineCcdaProfile({
     name: "over-tolerant",
-    tolerate: [{ code: "MISSING_CODE_SYSTEM", rationale: "we would rather not see it" }],
+    tolerate: [{ code: "CCDA_MISSING_CODE_SYSTEM", rationale: "we would rather not see it" }],
   });
 } catch (error) {
   if (!(error instanceof CcdaProfileDefinitionError)) throw error;
   refusedWith = error.name;
 }
-console.log(`Tolerating MISSING_CODE_SYSTEM was refused with ${refusedWith}`);
+console.log(`Tolerating CCDA_MISSING_CODE_SYSTEM was refused with ${refusedWith}`);
 
 // The checks that make this file a test: `pnpm examples` fails if any of them does not hold.
 assert.deepEqual(listCcdaProfiles(), ["default", "smartScorecard", "legacyR11"]);
-assert.deepEqual(plainCodes, ["TEMPLATE_EXTENSION_ABSENT"]);
+assert.deepEqual(plainCodes, ["CCDA_TEMPLATE_EXTENSION_ABSENT"]);
 assert.equal(tolerated.warnings.length, 1);
 assert.ok(
   tolerated.warnings.every(
     (w) =>
-      w.code === "PROFILE_QUIRK_APPLIED" &&
-      w.toleratedCode === "TEMPLATE_EXTENSION_ABSENT" &&
+      w.code === "CCDA_PROFILE_QUIRK_APPLIED" &&
+      w.toleratedCode === "CCDA_TEMPLATE_EXTENSION_ABSENT" &&
       w.expected === true,
   ),
 );
@@ -100,8 +100,12 @@ assert.equal(tolerated.getMedications()[0]?.drug?.code, "314076");
 assert.deepEqual(siteProfile.lineage, ["legacyR11", "example-site"]);
 assert.deepEqual(
   siteProfile.tolerate.map((t) => t.code),
-  ["TEMPLATE_EXTENSION_ABSENT", "SECTION_MATCHED_BY_LOINC_FALLBACK", "UNKNOWN_SECTION_CODE"],
+  [
+    "CCDA_TEMPLATE_EXTENSION_ABSENT",
+    "CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK",
+    "CCDA_UNKNOWN_SECTION_CODE",
+  ],
 );
-assert.equal(isSafetyCriticalCode("MISSING_CODE_SYSTEM"), true);
-assert.equal(isSafetyCriticalCode("TEMPLATE_EXTENSION_ABSENT"), false);
+assert.equal(isSafetyCriticalCode("CCDA_MISSING_CODE_SYSTEM"), true);
+assert.equal(isSafetyCriticalCode("CCDA_TEMPLATE_EXTENSION_ABSENT"), false);
 assert.equal(refusedWith, "CcdaProfileDefinitionError");

@@ -15,7 +15,7 @@ So terminology is **bring-your-own**: you implement `TerminologyAdapter` (one re
 `validateCode`) and hand it to `parseCcda`. The parser calls it at the five clinical `CodeSlot`s
 (`problem`, `medication`, `allergen`, `route`, `vaccine`) on each slot's primary coding.
 
-The contract is **fail-safe**: a negative verdict raises `SEMANTIC_CODE_INVALID` and the document's
+The contract is **fail-safe**: a negative verdict raises `CCDA_SEMANTIC_CODE_INVALID` and the document's
 own code is **preserved verbatim**, never corrected, never replaced by your adapter's label. Returning
 `undefined` means "no opinion" and is the right answer for a system you do not cover.
 
@@ -23,7 +23,7 @@ The adapter below is an in-process `Set`. It opens no socket, which is what make
 runnable here and what makes an adapter testable in your own suite.
 
 ```ts runnable
-import { parseCcda, WARNING_CODES, type TerminologyAdapter } from "@cosyte/ccda";
+import { parseCcda, CCDA_WARNING_CODES, type TerminologyAdapter } from "@cosyte/ccda";
 
 const SNOMED = "2.16.840.1.113883.6.96";
 
@@ -32,7 +32,7 @@ const SNOMED = "2.16.840.1.113883.6.96";
 const knownSnomed = new Set(["59621000"]);
 const adapter: TerminologyAdapter = {
   validateCode: (coding) =>
-    coding.system === SNOMED ? { result: knownSnomed.has(coding.code) } : undefined,
+    coding.system === SNOMED ? { valid: knownSnomed.has(coding.code) } : undefined,
 };
 
 const ccd = (problemCode: string) => `<?xml version="1.0" encoding="UTF-8"?>
@@ -71,34 +71,40 @@ const ccd = (problemCode: string) => `<?xml version="1.0" encoding="UTF-8"?>
 
 // A code the adapter recognizes: no semantic warning.
 const clean = parseCcda(ccd("59621000"), { terminology: adapter });
-clean.warnings.some((w) => w.code === WARNING_CODES.SEMANTIC_CODE_INVALID); // => false
+clean.warnings.some((w) => w.code === CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID); // => false
 
 // A code it rejects: warned, and the document's own value is left exactly as it was.
 const flagged = parseCcda(ccd("99999999"), { terminology: adapter });
-flagged.warnings.some((w) => w.code === WARNING_CODES.SEMANTIC_CODE_INVALID); // => true
+flagged.warnings.some((w) => w.code === CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID); // => true
 flagged.getProblems()[0]?.problems[0]?.value?.code; // => "99999999"
 ```
 
 **Read the clean run precisely.** It means those five slots passed your adapter, not that the
 document was terminology-verified. `<translation>` alternates are preserved but never slot-checked,
-and `MISSING_CODE_SYSTEM` / `MISSING_CODE_VALUE` are safety-critical: no profile can tolerate them,
+and `CCDA_MISSING_CODE_SYSTEM` / `CCDA_MISSING_CODE_VALUE` are safety-critical: no profile can tolerate them,
 whatever your adapter says.
 
-`translate` is an optional second method. `buildCcda` emits each returned coding **beside** the
-primary code as a `<translation>`, never replacing it, and an empty `matches` array emits nothing.
-The library never fabricates a target.
+`translate` is an optional second method. `buildCcda` emits each returned target whose
+`relationship` is `"equivalent"` **beside** the primary code as a `<translation>`, never replacing
+it, and `{ unmapped: true }` emits nothing. The library never fabricates a target.
+
+The verdict and reply shapes are those of `@cosyte/terminology` (`ValidateCodeResult`,
+`TranslateResult`), cut to the fields this library reads, so what that engine's `validateCode` and
+`translate` return can be handed back as it is. This package does not import it.
 
 ## Reference
 
 Types you will import here: `TerminologyAdapter` (the contract you implement), `TerminologyCoding`
 (one coding handed to you, whose `system` is the C-CDA `@codeSystem` OID, never a URI),
-`CodeValidationResult` (your verdict), `CodeTranslationResult` (the optional `translate` reply) and
+`ValidateCodeResult` (your verdict), `TranslateResult` and `TranslateMatch` (the optional `translate`
+reply) and
 `CodeSlot` (the five slot names an adapter is consulted at). `checkCodeSlot` is the structural check
 that runs regardless of whether you supply an adapter.
 
 - [`TerminologyAdapter`](./api/src.md#terminologyadapter), [`TerminologyCoding`](./api/src.md#terminologycoding),
-  [`CodeValidationResult`](./api/src.md#codevalidationresult),
-  [`CodeTranslationResult`](./api/src.md#codetranslationresult) and [`CodeSlot`](./api/src.md#codeslot).
+  [`ValidateCodeResult`](./api/src.md#validatecoderesult),
+  [`TranslateResult`](./api/src.md#translateresult), [`TranslateMatch`](./api/src.md#translatematch)
+  and [`CodeSlot`](./api/src.md#codeslot).
 
 ## Related
 

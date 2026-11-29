@@ -14,7 +14,7 @@ on a transition of care, so it is the fastest way to see the library earn its ke
 
 The parser is **lenient** (vendor quirks become stable-coded `warnings` rather than thrown errors) and
 every coded value it models is preserved verbatim: a code that disagrees with its narrative surfaces
-**both** and picks no winner (`CODE_NARRATIVE_MISMATCH`); a missing dose or route is flagged, never
+**both** and picks no winner (`CCDA_CODE_NARRATIVE_MISMATCH`); a missing dose or route is flagged, never
 defaulted. Not every value a document carries is in the typed model yet, and a few are left out with
 no warning; the [cases reported against other parsers](./limitations.md#cases-reported-against-other-parsers)
 list them.
@@ -214,23 +214,23 @@ doc.getSmokingStatus()[0]?.value?.code; // => "266919005"
 // Clean, spec-conformant input: nothing tolerated, nothing flagged. This sample
 // carries all six sections a CCD SHALL contain -- Problems, Medications,
 // Allergies, Results, Social History and Vital Signs -- so no
-// REQUIRED_SECTION_MISSING warning fires.
+// CCDA_REQUIRED_SECTION_MISSING warning fires.
 doc.warnings.length; // => 0
 ```
 
 The `noKnownAllergy` flag is the safety primitive on the allergy side: a negated "no known allergies"
 assertion is never read as an absent or unknown one. On the medication side, `dose` and `route` are
-preserved-as-absent and flagged (`MISSING_DOSE_QUANTITY` / `MISSING_ROUTE_CODE`) when missing, never
+preserved-as-absent and flagged (`CCDA_MISSING_DOSE_QUANTITY` / `CCDA_MISSING_ROUTE_CODE`) when missing, never
 silently defaulted.
 
 ## Lenient by default; strict when you want it
 
 A recoverable vendor quirk becomes a stable-coded warning, not a failure. Here an unrecognized section
-LOINC code is tolerated. The section is retained as narrative-only and an `UNKNOWN_SECTION_CODE`
+LOINC code is tolerated. The section is retained as narrative-only and an `CCDA_UNKNOWN_SECTION_CODE`
 warning is raised:
 
 ```ts runnable
-import { parseCcda, WARNING_CODES } from "@cosyte/ccda";
+import { parseCcda, CCDA_WARNING_CODES } from "@cosyte/ccda";
 
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <ClinicalDocument xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
@@ -260,7 +260,7 @@ const xml = `<?xml version="1.0" encoding="UTF-8"?>
 // Lenient (default): the quirk is a warning, the document still parses.
 const doc = parseCcda(xml);
 doc.documentType; // => "progressNote"
-doc.warnings.some((w) => w.code === WARNING_CODES.UNKNOWN_SECTION_CODE); // => true
+doc.warnings.some((w) => w.code === CCDA_WARNING_CODES.CCDA_UNKNOWN_SECTION_CODE); // => true
 
 // Strict: the first tolerated deviation is escalated to a throw. The thrown
 // CcdaParseError.code carries the escalated warning code.
@@ -283,7 +283,7 @@ limits). A well-formed document with vendor quirks never throws; the quirks coll
 import { parseCcda } from "@cosyte/ccda";
 
 // Not a ClinicalDocument at all: a structural fatal, not a tolerated quirk.
-parseCcda("<Foo>not a clinical document</Foo>"); // throws CcdaParseError (NOT_A_CLINICAL_DOCUMENT)
+parseCcda("<Foo>not a clinical document</Foo>"); // throws CcdaParseError (CCDA_NOT_A_CLINICAL_DOCUMENT)
 ```
 
 ## Next

@@ -44,7 +44,7 @@ export interface CD {
  * are ignored, C-CDA does not nest them). Never throws.
  *
  * A `@nullFlavor` declared beside a populated `@code` emits
- * `CONTRADICTORY_NULL_FLAVOR`: the element says both "this concept is unknown"
+ * `CCDA_CONTRADICTORY_NULL_FLAVOR`: the element says both "this concept is unknown"
  * and "this concept is X". Only `@code` counts as the contradicting assertion.
  * A `nullFlavor` beside `originalText`, a `<translation>`, a `displayName` or a
  * bare `@codeSystem` is the documented C-CDA idiom for "not codable in the

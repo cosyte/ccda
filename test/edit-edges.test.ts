@@ -234,7 +234,7 @@ describe("editCcda on a source that is not a CcdaDocument", () => {
       name: "a forged object with only a comment",
       source: { toString: () => "<!-- synthetic -->" },
     },
-  ])("refuses $name with CcdaEditError NO_SOURCE_DOCUMENT", ({ source }) => {
+  ])("refuses $name with CcdaEditError CCDA_EDIT_NO_SOURCE_DOCUMENT", ({ source }) => {
     let thrown: unknown;
     try {
       editCcda(source as unknown as CcdaDocument);
@@ -242,7 +242,7 @@ describe("editCcda on a source that is not a CcdaDocument", () => {
       thrown = err;
     }
     expect(thrown).toBeInstanceOf(CcdaEditError);
-    expect((thrown as CcdaEditError).code).toBe("NO_SOURCE_DOCUMENT");
+    expect((thrown as CcdaEditError).code).toBe("CCDA_EDIT_NO_SOURCE_DOCUMENT");
     expect((thrown as CcdaEditError).message).not.toContain("ClinicalDocument");
   });
 

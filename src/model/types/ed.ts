@@ -43,7 +43,7 @@ export interface ED {
  * and resolves a child `<reference>`'s `@value`. Never throws.
  *
  * A `@nullFlavor` declared beside inline content or a `<reference>` emits
- * `CONTRADICTORY_NULL_FLAVOR`; a `@mediaType` or `@representation` alone
+ * `CCDA_CONTRADICTORY_NULL_FLAVOR`; a `@mediaType` or `@representation` alone
  * describes a null value rather than contradicting it and stays silent. Content
  * and reference are **kept** verbatim (see {@link parsePq}).
  *
@@ -84,7 +84,7 @@ export function parseEd(el: Element | undefined, ctx: ParseCtx): ED | undefined 
   if (inline !== undefined) out.value = inline;
 
   // Bounded like the other two, and for the same reason: it rides on the object
-  // the model presents as the body's shape, and `INVALID_NULL_FLAVOR` fires
+  // the model presents as the body's shape, and `CCDA_INVALID_NULL_FLAVOR` fires
   // exactly when the token is outside the set, so at that point nothing
   // distinguishes it from any other text. Bounded on membership in
   // `NULL_FLAVORS`, which is the whole v3 NullFlavor code system (it was eight

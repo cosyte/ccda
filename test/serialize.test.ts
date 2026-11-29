@@ -161,7 +161,7 @@ describe("CcdaDocument.toString, hand-constructed guard", () => {
 
 describe("CcdaDocument.withWarnings, structural-sharing copy-with", () => {
   const EXTRA: CcdaWarning = {
-    code: "SECTION_PLACEMENT_SUSPECT",
+    code: "CCDA_SECTION_PLACEMENT_SUSPECT",
     message: "synthetic annotation",
     position: {},
   };
@@ -174,7 +174,7 @@ describe("CcdaDocument.withWarnings, structural-sharing copy-with", () => {
     expect(annotated).not.toBe(doc);
     expect(doc.warnings.length).toBe(before);
     expect(annotated.warnings.length).toBe(before + 1);
-    expect(annotated.warnings.at(-1)?.code).toBe("SECTION_PLACEMENT_SUSPECT");
+    expect(annotated.warnings.at(-1)?.code).toBe("CCDA_SECTION_PLACEMENT_SUSPECT");
   });
 
   it("shares the parsed fields and the serialized snapshot by reference", () => {

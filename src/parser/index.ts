@@ -3,10 +3,10 @@
  *
  * 1. **Secure XML substrate** (`parseSecureXml`), BOM strip, size/entity/DTD
  *    rejection, hardened DOM build, depth/node-count caps. All Tier-3 fatals
- *    (`XXE_OR_DTD_PRESENT`, `INPUT_SIZE_LIMIT_EXCEEDED`, … `NOT_WELL_FORMED_XML`)
+ *    (`CCDA_XXE_OR_DTD_PRESENT`, `CCDA_INPUT_SIZE_LIMIT_EXCEEDED`, … `CCDA_NOT_WELL_FORMED_XML`)
  *    throw here.
  * 2. **Root gate**, the document element must be `ClinicalDocument` in the HL7
- *    v3 namespace, else `NOT_A_CLINICAL_DOCUMENT`.
+ *    v3 namespace, else `CCDA_NOT_A_CLINICAL_DOCUMENT`.
  * 3. **Model build** (`buildDocument`), document-type recognition, header,
  *    section framing. Recoverable deviations become Tier-2 warnings.
  *
@@ -15,16 +15,9 @@
  * warning to a thrown {@link CcdaParseError} so callers get one catch surface.
  */
 
-import { CcdaParseError, FATAL_CODES, FATAL_MESSAGES, type FatalCode } from "./errors.js";
+import { CcdaParseError, CCDA_FATAL_CODES, FATAL_MESSAGES, type CcdaFatalCode } from "./errors.js";
 import { V3_NS } from "./namespaces.js";
-import {
-  DEFAULT_LIMITS,
-  parseSecureSource,
-  rebuildDom,
-  resolveLimits,
-  type ResolvedLimits,
-  type SecureSource,
-} from "./secure-xml.js";
+import { parseSecureSource, rebuildDom, resolveLimits, type SecureSource } from "./secure-xml.js";
 import type { ParseCcdaOptions } from "./types.js";
 import type { CcdaWarning } from "./warnings.js";
 import { positionOf } from "../model/dom.js";
@@ -46,7 +39,7 @@ import { writeSource, writtenText } from "../serialize/write-tree.js";
  * **Lenient by default**, real-world, vendor-quirky documents parse rather
  * than throw, accruing {@link CcdaWarning}s on `doc.warnings`. Only
  * unrecoverable structural problems throw a {@link CcdaParseError} (a Tier-3
- * {@link FatalCode}): a declared DTD/external entity, a size/entity/depth limit
+ * {@link CcdaFatalCode}): a declared DTD/external entity, a size/entity/depth limit
  * breach, malformed XML, or a root that is not `ClinicalDocument`. With
  * `{ strict: true }`, every Tier-2 deviation is escalated to a thrown
  * `CcdaParseError` instead of a warning.
@@ -94,16 +87,16 @@ export function parseCcdaText(
   const warnings: CcdaWarning[] = [];
   const profile = resolveProfile(options);
   // The profile transform runs FIRST (it may re-badge a warning as an expected
-  // PROFILE_QUIRK_APPLIED), then the base emitter records / escalates it. An
+  // CCDA_PROFILE_QUIRK_APPLIED), then the base emitter records / escalates it. An
   // `expected` warning never escalates in strict mode, see makeEmitter.
   const emit = wrapEmitterWithProfile(makeEmitter(warnings, options), profile);
 
-  // `UNKNOWN_NAMESPACE_PREFIX` is collected during the secure-XML walk and
+  // `CCDA_UNKNOWN_NAMESPACE_PREFIX` is collected during the secure-XML walk and
   // replayed at the end of this function rather than emitted where it is found.
   // The walk runs before the root gate and before any clinical parsing, and in
   // strict mode the emitter escalates the FIRST warning it is handed, so
   // emitting in place let a foreign vendor block preempt both
-  // `NOT_A_CLINICAL_DOCUMENT` on a document that is not a C-CDA and a
+  // `CCDA_NOT_A_CLINICAL_DOCUMENT` on a document that is not a C-CDA and a
   // safety-critical per-element code on one that is. A namespace deviation is a
   // statement about the whole document; it must never take a fatal's or a
   // safety-critical code's place. The cost is that in lenient mode these land
@@ -114,18 +107,18 @@ export function parseCcdaText(
   );
 
   const root = accepted.root;
-  /* v8 ignore if -- buildDom has already thrown NOT_WELL_FORMED_XML for a source with no root element, and readTree returns none */
+  /* v8 ignore if -- buildDom has already thrown CCDA_NOT_WELL_FORMED_XML for a source with no root element, and readTree returns none */
   if (root === null) {
     throw new CcdaParseError(
-      FATAL_CODES.NOT_WELL_FORMED_XML,
-      FATAL_MESSAGES.NOT_WELL_FORMED_XML,
+      CCDA_FATAL_CODES.CCDA_NOT_WELL_FORMED_XML,
+      FATAL_MESSAGES.CCDA_NOT_WELL_FORMED_XML,
       {},
     );
   }
   if (root.namespaceURI !== V3_NS || root.localName !== "ClinicalDocument") {
     throw new CcdaParseError(
-      FATAL_CODES.NOT_A_CLINICAL_DOCUMENT,
-      FATAL_MESSAGES.NOT_A_CLINICAL_DOCUMENT,
+      CCDA_FATAL_CODES.CCDA_NOT_A_CLINICAL_DOCUMENT,
+      FATAL_MESSAGES.CCDA_NOT_A_CLINICAL_DOCUMENT,
       positionOf(root),
     );
   }
@@ -148,7 +141,7 @@ export function parseCcdaText(
     profile === undefined
       ? { ...parts, warnings }
       : { ...parts, warnings, profile: { name: profile.name, lineage: profile.lineage } };
-  const written = isWrittenWithin(accepted, limits);
+  const written = isWrittenWithin(accepted);
   if (writeNow) {
     // From the `@xmldom/xmldom` tree when the parse built one, else as `writerFor` writes it.
     const serialized =
@@ -161,19 +154,15 @@ export function parseCcdaText(
 /**
  * Whether the XML the document writes is known, from this parse, to be written as the writer
  * writes it and to pass the default limits, so `editCcda` can edit it without reading it whole
- * again: the text was found written with no line ending rewritten (so the XML is that text), and
- * passed limits no looser than the defaults on its depth and node count. The XML has the same
- * elements as the text; its size and references the edit checks again, as the defaults say.
+ * again: the text was found written with no line ending rewritten (so the XML is that text). It
+ * passed limits no looser than the defaults on its depth and node count, since `resolveLimits`
+ * never resolves a cap above its default. The XML has the same elements as the text; its size and
+ * references the edit checks again, as the defaults say.
  *
  * @internal
  */
-function isWrittenWithin(accepted: SecureSource, limits: ResolvedLimits): boolean {
-  return (
-    accepted.writtenEnd !== -1 &&
-    !accepted.lineBreaksToNormalize &&
-    limits.maxDepth <= DEFAULT_LIMITS.maxDepth &&
-    limits.maxNodeCount <= DEFAULT_LIMITS.maxNodeCount
-  );
+function isWrittenWithin(accepted: SecureSource): boolean {
+  return accepted.writtenEnd !== -1 && !accepted.lineBreaksToNormalize;
 }
 
 /**
@@ -240,13 +229,13 @@ function makeEmitter(
     // deviation is known/benign). It is still recorded below so nothing is lost.
     if (options.strict === true && warning.expected !== true) {
       // Strict mode escalates a Tier-2 warning into a thrown CcdaParseError so
-      // callers have one catch surface. `code` is typed `FatalCode` at compile
+      // callers have one catch surface. `code` is typed `CcdaFatalCode` at compile
       // time (the six Tier-3 codes) to keep exhaustive-switch checks honest for
       // lenient callers; at runtime under strict mode it also carries the
-      // WarningCode. The double assertion is the minimum-surface way to reuse
-      // the error shape without widening FatalCode into the lenient type surface.
+      // CcdaWarningCode. The double assertion is the minimum-surface way to reuse
+      // the error shape without widening CcdaFatalCode into the lenient type surface.
       throw new CcdaParseError(
-        warning.code as unknown as FatalCode,
+        warning.code as unknown as CcdaFatalCode,
         warning.message,
         warning.position,
       );

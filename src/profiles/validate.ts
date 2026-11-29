@@ -16,7 +16,7 @@
  */
 
 import { CcdaProfileDefinitionError } from "../parser/errors.js";
-import { WARNING_CODES } from "../parser/warnings.js";
+import { CCDA_WARNING_CODES } from "../parser/warnings.js";
 
 import { isSafetyCriticalCode } from "./safety.js";
 import type { DefineCcdaProfileOptions, QuirkTolerance } from "./types.js";
@@ -41,7 +41,7 @@ const KNOWN_OPTION_KEYS: readonly string[] = [
  *
  * @internal
  */
-const ALL_WARNING_CODES: ReadonlySet<string> = new Set(Object.values(WARNING_CODES));
+const ALL_WARNING_CODES: ReadonlySet<string> = new Set(Object.values(CCDA_WARNING_CODES));
 
 /**
  * Iterative DP Levenshtein distance. Zero-dep, ≤15 LoC; used only for the
@@ -79,17 +79,20 @@ function levenshtein(a: string, b: string): number {
 export function validateProfileName(opts: DefineCcdaProfileOptions): void {
   if (opts === null || opts === undefined) {
     throw new CcdaProfileDefinitionError(
+      "CCDA_PROFILE_OPTIONS_REQUIRED",
       `defineCcdaProfile: options is required and must be an object. Received: ${String(opts)}.`,
     );
   }
   if (typeof opts.name !== "string") {
     throw new CcdaProfileDefinitionError(
+      "CCDA_PROFILE_NAME_REQUIRED",
       "defineCcdaProfile: 'name' is required and must be a non-empty string. " +
         `Received: ${JSON.stringify((opts as { name?: unknown }).name)}.`,
     );
   }
   if (opts.name.trim().length === 0) {
     throw new CcdaProfileDefinitionError(
+      "CCDA_PROFILE_NAME_REQUIRED",
       "defineCcdaProfile: 'name' is required and must be a non-empty string. " +
         `Received: ${JSON.stringify(opts.name)}.`,
       opts.name,
@@ -114,6 +117,7 @@ export function validateOptionKeys(opts: DefineCcdaProfileOptions): void {
       }
     }
     throw new CcdaProfileDefinitionError(
+      "CCDA_PROFILE_UNKNOWN_OPTION",
       `Profile '${opts.name}' has unknown option key '${key}'. ` +
         (hint !== undefined ? `Did you mean '${hint}'? ` : "") +
         `Known keys: ${KNOWN_OPTION_KEYS.join(", ")}.`,
@@ -124,7 +128,7 @@ export function validateOptionKeys(opts: DefineCcdaProfileOptions): void {
 
 /**
  * Validate a `tolerate` list: every entry's `code` must be a real
- * {@link WarningCode}, must **not** be safety-critical, and must carry a
+ * {@link CcdaWarningCode}, must **not** be safety-critical, and must carry a
  * non-empty `rationale` (a tolerated deviation without a stated, grounded reason
  * is exactly the "invented quirk" the anti-invention rule forbids). Runs
  * post-merge so a tolerance inherited from a rogue parent is caught too.
@@ -138,13 +142,15 @@ export function validateTolerations(
   for (const t of tolerate) {
     if (typeof t.code !== "string" || !ALL_WARNING_CODES.has(t.code)) {
       throw new CcdaProfileDefinitionError(
+        "CCDA_PROFILE_UNKNOWN_WARNING_CODE",
         `Profile '${profileName}' tolerate entry has unknown warning code ${JSON.stringify(t.code)}. ` +
-          `Only codes in WARNING_CODES may be tolerated.`,
+          `Only codes in CCDA_WARNING_CODES may be tolerated.`,
         profileName,
       );
     }
     if (isSafetyCriticalCode(t.code)) {
       throw new CcdaProfileDefinitionError(
+        "CCDA_PROFILE_SAFETY_CRITICAL_CODE",
         `Profile '${profileName}' may not tolerate '${t.code}', it is a safety-critical warning ` +
           `code (patient identity / allergy / dose / unit / value integrity). A profile quiets ` +
           `benign structural noise, never a deviation that could change a clinical reading.`,
@@ -153,6 +159,7 @@ export function validateTolerations(
     }
     if (typeof t.rationale !== "string" || t.rationale.trim().length === 0) {
       throw new CcdaProfileDefinitionError(
+        "CCDA_PROFILE_RATIONALE_REQUIRED",
         `Profile '${profileName}' tolerate entry for '${t.code}' needs a non-empty 'rationale' ` +
           `documenting the real, grounded deviation it expects.`,
         profileName,

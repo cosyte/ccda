@@ -95,7 +95,7 @@ function parses(xml: string): boolean {
     return true;
   } catch (err) {
     expect(err).toBeInstanceOf(CcdaParseError);
-    expect((err as CcdaParseError).code).toBe("NOT_WELL_FORMED_XML");
+    expect((err as CcdaParseError).code).toBe("CCDA_NOT_WELL_FORMED_XML");
     return false;
   }
 }

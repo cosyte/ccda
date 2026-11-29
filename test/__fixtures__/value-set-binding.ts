@@ -10,7 +10,7 @@
  * exists to detect, a coded value whose `@codeSystem` is exactly the one its
  * slot expects and whose symbol is outside the value set C-CDA R2.1 binds that
  * slot to. The structural tier says nothing about such a value: the system is
- * right, so no `UNEXPECTED_CODE_SYSTEM` fires, and a code-system-level
+ * right, so no `CCDA_UNEXPECTED_CODE_SYSTEM` fires, and a code-system-level
  * terminology adapter can confirm the code is real and still miss it.
  *
  * **The quirk is reproduced from its SHAPE, not from a captured message**

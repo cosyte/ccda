@@ -112,7 +112,7 @@ export interface CcdaDocumentInit {
    * The {@link CcdaProfile} applied at parse time (its `name` + resolved
    * `lineage`), or absent when no profile was active. Attribution only, the
    * profile's effect is already reflected in `warnings` (tolerated deviations
-   * re-badged `PROFILE_QUIRK_APPLIED`, flagged `expected`).
+   * re-badged `CCDA_PROFILE_QUIRK_APPLIED`, flagged `expected`).
    */
   readonly profile?: ProfileAttribution;
   /**
@@ -397,7 +397,7 @@ export class CcdaDocument {
    * @example
    * ```ts
    * const annotated = doc.withWarnings([
-   *   { code: "SECTION_PLACEMENT_SUSPECT", message: "...", position: {} },
+   *   { code: "CCDA_SECTION_PLACEMENT_SUSPECT", message: "...", position: {} },
    * ]);
    * // doc.warnings is unchanged; annotated.warnings has the extra entry.
    * ```
@@ -456,7 +456,7 @@ export class CcdaDocument {
   /**
    * The first `recordTarget` patient, or `undefined` when the document carries
    * none. A document with multiple record targets emits
-   * `MULTIPLE_RECORD_TARGETS` at parse time; this returns the first.
+   * `CCDA_MULTIPLE_RECORD_TARGETS` at parse time; this returns the first.
    *
    * @example
    * ```ts
@@ -668,7 +668,7 @@ export class CcdaDocument {
    * **eleven**: Instruction (`…22.4.20`), Handoff Communication Participants
    * (`…22.4.141`), Nutrition Recommendation (`…22.4.130`) and Goal Observation
    * (`…22.4.121`) are not acts planned for the patient and are not returned;
-   * each is reported with `PLAN_ENTRY_NOT_MODELED` instead (the first three where
+   * each is reported with `CCDA_PLAN_ENTRY_NOT_MODELED` instead (the first three where
    * planned items are read, a Goal Observation wherever it is a section's direct
    * entry). A Goal Observation is the clearest of the four: it is
    * `moodCode="GOL"`, which this parser calls neither performed nor planned. And a planned entry is reached as a direct `<entry>` act or nested
@@ -855,19 +855,19 @@ export function buildDocument(root: Element, ctx: ParseCtx): Omit<CcdaDocumentIn
 /**
  * Recognize the {@link DocumentType} from the root `templateId`s, and read that
  * templateId's version stamp into a {@link TemplateStampReading}. Emits
- * `MISSING_TEMPLATE_ID` when none are present, one of the two **stamp
+ * `CCDA_MISSING_TEMPLATE_ID` when none are present, one of the two **stamp
  * diagnostics** for the matched type's `templateId`, and
- * `UNKNOWN_DOCUMENT_TEMPLATE` when `templateId`s are present but none map to a
+ * `CCDA_UNKNOWN_DOCUMENT_TEMPLATE` when `templateId`s are present but none map to a
  * recognized type. The generic US Realm Header / CDA-base templates are not in
  * the document-type table, so they are naturally passed over, only a specific
  * document-type `templateId` resolves a {@link DocumentType}.
  *
  * **The two stamp diagnostics are distinct codes and say different things.** A
  * `templateId` carrying **no** `@extension` at all raises
- * `TEMPLATE_EXTENSION_ABSENT`, whose message ("no @extension version stamp …
+ * `CCDA_TEMPLATE_EXTENSION_ABSENT`, whose message ("no @extension version stamp …
  * may pre-date R2.1") is exactly right for an R1.1-origin document and is
  * unchanged. A `templateId` carrying an `@extension` that is not the R2.1 stamp
- * raises `TEMPLATE_EXTENSION_UNMODELED_RELEASE` instead: for a document stamped
+ * raises `CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE` instead: for a document stamped
  * `2024-05-01` the older message was false in both halves, because it carries a
  * stamp and it post-dates R2.1 rather than pre-dating it. Exactly one of the two
  * fires, for exactly the matched `templateId`.
@@ -875,7 +875,7 @@ export function buildDocument(root: Element, ctx: ParseCtx): Omit<CcdaDocumentIn
  * Both stamp codes carry a `position.templateId` here (see
  * {@link templateIdPosition}), naming the **matched** root, the one the warning
  * is actually about. The other two deliberately carry none.
- * `MISSING_TEMPLATE_ID` has no template to name. `UNKNOWN_DOCUMENT_TEMPLATE`
+ * `CCDA_MISSING_TEMPLATE_ID` has no template to name. `CCDA_UNKNOWN_DOCUMENT_TEMPLATE`
  * has too many: its subject is the templateId **set** naming no type, and the
  * obvious pick, the first root in document order, is the US Realm Header stamp
  * on essentially every real C-CDA. Populating it with a near-constant would let
@@ -902,10 +902,10 @@ function recognizeDocumentType(
   }
 
   // The per-templateId diagnostic reads the MATCHED tid's own extension, and the
-  // two stamp codes keep their own narrow meanings: TEMPLATE_EXTENSION_ABSENT is
+  // two stamp codes keep their own narrow meanings: CCDA_TEMPLATE_EXTENSION_ABSENT is
   // "this tid carried no @extension" and is deliberately NOT re-pointed at the
   // existential test (widening it is a separate, reviewable change to an
-  // established warning), while TEMPLATE_EXTENSION_UNMODELED_RELEASE is "this
+  // established warning), while CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE is "this
   // tid carried a stamp that is not the R2.1 one". So a dual-stamped document
   // can legitimately raise either while still being R2.1-scoped.
   //
@@ -1036,7 +1036,7 @@ function templateIdPosition(el: Element, root: string): CcdaPosition {
 }
 
 /**
- * Emit `REQUIRED_SECTION_MISSING` for each SHALL section a recognized
+ * Emit `CCDA_REQUIRED_SECTION_MISSING` for each SHALL section a recognized
  * {@link DocumentType} requires but the document does not carry. Collects the
  * recognized catalog `key`s present across the framed sections and their
  * subsections (depth-first), then flags the conservative SHALL set from
@@ -1049,8 +1049,8 @@ function templateIdPosition(el: Element, root: string): CcdaPosition {
  * **A stamp naming a release this package has not read stops the check and says
  * so**, and so does a `2024-05-01` document of a type 5.0.0 does not publish.
  * Such a document is outside every table: it draws one
- * `REQUIRED_SECTIONS_NOT_EVALUATED` and
- * no `REQUIRED_SECTION_MISSING` at all. It is reported rather than reduced,
+ * `CCDA_REQUIRED_SECTIONS_NOT_EVALUATED` and
+ * no `CCDA_REQUIRED_SECTION_MISSING` at all. It is reported rather than reduced,
  * because the alternative was silent: through `0.0.15` the same document took
  * the R1.1-origin reduction and a `2024-05-01` CCD carrying neither Social
  * History nor Vital Signs drew nothing whatsoever.

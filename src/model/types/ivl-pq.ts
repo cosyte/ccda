@@ -33,7 +33,7 @@ export interface IVL_PQ {
  *
  * A `@nullFlavor` on the **interval itself** beside bounds that carry values is
  * the same contradiction {@link parsePq} resolves one level down, and gets the
- * same treatment: `CONTRADICTORY_NULL_FLAVOR` is emitted once for the interval,
+ * same treatment: `CCDA_CONTRADICTORY_NULL_FLAVOR` is emitted once for the interval,
  * every bound is preserved verbatim, and the derived `value` number is withheld
  * from each of them. Without this a dose *range* declared unknown would still
  * hand `doseRange.low.value` back to a caller, which is the scalar-dose harm by

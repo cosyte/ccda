@@ -756,7 +756,7 @@ describe("withholding follows parseTs", () => {
   it("returns undefined for a TS whose nullFlavor contradicts a populated value", () => {
     const c = ctx();
     const ts = parseTs(el(`<effectiveTime nullFlavor="UNK" value="20260628"/>`), c);
-    expect(c.warnings.map((w) => w.code)).toStrictEqual(["CONTRADICTORY_NULL_FLAVOR"]);
+    expect(c.warnings.map((w) => w.code)).toStrictEqual(["CCDA_CONTRADICTORY_NULL_FLAVOR"]);
     // `parseTs` already withholds its derived reading here.
     expect(ts?.date).toBeUndefined();
     expect(ts?.raw).toBe("20260628");
@@ -776,10 +776,10 @@ describe("withholding follows parseTs", () => {
     expect(toDate(ts, { assumeOffsetMinutes: 0 })).toBeUndefined();
   });
 
-  it("returns undefined for a value parseTs flagged MALFORMED_DATETIME", () => {
+  it("returns undefined for a value parseTs flagged CCDA_MALFORMED_DATETIME", () => {
     const c = ctx();
     const ts = parseTs(el(`<effectiveTime value="July 2026"/>`), c);
-    expect(c.warnings.map((w) => w.code)).toStrictEqual(["MALFORMED_DATETIME"]);
+    expect(c.warnings.map((w) => w.code)).toStrictEqual(["CCDA_MALFORMED_DATETIME"]);
     expect(ts?.date).toBeUndefined();
     expect(toObject(ts)).toBeUndefined();
     expect(toISO(ts)).toBeUndefined();
@@ -853,11 +853,13 @@ describe("the pre-existing TS surface is untouched", () => {
   it("emits the same warnings in the same cases", () => {
     const malformed = ctx();
     parseTs(el(`<effectiveTime value="2026-0721"/>`), malformed);
-    expect(malformed.warnings.map((w) => w.code)).toStrictEqual(["MALFORMED_DATETIME"]);
+    expect(malformed.warnings.map((w) => w.code)).toStrictEqual(["CCDA_MALFORMED_DATETIME"]);
 
     const contradicted = ctx();
     parseTs(el(`<effectiveTime nullFlavor="NAV" value="20260628"/>`), contradicted);
-    expect(contradicted.warnings.map((w) => w.code)).toStrictEqual(["CONTRADICTORY_NULL_FLAVOR"]);
+    expect(contradicted.warnings.map((w) => w.code)).toStrictEqual([
+      "CCDA_CONTRADICTORY_NULL_FLAVOR",
+    ]);
 
     const clean = ctx();
     const ts = parseTs(el(`<effectiveTime value="20260628"/>`), clean);

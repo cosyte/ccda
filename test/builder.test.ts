@@ -23,6 +23,7 @@ import type { Element } from "@xmldom/xmldom";
 
 import {
   buildCcda,
+  CcdaBuildError,
   editCcda,
   parseCcda,
   serializeCcda,
@@ -447,7 +448,7 @@ describe("buildCcda, problem/allergy onset + resolution dates", () => {
           },
         ],
       }),
-    ).toThrow(TypeError);
+    ).toThrow(CcdaBuildError);
   });
 
   it("carries an allergy concern's onset + resolution on its effectiveTime window", () => {
@@ -488,7 +489,7 @@ describe("buildCcda, problem/allergy onset + resolution dates", () => {
           { allergen: { code: "7980", displayName: "Penicillin G" }, resolution: "20200202" },
         ],
       }),
-    ).toThrow(TypeError);
+    ).toThrow(CcdaBuildError);
   });
 
   it("carries a resolution date on a resolved Past Medical History problem", () => {
@@ -678,8 +679,8 @@ describe("buildCcda, medications round-trip", () => {
       medications: [{ drug: { code: "314076", displayName: "Lisinopril 10 MG Oral Tablet" } }],
     });
     const codes = doc.warnings.map((w) => w.code).sort();
-    expect(codes).toContain("MISSING_DOSE_QUANTITY");
-    expect(codes).toContain("MISSING_ROUTE_CODE");
+    expect(codes).toContain("CCDA_MISSING_DOSE_QUANTITY");
+    expect(codes).toContain("CCDA_MISSING_ROUTE_CODE");
     const med = doc.getMedications()[0];
     expect(med?.dose).toBeUndefined();
     expect(med?.route).toBeUndefined();
@@ -704,7 +705,7 @@ describe("buildCcda, results round-trip", () => {
     expect(glucose?.interpretation?.code).toBe("N");
   });
 
-  it("keeps a valid UCUM unit clean (no NON_UCUM_UNIT warning)", () => {
+  it("keeps a valid UCUM unit clean (no CCDA_NON_UCUM_UNIT warning)", () => {
     expect(buildCcda(RICH_INIT).warnings).toEqual([]);
   });
 
@@ -746,7 +747,7 @@ describe("buildCcda, results round-trip", () => {
           },
         ],
       }),
-    ).toThrow(TypeError);
+    ).toThrow(CcdaBuildError);
     expect(() =>
       buildCcda({
         patient: { mrn: "M" },
@@ -763,7 +764,7 @@ describe("buildCcda, results round-trip", () => {
           },
         ],
       }),
-    ).toThrow(TypeError);
+    ).toThrow(CcdaBuildError);
   });
 });
 
@@ -800,7 +801,7 @@ describe("buildCcda, vital signs round-trip", () => {
       ],
     });
     // "Kg" is a case slip of "kg", surfaced, never silently accepted.
-    expect(doc.warnings.map((w) => w.code)).toContain("UCUM_CASE_SUSPECT");
+    expect(doc.warnings.map((w) => w.code)).toContain("CCDA_UCUM_CASE_SUSPECT");
   });
 });
 
@@ -853,7 +854,7 @@ describe("buildCcda, immunizations round-trip", () => {
     expect(shot?.refused).toBe(true);
     expect(shot?.nullFlavor).toBeUndefined();
     // The refusal is clinically load-bearing, surfaced, never silently dropped.
-    expect(doc.warnings.map((w) => w.code)).toContain("IMMUNIZATION_REFUSED");
+    expect(doc.warnings.map((w) => w.code)).toContain("CCDA_IMMUNIZATION_REFUSED");
   });
 
   it("does NOT emit an Immunizations section when none are supplied", () => {
@@ -982,7 +983,7 @@ describe("buildCcda, procedures round-trip", () => {
           },
         ],
       }),
-    ).toThrow(TypeError);
+    ).toThrow(CcdaBuildError);
   });
 });
 
@@ -1064,7 +1065,7 @@ describe("buildCcda, social history (smoking status) round-trip", () => {
     expect(status?.value?.nullFlavor).toBe("UNK");
     expect(status?.value?.code).toBeUndefined();
     // The explicit-unknown is surfaced, not silently dropped or read as "never smoker".
-    expect(doc.warnings.map((w) => w.code)).toContain("SMOKING_STATUS_UNKNOWN");
+    expect(doc.warnings.map((w) => w.code)).toContain("CCDA_SMOKING_STATUS_UNKNOWN");
     const xml = serializeCcda(doc);
     expect(xml).toContain('xsi:type="CD"');
     expect(xml).toContain('nullFlavor="UNK"');
@@ -1119,7 +1120,7 @@ describe("buildCcda, social history (smoking status) round-trip", () => {
 
   it("does not flag the smoking-status entry as misplaced (it homes to Social History)", () => {
     const doc = buildCcda(RICH_INIT);
-    expect(doc.warnings.map((w) => w.code)).not.toContain("SECTION_PLACEMENT_SUSPECT");
+    expect(doc.warnings.map((w) => w.code)).not.toContain("CCDA_SECTION_PLACEMENT_SUSPECT");
   });
 
   it("is a serialization fixed point with a Social History section present", () => {
@@ -1207,7 +1208,7 @@ describe("buildCcda, functional status round-trip", () => {
 
   it("does not flag the functional-status entry as misplaced (it homes to Functional Status)", () => {
     const doc = buildCcda(RICH_INIT);
-    expect(doc.warnings.map((w) => w.code)).not.toContain("SECTION_PLACEMENT_SUSPECT");
+    expect(doc.warnings.map((w) => w.code)).not.toContain("CCDA_SECTION_PLACEMENT_SUSPECT");
   });
 
   it("is a serialization fixed point with a Functional Status section present", () => {
@@ -1321,7 +1322,7 @@ describe("buildCcda, mental status round-trip", () => {
 
   it("does not flag the mental-status entry as misplaced (it homes to Mental Status)", () => {
     const doc = buildCcda(MENTAL_INIT);
-    expect(doc.warnings.map((w) => w.code)).not.toContain("SECTION_PLACEMENT_SUSPECT");
+    expect(doc.warnings.map((w) => w.code)).not.toContain("CCDA_SECTION_PLACEMENT_SUSPECT");
   });
 
   it("is a serialization fixed point with a Mental Status section present", () => {
@@ -1403,7 +1404,7 @@ describe("buildCcda, functional/mental status organizers", () => {
     // IADL) observation (CONF:1098-31432). With none supplied there is no conformant
     // organizer to write, and neither fabricating the activity nor claiming the template
     // anyway is available to an emitter that never invents content: the findings go out
-    // standalone and the document carries MISSING_SELF_CARE_ACTIVITY.
+    // standalone and the document carries CCDA_MISSING_SELF_CARE_ACTIVITY.
     const doc = buildCcda({
       patient: { mrn: "M" },
       functionalStatusOrganizers: [
@@ -1417,7 +1418,7 @@ describe("buildCcda, functional/mental status organizers", () => {
         },
       ],
     });
-    expect(doc.warnings.map((w) => w.code)).toEqual(["MISSING_SELF_CARE_ACTIVITY"]);
+    expect(doc.warnings.map((w) => w.code)).toEqual(["CCDA_MISSING_SELF_CARE_ACTIVITY"]);
     const xml = serializeCcda(doc);
     expect(xml).not.toContain("2.16.840.1.113883.10.20.22.4.66");
     expect(xml).not.toContain("<organizer");
@@ -1524,7 +1525,7 @@ describe("buildCcda, functional/mental status organizers", () => {
 
   it("does not flag organizer members as misplaced (they home to their status section)", () => {
     const doc = buildCcda(ORG_INIT);
-    expect(doc.warnings.map((w) => w.code)).not.toContain("SECTION_PLACEMENT_SUSPECT");
+    expect(doc.warnings.map((w) => w.code)).not.toContain("CCDA_SECTION_PLACEMENT_SUSPECT");
   });
 });
 
@@ -1606,7 +1607,7 @@ describe("buildCcda, direct-entry assessment scales", () => {
 
   it("does not flag the direct-entry scale as misplaced in either section", () => {
     const doc = buildCcda(SCALE_INIT);
-    expect(doc.warnings.map((w) => w.code)).not.toContain("SECTION_PLACEMENT_SUSPECT");
+    expect(doc.warnings.map((w) => w.code)).not.toContain("CCDA_SECTION_PLACEMENT_SUSPECT");
   });
 
   it("is a serialization fixed point with direct-entry scales present", () => {
@@ -1734,7 +1735,7 @@ describe("buildCcda, past medical history round-trip", () => {
 
   it("does not flag the bare past-problem observation as misplaced", () => {
     const doc = buildCcda(PMH_INIT);
-    expect(doc.warnings.map((w) => w.code)).not.toContain("SECTION_PLACEMENT_SUSPECT");
+    expect(doc.warnings.map((w) => w.code)).not.toContain("CCDA_SECTION_PLACEMENT_SUSPECT");
   });
 
   it("is a serialization fixed point with a Past Medical History section present", () => {
@@ -1768,7 +1769,7 @@ describe("buildCcda, plan of treatment round-trip", () => {
         mood: "RQO",
         // SHALL [1..1] on `…22.4.42` (CONF:1098-30468). Supplied here so this
         // fixture stays the *clean* one; omitting it is now reported
-        // (MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME) and has its own tests
+        // (CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME) and has its own tests
         // below, rather than riding along in every assertion that uses
         // PLAN_INIT. Before this it was absent and the fixture asserted
         // "warning-free" over a document short a SHALL element.
@@ -1897,7 +1898,7 @@ describe("buildCcda, plan of treatment round-trip", () => {
 
   it("does not flag the planned entries as misplaced (they home to Plan of Treatment)", () => {
     const doc = buildCcda(PLAN_INIT);
-    expect(doc.warnings.map((w) => w.code)).not.toContain("SECTION_PLACEMENT_SUSPECT");
+    expect(doc.warnings.map((w) => w.code)).not.toContain("CCDA_SECTION_PLACEMENT_SUSPECT");
   });
 
   it("forbids appointment moods on medication/supply/observation at the type level", () => {
@@ -1978,7 +1979,7 @@ describe("planned medication effectiveTime diagnostic, on both writers", () => {
   it("reports the omission rather than refusing the build or fabricating a date", () => {
     const doc = buildCcda(noTime);
     expect(doc.warnings.map((w) => w.code)).toStrictEqual([
-      "MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
+      "CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
     ]);
     // The emitted document is EXACTLY what it was before the diagnostic existed:
     // short the element, with nothing invented in its place. A nullFlavor here
@@ -2019,8 +2020,8 @@ describe("planned medication effectiveTime diagnostic, on both writers", () => {
       ],
     });
     expect(doc.warnings.map((w) => w.code)).toStrictEqual([
-      "MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
-      "MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
+      "CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
+      "CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
     ]);
   });
 
@@ -2039,17 +2040,17 @@ describe("planned medication effectiveTime diagnostic, on both writers", () => {
   it("appends after the parse warnings rather than interleaving with them", () => {
     // Forced with a real parse warning beside the build diagnostic: a
     // terminology adapter that rejects the drug makes the re-parse raise
-    // SEMANTIC_CODE_INVALID, so there is something for the ordering to be
+    // CCDA_SEMANTIC_CODE_INVALID, so there is something for the ordering to be
     // relative to. Asserting `.at(-1)` on a single-warning document would be a
     // probe that cannot fail.
-    const rejectAll: TerminologyAdapter = { validateCode: () => ({ result: false }) };
+    const rejectAll: TerminologyAdapter = { validateCode: () => ({ valid: false }) };
     const doc = buildCcda(noTime, { terminology: rejectAll });
     const codes = doc.warnings.map((w) => w.code);
-    expect(codes).toContain("SEMANTIC_CODE_INVALID");
-    expect(codes.indexOf("SEMANTIC_CODE_INVALID")).toBeLessThan(
-      codes.indexOf("MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME"),
+    expect(codes).toContain("CCDA_SEMANTIC_CODE_INVALID");
+    expect(codes.indexOf("CCDA_SEMANTIC_CODE_INVALID")).toBeLessThan(
+      codes.indexOf("CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME"),
     );
-    expect(codes.at(-1)).toBe("MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME");
+    expect(codes.at(-1)).toBe("CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME");
   });
 
   /** The offending planned order, and its conformant twin. */
@@ -2070,7 +2071,7 @@ describe("planned medication effectiveTime diagnostic, on both writers", () => {
     // can be short the same SHALL element; it now says so, with the same code.
     const grafted = editCcda(buildCcda({ patient: { mrn: "M" } }), planEdit(ORDER_NO_TIME));
     expect(grafted.warnings.map((w) => w.code)).toStrictEqual([
-      "MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
+      "CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
     ]);
     // The emitted XML is unchanged by the diagnostic, exactly as on the builder:
     // the document really is short the element, with nothing invented in its
@@ -2112,7 +2113,7 @@ describe("planned medication effectiveTime diagnostic, on both writers", () => {
       planEdit(ORDER_WITH_TIME, ORDER_NO_TIME),
     );
     expect(revised.warnings.map((w) => w.code)).toStrictEqual([
-      "MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
+      "CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
     ]);
     expect(revised.toString()).not.toContain("20240801");
   });
@@ -2130,7 +2131,7 @@ describe("planned medication effectiveTime diagnostic, on both writers", () => {
       sections: [{ kind: "medications", mode: "upsert", content: [] }],
     });
     expect(revised.warnings.map((w) => w.code)).not.toContain(
-      "MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
+      "CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
     );
     const sbadm = revised.toString().slice(revised.toString().indexOf("22.4.42"));
     expect(sbadm.slice(0, sbadm.indexOf("</substanceAdministration>"))).not.toContain(
@@ -2181,7 +2182,7 @@ describe("planned medication effectiveTime diagnostic, on both writers", () => {
     });
     expect(revised.toString()).toContain("20240801");
     expect(revised.warnings.map((w) => w.code)).not.toContain(
-      "MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
+      "CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
     );
     // The library's own re-parse of the same bytes agrees the document is clean.
     expect(parseCcda(revised.toString()).warnings).toEqual([]);
@@ -2195,7 +2196,7 @@ describe("planned medication effectiveTime diagnostic, on both writers", () => {
     const built = buildCcda(noTime);
     const reparsed = parseCcda(built.toString());
     expect(reparsed.warnings.map((w) => w.code)).not.toContain(
-      "MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
+      "CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
     );
     expect(reparsed.warnings).toEqual([]);
   });
@@ -2345,7 +2346,7 @@ describe("buildCcda, family history round-trip", () => {
           },
         ],
       }),
-    ).toThrow(TypeError);
+    ).toThrow(CcdaBuildError);
   });
 
   it("is a serialization fixed point with a Family History section present", () => {
@@ -2382,14 +2383,16 @@ describe("buildCcda, defaults, escaping, and input validation", () => {
   });
 
   it("rejects an allergy that is neither coded nor a No-Known-Allergies assertion", () => {
-    expect(() => buildCcda({ patient: { mrn: "M" }, allergies: [{}] })).toThrow(TypeError);
+    expect(() => buildCcda({ patient: { mrn: "M" }, allergies: [{}] })).toThrow(CcdaBuildError);
   });
 
   it("rejects an unsupported document type", () => {
     // `carePlan` rather than `consultationNote`: the latter is a type the builder
     // emits now, so asking for it is no longer the unhappy path.
     // @ts-expect-error, documentType is typed to the buildable types; exercise the runtime guard.
-    expect(() => buildCcda({ documentType: "carePlan", patient: { mrn: "M" } })).toThrow(TypeError);
+    expect(() => buildCcda({ documentType: "carePlan", patient: { mrn: "M" } })).toThrow(
+      CcdaBuildError,
+    );
   });
 });
 
@@ -2483,7 +2486,9 @@ describe("buildCcda, SHALL effectiveTime conformance (all sections)", () => {
 
   it("always emits the Medication Activity IVL_TS duration (nullFlavor low), no timing ambiguity", () => {
     const doc = buildCcda(NO_TIMES);
-    expect(doc.warnings.map((w) => w.code)).not.toContain("MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED");
+    expect(doc.warnings.map((w) => w.code)).not.toContain(
+      "CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED",
+    );
     const med = doc.getMedications()[0];
     expect(med?.duration?.low?.nullFlavor).toBe("UNK");
     expect(med?.duration?.low?.date).toBeUndefined();
@@ -2558,7 +2563,7 @@ describe("buildCcda, SHALL effectiveTime conformance (all sections)", () => {
 
 describe("buildCcda, HL7 v3 TS date-format validation (fail loud, never coerce)", () => {
   // Every caller-supplied date the builder emits routes through the shared
-  // assertHl7Ts guard. A malformed date must throw a TypeError at build time,
+  // assertHl7Ts guard. A malformed date must throw a CcdaBuildError at build time,
   // the builder never serializes a schema-invalid or guessed timestamp.
 
   it("accepts legitimate partial precision (YYYY, YYYYMM, YYYYMMDD) unchanged, warning-free", () => {
@@ -2590,7 +2595,7 @@ describe("buildCcda, HL7 v3 TS date-format validation (fail loud, never coerce)"
     }
   });
 
-  it("throws TypeError on malformed date shapes (dashes, month names, garbage, empty)", () => {
+  it("throws CcdaBuildError on malformed date shapes (dashes, month names, garbage, empty)", () => {
     for (const bad of ["2026-07-21", "July 2026", "07/21/2026", "not-a-date", "", "2026 07 21"]) {
       expect(() =>
         buildCcda({
@@ -2599,11 +2604,11 @@ describe("buildCcda, HL7 v3 TS date-format validation (fail loud, never coerce)"
             { problem: { code: "59621000", displayName: "Essential hypertension" }, onset: bad },
           ],
         }),
-      ).toThrow(TypeError);
+      ).toThrow(CcdaBuildError);
     }
   });
 
-  it("throws TypeError when an offset or fraction is hung on a value with no time-of-day", () => {
+  it("throws CcdaBuildError when an offset or fraction is hung on a value with no time-of-day", () => {
     // A ±ZZZZ offset or a .fraction is only legal once the hour is present
     // (`YYYYMMDDHHMMSS.UUUU[±ZZzz]`). A dropped-dash ISO date such as "2026-0721"
     // must fail loud, not be silently reinterpreted as a -07:21 offset.
@@ -2615,11 +2620,11 @@ describe("buildCcda, HL7 v3 TS date-format validation (fail loud, never coerce)"
             { problem: { code: "59621000", displayName: "Essential hypertension" }, onset: bad },
           ],
         }),
-      ).toThrow(TypeError);
+      ).toThrow(CcdaBuildError);
     }
   });
 
-  it("throws TypeError on calendar-invalid and out-of-range components", () => {
+  it("throws CcdaBuildError on calendar-invalid and out-of-range components", () => {
     // Feb 30, month 13, day 00, hour 24, minute 60, structurally digit-shaped
     // but not a real instant; parseV3DateTime rejects each, so the builder must too.
     for (const bad of ["20260230", "20261301", "20260300", "2026030124", "202603011560"]) {
@@ -2630,12 +2635,12 @@ describe("buildCcda, HL7 v3 TS date-format validation (fail loud, never coerce)"
             { problem: { code: "59621000", displayName: "Essential hypertension" }, onset: bad },
           ],
         }),
-      ).toThrow(TypeError);
+      ).toThrow(CcdaBuildError);
     }
   });
 
-  it("names the offending field and value in the error message", () => {
-    expect(() =>
+  it("names the offending field, never the value, in a coded error", () => {
+    const ask = (): unknown =>
       buildCcda({
         patient: { mrn: "M" },
         problems: [
@@ -2644,8 +2649,10 @@ describe("buildCcda, HL7 v3 TS date-format validation (fail loud, never coerce)"
             onset: "2026-07-21",
           },
         ],
-      }),
-    ).toThrow(/problem\.onset.*2026-07-21.*HL7 v3/s);
+      });
+    expect(ask).toThrow(expect.objectContaining({ code: "CCDA_BUILD_INVALID_TIMESTAMP" }));
+    expect(ask).toThrow(/problem\.onset.*HL7 v3/s);
+    expect(ask).not.toThrow(/2026-07-21/);
   });
 
   it("rejects a malformed date at every builder date-emission site", () => {
@@ -2962,7 +2969,7 @@ describe("buildCcda, HL7 v3 TS date-format validation (fail loud, never coerce)"
         buildCcda(init);
         throw new Error(`expected ${label} to reject a malformed date but it did not`);
       } catch (e) {
-        expect(e, label).toBeInstanceOf(TypeError);
+        expect(e, label).toBeInstanceOf(CcdaBuildError);
         expect((e as Error).message, label).toContain("HL7 v3");
       }
     }
@@ -3116,11 +3123,13 @@ describe("buildCcda, Referral Note document type", () => {
     expect(doc.findSection("vitalSigns")).toBeDefined();
   });
 
-  it("rejects an unsupported document type with a TypeError", () => {
+  it("rejects an unsupported document type with a CcdaBuildError", () => {
     // `carePlan` rather than `consultationNote`: the latter is a type the builder
     // emits now, so asking for it is no longer the unhappy path.
     // @ts-expect-error, exercise the runtime guard for untyped (JS) callers.
-    expect(() => buildCcda({ documentType: "carePlan", patient: { mrn: "X" } })).toThrow(TypeError);
+    expect(() => buildCcda({ documentType: "carePlan", patient: { mrn: "X" } })).toThrow(
+      CcdaBuildError,
+    );
   });
 });
 
@@ -3293,12 +3302,12 @@ describe("buildCcda, a narrative label is refused rather than fabricated", () =>
 
     // THE DEFECT: with the label absent this built a document whose narrative was
     // "No known allergies" beside that same un-negated entry, with zero warnings.
-    expect(() => allergyXml(PENICILLIN)).toThrow(TypeError);
+    expect(() => allergyXml(PENICILLIN)).toThrow(CcdaBuildError);
     expect(() => allergyXml(PENICILLIN)).toThrow(/`allergies\[\]\.allergen\.displayName`/);
     // An empty or whitespace-only label is refused for the same reason: there is
     // no narrative in it either. Reachable from TypeScript, unlike the case above.
-    expect(() => allergyXml({ ...PENICILLIN, displayName: "" })).toThrow(TypeError);
-    expect(() => allergyXml({ ...PENICILLIN, displayName: "   " })).toThrow(TypeError);
+    expect(() => allergyXml({ ...PENICILLIN, displayName: "" })).toThrow(CcdaBuildError);
+    expect(() => allergyXml({ ...PENICILLIN, displayName: "   " })).toThrow(CcdaBuildError);
   });
 
   it("emits the no-known-allergies narrative only through a negated entry", () => {
@@ -3405,7 +3414,7 @@ describe("buildCcda, a narrative label is refused rather than fabricated", () =>
 
   it.each(SLOTS)("refuses %s, the narrative slot in the %s section", (field, _section, extra) => {
     const init: BuildCcdaInit = { patient: { mrn: "M" }, ...(extra as Partial<BuildCcdaInit>) };
-    expect(() => buildCcda(init)).toThrow(TypeError);
+    expect(() => buildCcda(init)).toThrow(CcdaBuildError);
     expect(() => buildCcda(init)).toThrow(
       new RegExp(`\`${field.replaceAll("[", "\\[").replaceAll("]", "\\]")}\\.displayName\``),
     );
@@ -3425,7 +3434,7 @@ describe("buildCcda, a narrative label is refused rather than fabricated", () =>
           ],
         });
     };
-    expect(edit({ code: "7980" })).toThrow(TypeError);
+    expect(edit({ code: "7980" })).toThrow(CcdaBuildError);
     expect(edit({ code: "7980" })).toThrow(/`allergies\[\]\.allergen\.displayName`/);
     // NON-VACUITY: labelled, the same edit lands and carries the label, not the
     // negation sentence, and the entry it links to is not negated.
@@ -3537,7 +3546,7 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
       // (the builder's own reparse) and an independent reparse of the emitted string are read.
       // The Discharge Summary carries a Hospital Course Section (CONF:1198-30522), an IHE PCC
       // template the parser now frames by its root, so the section it emits draws no
-      // UNKNOWN_SECTION_CODE; the harness's populated case, which carries problems and
+      // CCDA_UNKNOWN_SECTION_CODE; the harness's populated case, which carries problems and
       // medications too, is in the set.
       expect(summaries.length).toBeGreaterThan(2);
       const inits: BuildCcdaInit[] = [
@@ -3570,7 +3579,7 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
     // synthetically from this suite's own Discharge Summary (`phi-safety` P2). Each asserts what
     // the parser did BEFORE the section was framed: the one outcome allowed to move is a
     // section carrying the root and resolving by nothing else, which loses its
-    // UNKNOWN_SECTION_CODE (the AC-1 tests above).
+    // CCDA_UNKNOWN_SECTION_CODE (the AC-1 tests above).
     const HC_TEMPLATE = `<templateId root="${HOSPITAL_COURSE_ROOT}"/>`;
     const HC_CODE = `<code code="${HOSPITAL_COURSE_LOINC}" codeSystem="2.16.840.1.113883.6.1" displayName="Hospital Course" codeSystemName="LOINC"/>`;
     const ASSESSMENT_TEMPLATE = '<templateId root="2.16.840.1.113883.10.20.22.2.8"/>';
@@ -3604,11 +3613,11 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
       expect(PROBLEM_ENTRY.endsWith("</act></entry>")).toBe(true);
     });
 
-    it("S0352 AC-1: the code WITHOUT the root still draws UNKNOWN_SECTION_CODE, and no key", () => {
+    it("S0352 AC-1: the code WITHOUT the root still draws CCDA_UNKNOWN_SECTION_CODE, and no key", () => {
       // No LOINC fallback onto the framing-only entry: a sender coding 8648-8 under some other
-      // template gets exactly what it got before, not SECTION_MATCHED_BY_LOINC_FALLBACK.
+      // template gets exactly what it got before, not CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK.
       const doc = withCourse(`<section>${HC_CODE}${BODY}</section>`);
-      expect(codes(doc)).toEqual(["UNKNOWN_SECTION_CODE"]);
+      expect(codes(doc)).toEqual(["CCDA_UNKNOWN_SECTION_CODE"]);
       expect(doc.findSection("hospitalCourse")).toBeUndefined();
     });
 
@@ -3627,27 +3636,27 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
       const doc = withCourse(`<section>${HC_TEMPLATE}${ASSESSMENT_CODE}${BODY}</section>`);
       expect(doc.findSection("assessment")?.recognizedBy).toBe("loinc");
       expect(doc.findSection("hospitalCourse")).toBeUndefined();
-      expect(codes(doc)).toEqual(["SECTION_MATCHED_BY_LOINC_FALLBACK"]);
+      expect(codes(doc)).toEqual(["CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK"]);
     });
 
     it("S0352 AC-1: an entry inside a Hospital Course Section is not newly flagged as misplaced", () => {
       // The entry layer does not see the framing-only entry, so a Problem Concern Act a sender
       // put in its Hospital Course Section is extracted exactly as before and draws no
-      // SECTION_PLACEMENT_SUSPECT, which an unrecognized section never drew either. The control
+      // CCDA_SECTION_PLACEMENT_SUSPECT, which an unrecognized section never drew either. The control
       // proves the check is live: the same entry in a catalog narrative section IS flagged.
       const course = withCourse(
         `<section>${HC_TEMPLATE}${HC_CODE}${BODY}${PROBLEM_ENTRY}</section>`,
       );
-      expect(codes(course)).not.toContain("SECTION_PLACEMENT_SUSPECT");
+      expect(codes(course)).not.toContain("CCDA_SECTION_PLACEMENT_SUSPECT");
       expect(course.getProblems()).toHaveLength(1);
       const control = withCourse(
         `<section>${ASSESSMENT_TEMPLATE}${ASSESSMENT_CODE}${BODY}${PROBLEM_ENTRY}</section>`,
       );
-      expect(codes(control)).toContain("SECTION_PLACEMENT_SUSPECT");
+      expect(codes(control)).toContain("CCDA_SECTION_PLACEMENT_SUSPECT");
     });
 
     it("S0352 AC-1: a Discharge Summary with no Hospital Course Section is not reported for it", () => {
-      // Framed, and still not asserted: asserting it would put REQUIRED_SECTION_MISSING on this
+      // Framed, and still not asserted: asserting it would put CCDA_REQUIRED_SECTION_MISSING on this
       // document, and under `strict: true` refuse it, where it parses clean today.
       const without = built.replace(`<component>${COURSE}</component>`, "");
       expect(without).not.toContain(HOSPITAL_COURSE_ROOT);
@@ -3764,7 +3773,7 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
       for (const [documentType, extra] of cases) {
         const field = Object.keys(extra)[0] ?? "";
         const ask = (): unknown => buildCcda({ ...extra, documentType, patient: { mrn: "M" } });
-        expect(ask, `${field} on ${documentType}`).toThrow(TypeError);
+        expect(ask, `${field} on ${documentType}`).toThrow(CcdaBuildError);
         expect(ask, `${field} on ${documentType}`).toThrow(
           new RegExp(`\`${field}\` is not carried by documentType "${documentType}"`),
         );
@@ -3817,10 +3826,10 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
   });
 
   describe("S0352 AC-4 / AC-9 / AC-12: the other nine types are refused, by derivation", () => {
-    it("S0352 AC-4: an unimplemented type throws a TypeError NAMING the requested type", () => {
+    it("S0352 AC-4: an unimplemented type throws a CcdaBuildError NAMING the requested type", () => {
       const ask = (): unknown =>
         buildCcda({ documentType: "carePlan", patient: { mrn: "M" } } as unknown as BuildCcdaInit);
-      expect(ask).toThrow(TypeError);
+      expect(ask).toThrow(CcdaBuildError);
       expect(ask).toThrow(/carePlan/);
     });
 
@@ -3841,9 +3850,9 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
           expect(doc.documentType, documentType).toBe(documentType);
           built.push(documentType);
         } catch (error) {
-          expect(error, documentType).toBeInstanceOf(TypeError);
+          expect(error, documentType).toBeInstanceOf(CcdaBuildError);
           // The refusal names the type asked for, so a caller is told WHICH request was refused.
-          expect((error as TypeError).message, documentType).toContain(documentType);
+          expect((error as CcdaBuildError).message, documentType).toContain(documentType);
           refused.push(documentType);
         }
       }
@@ -3864,10 +3873,10 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
       // prototype keys are the reason the guard is `Object.hasOwn` and not `in`: with `in` they
       // pass the membership test and index the spec table to a function.
       //
-      // THE ASSERTION IS THE REFUSAL'S OWN MESSAGE, NOT MERELY `TypeError`. Measured: with the
+      // THE ASSERTION IS THE REFUSAL'S OWN MESSAGE, NOT MERELY ITS CLASS. Measured: with the
       // guard written as `in`, every prototype key below passes the membership test and the
       // builder then dies on `Cannot read properties of undefined (reading 'displayName')`,
-      // which IS a TypeError and which a bare `.toThrow(TypeError)` accepts. A crash and a
+      // which IS a `TypeError`, the class this builder refused with before it had its own. A crash and a
       // refusal are the one pair this criterion exists to tell apart, exactly as
       // `test/conformance/fail-safe.test.ts` asserts an exact exit code rather than a non-zero
       // one, so the message has to be the guard's.
@@ -3883,7 +3892,7 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
       ]) {
         const ask = (): unknown =>
           buildCcda({ documentType, patient: { mrn: "M" } } as unknown as BuildCcdaInit);
-        expect(ask, documentType).toThrow(TypeError);
+        expect(ask, documentType).toThrow(CcdaBuildError);
         expect(ask, documentType).toThrow(/buildCcda: documentType .* is not supported yet/);
       }
     });
@@ -3912,7 +3921,7 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
       for (const [label, documentType] of values) {
         const ask = (): unknown =>
           buildCcda({ documentType, patient: { mrn: "M" } } as unknown as BuildCcdaInit);
-        expect(ask, label).toThrow(TypeError);
+        expect(ask, label).toThrow(CcdaBuildError);
         expect(ask, label).toThrow(/buildCcda: documentType of type \w+ is not supported yet/);
       }
       expect(converted).toBe(false);
@@ -3963,7 +3972,7 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
       expect(serializeCcda(doc)).toContain(
         `<templateId root="${DISCHARGE_SUMMARY_TEMPLATE}" extension="2015-08-01"/>`,
       );
-      expect(doc.warnings.some((w) => w.code === "REQUIRED_SECTION_MISSING")).toBe(false);
+      expect(doc.warnings.some((w) => w.code === "CCDA_REQUIRED_SECTION_MISSING")).toBe(false);
     });
   });
 

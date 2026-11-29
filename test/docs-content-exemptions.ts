@@ -196,11 +196,10 @@ export const EXEMPTION_GROUPS: readonly ExemptionGroup[] = [
     reason:
       "Code-system OID constant or structural code check. The datatypes page teaches which systems are bound at which slot and that an unexpected one is warned rather than rejected; the individual OID literals are reference data a reader looks up, not prose.",
     symbols: [
-      "ICD10_PCS",
-      "ICD9_CM_DX",
-      "ICD9_CM_PROC",
-      "INTERPRETATION",
-      "NCI_ROUTE",
+      "ICD10_PCS_OID",
+      "ICD9_CM_DX_OID",
+      "ICD9_CM_PROC_OID",
+      "INTERPRETATION_OID",
       "checkUcumUnit",
       "looksProductLevel",
     ],
@@ -219,7 +218,29 @@ export const EXEMPTION_GROUPS: readonly ExemptionGroup[] = [
   {
     reason:
       "Diagnostic-shape type. The tolerance page teaches the warning model, the stable codes and the PHI bound on a message and a position, which is everything a reader must know; the interface is the shape their editor already shows them.",
-    symbols: ["CcdaPosition", "FatalCode", "OnWarningCallback", "WarningCode"],
+    symbols: ["CcdaPosition", "CcdaFatalCode", "OnWarningCallback", "CcdaWarningCode"],
+  },
+  {
+    reason:
+      "Deprecated name kept for one minor release beside the name that replaced it. Its doc comment names the replacement and the release that removes it, and the pages teach the replacement; a page that taught the old name would teach a name that is going away.",
+    symbols: [
+      "CVX",
+      "FATAL_CODES",
+      "FatalCode",
+      "ICD10_CM",
+      "ICD10_PCS",
+      "ICD9_CM_DX",
+      "ICD9_CM_PROC",
+      "INTERPRETATION",
+      "LOINC",
+      "NCI_ROUTE",
+      "NDC",
+      "RXNORM",
+      "SNOMED_CT",
+      "UNII",
+      "WARNING_CODES",
+      "WarningCode",
+    ],
   },
   {
     reason:

@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { parseCcda, CcdaParseError, WARNING_CODES } from "../src/index.js";
+import { parseCcda, CcdaParseError, CCDA_WARNING_CODES } from "../src/index.js";
 
 /**
  * The behaviour matrix for the three diagnostics that were declared but not
- * produced: `UNKNOWN_NAMESPACE_PREFIX`, `CcdaPosition.templateId`, and the
+ * produced: `CCDA_UNKNOWN_NAMESPACE_PREFIX`, `CcdaPosition.templateId`, and the
  * `NULL_FLAVORS` set. It exists because measuring these by hand once is not the
  * same as pinning them, and because the first measurement was taken over a
  * **lenient-mode projection** and therefore could not see the two real defects
  * in the change: a foreign vendor block taking the place of the
- * `NOT_A_CLINICAL_DOCUMENT` fatal, and taking the place of a safety-critical
+ * `CCDA_NOT_A_CLINICAL_DOCUMENT` fatal, and taking the place of a safety-critical
  * per-element code, both under `{ strict: true }`.
  *
  * **So every row is run in BOTH modes and the snapshot filters nothing.** A
@@ -112,7 +112,7 @@ const NULL_FLAVOR_TOKENS = [
 const ROWS: readonly { readonly name: string; readonly xml: string }[] = [
   { name: "clean CCD", xml: doc() },
   { name: "no R2.1 version stamp", xml: doc({ ext: null }) },
-  // TEMPLATE_EXTENSION_UNMODELED_RELEASE is a fourth code carrying `position.templateId`, so these rows are
+  // CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE is a fourth code carrying `position.templateId`, so these rows are
   // here for the same reason the row above is: the codes that name a template
   // root are the ones a profile `match` can be keyed on, and the matrix is where
   // that set is measured rather than asserted from memory. Both are on the QUIET
@@ -186,21 +186,21 @@ describe("dead-diagnostics behaviour matrix", () => {
     );
     expect(table.join("\n")).toMatchInlineSnapshot(`
       "clean CCD                            | no throw                 | silent
-      no R2.1 version stamp                | TEMPLATE_EXTENSION_ABSENT | TEMPLATE_EXTENSION_ABSENT@tid=2.16.840.1.113883.10.20.22.1.9
-      post-R2.1 version stamp              | TEMPLATE_EXTENSION_UNMODELED_RELEASE | TEMPLATE_EXTENSION_UNMODELED_RELEASE@tid=2.16.840.1.113883.10.20.22.1.9
-      unrecognized version stamp           | TEMPLATE_EXTENSION_UNMODELED_RELEASE | TEMPLATE_EXTENSION_UNMODELED_RELEASE@tid=2.16.840.1.113883.10.20.22.1.9, REQUIRED_SECTIONS_NOT_EVALUATED
-      version stamp not shaped like one    | TEMPLATE_EXTENSION_UNMODELED_RELEASE | TEMPLATE_EXTENSION_UNMODELED_RELEASE@tid=2.16.840.1.113883.10.20.22.1.9, REQUIRED_SECTIONS_NOT_EVALUATED
-      unknown document template            | UNKNOWN_DOCUMENT_TEMPLATE | UNKNOWN_DOCUMENT_TEMPLATE
-      no templateId at all                 | MISSING_TEMPLATE_ID      | MISSING_TEMPLATE_ID
-      vendor-stamped section               | SECTION_MATCHED_BY_LOINC_FALLBACK | SECTION_MATCHED_BY_LOINC_FALLBACK@tid=2.16.840.1.113883.3.9999.1.1@sec=11450-4
-      section root not shaped like a UID   | SECTION_MATCHED_BY_LOINC_FALLBACK | SECTION_MATCHED_BY_LOINC_FALLBACK@tid=<withheld>@sec=11450-4
+      no R2.1 version stamp                | CCDA_TEMPLATE_EXTENSION_ABSENT | CCDA_TEMPLATE_EXTENSION_ABSENT@tid=2.16.840.1.113883.10.20.22.1.9
+      post-R2.1 version stamp              | CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE | CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE@tid=2.16.840.1.113883.10.20.22.1.9
+      unrecognized version stamp           | CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE | CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE@tid=2.16.840.1.113883.10.20.22.1.9, CCDA_REQUIRED_SECTIONS_NOT_EVALUATED
+      version stamp not shaped like one    | CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE | CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE@tid=2.16.840.1.113883.10.20.22.1.9, CCDA_REQUIRED_SECTIONS_NOT_EVALUATED
+      unknown document template            | CCDA_UNKNOWN_DOCUMENT_TEMPLATE | CCDA_UNKNOWN_DOCUMENT_TEMPLATE
+      no templateId at all                 | CCDA_MISSING_TEMPLATE_ID | CCDA_MISSING_TEMPLATE_ID
+      vendor-stamped section               | CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK | CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK@tid=2.16.840.1.113883.3.9999.1.1@sec=11450-4
+      section root not shaped like a UID   | CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK | CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK@tid=<withheld>@sec=11450-4
       sdtc element                         | no throw                 | silent
-      one foreign element                  | UNKNOWN_NAMESPACE_PREFIX | UNKNOWN_NAMESPACE_PREFIX
-      four foreign elements, one namespace | UNKNOWN_NAMESPACE_PREFIX | UNKNOWN_NAMESPACE_PREFIX
-      two foreign namespaces               | UNKNOWN_NAMESPACE_PREFIX | UNKNOWN_NAMESPACE_PREFIX, UNKNOWN_NAMESPACE_PREFIX
-      element with no namespace            | UNKNOWN_NAMESPACE_PREFIX | UNKNOWN_NAMESPACE_PREFIX
-      foreign block + safety-critical code | MISSING_CODE_SYSTEM      | MISSING_CODE_SYSTEM, UNKNOWN_NAMESPACE_PREFIX
-      foreign root, with children          | NOT_A_CLINICAL_DOCUMENT  | THREW NOT_A_CLINICAL_DOCUMENT
+      one foreign element                  | CCDA_UNKNOWN_NAMESPACE_PREFIX | CCDA_UNKNOWN_NAMESPACE_PREFIX
+      four foreign elements, one namespace | CCDA_UNKNOWN_NAMESPACE_PREFIX | CCDA_UNKNOWN_NAMESPACE_PREFIX
+      two foreign namespaces               | CCDA_UNKNOWN_NAMESPACE_PREFIX | CCDA_UNKNOWN_NAMESPACE_PREFIX, CCDA_UNKNOWN_NAMESPACE_PREFIX
+      element with no namespace            | CCDA_UNKNOWN_NAMESPACE_PREFIX | CCDA_UNKNOWN_NAMESPACE_PREFIX
+      foreign block + safety-critical code | CCDA_MISSING_CODE_SYSTEM | CCDA_MISSING_CODE_SYSTEM, CCDA_UNKNOWN_NAMESPACE_PREFIX
+      foreign root, with children          | CCDA_NOT_A_CLINICAL_DOCUMENT | THREW CCDA_NOT_A_CLINICAL_DOCUMENT
       gender nullFlavor=NI                 | no throw                 | silent
       gender nullFlavor=INV                | no throw                 | silent
       gender nullFlavor=DER                | no throw                 | silent
@@ -218,8 +218,8 @@ describe("dead-diagnostics behaviour matrix", () => {
       gender nullFlavor=QS                 | no throw                 | silent
       gender nullFlavor=TRC                | no throw                 | silent
       gender nullFlavor=NP                 | no throw                 | silent
-      gender nullFlavor=NOPE               | INVALID_NULL_FLAVOR      | INVALID_NULL_FLAVOR
-      gender nullFlavor=unk                | INVALID_NULL_FLAVOR      | INVALID_NULL_FLAVOR"
+      gender nullFlavor=NOPE               | CCDA_INVALID_NULL_FLAVOR | CCDA_INVALID_NULL_FLAVOR
+      gender nullFlavor=unk                | CCDA_INVALID_NULL_FLAVOR | CCDA_INVALID_NULL_FLAVOR"
     `);
   });
 
@@ -228,8 +228,8 @@ describe("dead-diagnostics behaviour matrix", () => {
     // left to be read out of a snapshot a future edit could simply re-record.
     const withFatal = ROWS.find((r) => r.name === "foreign root, with children");
     const withSafetyCritical = ROWS.find((r) => r.name === "foreign block + safety-critical code");
-    expect(strict(withFatal?.xml ?? "")).toBe("NOT_A_CLINICAL_DOCUMENT");
-    expect(strict(withSafetyCritical?.xml ?? "")).toBe(WARNING_CODES.MISSING_CODE_SYSTEM);
+    expect(strict(withFatal?.xml ?? "")).toBe("CCDA_NOT_A_CLINICAL_DOCUMENT");
+    expect(strict(withSafetyCritical?.xml ?? "")).toBe(CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
   });
 
   it("never lets the two stamp codes fire for the same templateId", () => {
@@ -238,8 +238,8 @@ describe("dead-diagnostics behaviour matrix", () => {
     // instead of left to be read out of the snapshot, which a later edit could
     // simply re-record.
     const stampCodes: readonly string[] = [
-      WARNING_CODES.TEMPLATE_EXTENSION_ABSENT,
-      WARNING_CODES.TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+      CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
+      CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
     ];
     for (const ext of [null, "2015-08-01", "2024-05-01", "1999-12-31", "Doe^Jane^1980"]) {
       const emitted = parseCcda(doc({ ext }), { profile: null }).warnings.filter((w) =>

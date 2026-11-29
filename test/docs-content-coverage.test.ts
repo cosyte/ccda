@@ -834,7 +834,7 @@ describe("negative controls", () => {
     expect(headingSlug("Provenance: who authored it, who holds it")).toBe(
       "provenance-who-authored-it-who-holds-it",
     );
-    expect(headingSlug("WARNING_CODES")).toBe("warning_codes");
+    expect(headingSlug("CCDA_WARNING_CODES")).toBe("ccda_warning_codes");
     const anchors = anchorsIn(
       "# Page\n\n## Example\n\n```md\n## Not a heading\n```\n\n## Example\n",
     );

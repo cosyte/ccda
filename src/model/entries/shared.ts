@@ -132,7 +132,7 @@ export const PLANNED_INTERVENTION_ACT = "2.16.840.1.113883.10.20.22.4.146";
  * Instruction (V2), an `<act>` carrying patient/provider instructions. **Not** a
  * {@link PlannedItem}: it describes something to be *told*, not an act to be
  * performed on the patient at a future time. Recognized only so the entry can be
- * reported (`PLAN_ENTRY_NOT_MODELED`) where planned items are read, rather than
+ * reported (`CCDA_PLAN_ENTRY_NOT_MODELED`) where planned items are read, rather than
  * excluded in silence.
  *
  * **Do not read that as a catalog.** This constant says nothing about which
@@ -149,7 +149,7 @@ export const INSTRUCTION = "2.16.840.1.113883.10.20.22.4.20";
  * patient. **Not modeled**: it is neither performed nor planned in this
  * package's mood model, so it is not a {@link PlannedItem}. Recognized only so
  * that a section's direct entry carrying it is reported
- * (`PLAN_ENTRY_NOT_MODELED`) rather than dropped in silence.
+ * (`CCDA_PLAN_ENTRY_NOT_MODELED`) rather than dropped in silence.
  *
  * @internal
  */
@@ -270,7 +270,7 @@ export const ENTRY_ROOT_TO_SECTION: ReadonlyMap<string, string> = new Map([
   // mapping cannot fire on that shape. A Goal Observation is NOT a second
   // container: its `plannedComponent` entryRelationship targets Entry Reference,
   // so it *references* a planned entry rather than nesting one. Adding a root here can only make
-  // SECTION_PLACEMENT_SUSPECT fire more: the loop reports the first root whose
+  // CCDA_SECTION_PLACEMENT_SUSPECT fire more: the loop reports the first root whose
   // home disagrees with the section and merely continues past one that agrees.
   [PLANNED_IMMUNIZATION_ACTIVITY, "planOfTreatment"],
   [FUNCTIONAL_STATUS_ORGANIZER, "functionalStatus"],
@@ -283,7 +283,7 @@ export const ENTRY_ROOT_TO_SECTION: ReadonlyMap<string, string> = new Map([
 /**
  * The sections, beside its home in {@link ENTRY_ROOT_TO_SECTION}, where the
  * C-CDA R2.1 guide names an entry root as a direct entry, so an entry there is
- * not flagged `SECTION_PLACEMENT_SUSPECT`.
+ * not flagged `CCDA_SECTION_PLACEMENT_SUSPECT`.
  *
  * Each pair is traced to the R2.1 schematron (HL7/CDA-ccda-2.1 at commit
  * `6d3ed96`, the one `scripts/conformance/artifacts.json` pins), not stated from
@@ -364,8 +364,8 @@ export const RECORD_TARGET_ENTRY_ROOTS: ReadonlySet<string> = new Set([
  * LOINC `<code>` as the fallback, or `undefined` when neither is recognized.
  *
  * **Silent by construction, and that is deliberate**: `buildSection` has already
- * emitted the section-level recognition warnings (`UNKNOWN_SECTION_CODE`,
- * `SECTION_MATCHED_BY_LOINC_FALLBACK`) by the time any extractor runs, so the
+ * emitted the section-level recognition warnings (`CCDA_UNKNOWN_SECTION_CODE`,
+ * `CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK`) by the time any extractor runs, so the
  * throwaway `{ emit: () => {} }` context here exists to keep this from
  * double-counting them, not to hide anything. It also resolves a disagreeing
  * section (`templateId` says one thing, LOINC another) on the `templateId`
@@ -374,7 +374,7 @@ export const RECORD_TARGET_ENTRY_ROOTS: ReadonlySet<string> = new Set([
  *
  * It lives here rather than in `./extract.ts` because two callers need the same
  * answer: the misplaced-entry check, and the Plan of Treatment reading, which
- * scopes `PLAN_ENTRY_NOT_MODELED` to the section that admits those templates. A
+ * scopes `CCDA_PLAN_ENTRY_NOT_MODELED` to the section that admits those templates. A
  * second copy would be one more claim to keep in step.
  *
  * (No `@example` import: this helper is not on the package entry point, and
@@ -478,7 +478,7 @@ export function chain(el: Element | undefined, ...names: readonly string[]): Ele
  * Medication Information and Immunization Medication Information templates are
  * written around `manufacturedMaterial`, so that arm is preferred and read
  * silently; the `manufacturedLabeledDrug` arm is read too, with
- * `MEDICATION_PRODUCT_ARM_UNEXPECTED`.
+ * `CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED`.
  *
  * Reading the alternate arm rather than warning-and-ignoring it is the
  * Postel's-Law call, and the safer one: the previous behavior returned
@@ -488,13 +488,13 @@ export function chain(el: Element | undefined, ...names: readonly string[]): Ele
  * read a single-arm document's, so nothing about the arm changes what the entry
  * does with the code. The two states in which none is selected each carry a
  * safety-critical warning of their own: the conflict below, and
- * `MISSING_PRODUCT_CODE` when no arm carried a `<code>` at all.
+ * `CCDA_MISSING_PRODUCT_CODE` when no arm carried a `<code>` at all.
  *
  * **A document carrying both arms is handled on what they say, not on which one
  * the templates prefer.** A `choice` means one arm, so two is already outside
  * the model, and the question is only whether the parser can still read a
  * determinate product out of it. The `manufacturedLabeledDrug` arm's mere
- * presence always draws `MEDICATION_PRODUCT_ARM_UNEXPECTED` (it is the arm the
+ * presence always draws `CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED` (it is the arm the
  * templates are not written around, whether or not it carries a `<code>`), and
  * then:
  *
@@ -502,7 +502,7 @@ export function chain(el: Element | undefined, ...names: readonly string[]): Ele
  *   `nullFlavor`-only `<code>`, or carries no `<code>` at all): the one that
  *   names it is read, whichever arm it is. When *neither* names one the
  *   `manufacturedMaterial` arm is read, exactly as before this rule existed, so
- *   `MISSING_CODE_VALUE` / `MISSING_CODE_SYSTEM` / `UNEXPECTED_CODE_SYSTEM` keep
+ *   `CCDA_MISSING_CODE_VALUE` / `CCDA_MISSING_CODE_SYSTEM` / `CCDA_UNEXPECTED_CODE_SYSTEM` keep
  *   seeing the element they used to. There is no contradiction to resolve,
  *   a null value is an *exceptional* value rather than a competing one, so
  *   withholding here would discard a determinate drug the document does name.
@@ -524,11 +524,11 @@ export function chain(el: Element | undefined, ...names: readonly string[]): Ele
  *   `manufacturedMaterial` here would not be reporting what the document said,
  *   it would be manufacturing a choice the document declined to make, and
  *   handing a naive consumer one of two contradictory drugs with the other
- *   silently dropped. So no code is selected, `MEDICATION_PRODUCT_ARM_CONFLICT`
+ *   silently dropped. So no code is selected, `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT`
  *   (safety-critical) fires, and `conflicted` tells the caller to suppress its
- *   `MISSING_PRODUCT_CODE` backstop, which would otherwise say the false thing
+ *   `CCDA_MISSING_PRODUCT_CODE` backstop, which would otherwise say the false thing
  *   ("no arm yielded a code") in place of the true one. This is the
- *   `CONTRADICTORY_NULL_FLAVOR` resolution applied to a structural
+ *   `CCDA_CONTRADICTORY_NULL_FLAVOR` resolution applied to a structural
  *   contradiction rather than a datatype one: warn, withhold the manufactured
  *   reading, preserve everything verbatim. It is preserved: `serializeCcda`
  *   re-emits the parsed DOM, so both arms round-trip byte-for-byte. The cost is
@@ -558,7 +558,7 @@ export function chain(el: Element | undefined, ...names: readonly string[]): Ele
  * whole rule refuses.
  *
  * **A repeated arm is reported whether or not it agrees**
- * (`MEDICATION_PRODUCT_ARM_REPEATED`, keyed to the arms rather than to their
+ * (`CCDA_MEDICATION_PRODUCT_ARM_REPEATED`, keyed to the arms rather than to their
  * codings, exactly as the presence warning is). Repeated arms that disagree were
  * already refused; repeated arms that *agree* were reduced to one in silence, so
  * a document asserting one product three times reported identically to one
@@ -566,13 +566,13 @@ export function chain(el: Element | undefined, ...names: readonly string[]): Ele
  * separate codes.
  *
  * **And a repeated `<code>` on one arm is reported**
- * (`MEDICATION_PRODUCT_CODE_REPEATED`, **safety-critical**, positioned on the
+ * (`CCDA_MEDICATION_PRODUCT_CODE_REPEATED`, **safety-critical**, positioned on the
  * arm that carries it, one warning per offending arm). `Material.code` and
  * `LabeledDrug.code` are each at most one in CDA R2, and only the **first**
  * `<code>` per arm was ever read, so an arm writing two drugs as sibling
  * `<code>`s handed the first back as the product and discarded the second
  * without comparing it or mentioning it, which is
- * `MEDICATION_PRODUCT_ARM_CONFLICT`'s exact failure on a shape that rule could
+ * `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT`'s exact failure on a shape that rule could
  * not see. Every `<code>` on every arm now reaches the **comparison**, so that
  * shape conflicts.
  *
@@ -581,17 +581,17 @@ export function chain(el: Element | undefined, ...names: readonly string[]): Ele
  * is a new candidate rather than a new arm, it sits earlier in document order
  * than a later arm's lead, and {@link selectableCode} ranks on "names a product"
  * alone, so admitting it would displace an equally-symboled but richer sibling
- * coding and take `CODE_NARRATIVE_MISMATCH`, `MISSING_CODE_VALUE`, or a
+ * coding and take `CCDA_CODE_NARRATIVE_MISMATCH`, `CCDA_MISSING_CODE_VALUE`, or a
  * `<translation>` list down with it. So what a caller *reads* is unchanged,
  * which is why the new code is safety-critical rather than tolerable: it is the
  * lone signal on the shape where the lead `<code>` is `nullFlavor`-marked and
  * the sibling names the drug.
  *
  * **And when the product is named only in a `<translation>`, that is said out
- * loud** (`MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY`, safety-critical). Selection
+ * loud** (`CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY`, safety-critical). Selection
  * still does not read translations, so the returned `CD` is whatever the
  * selection rule above picked and its `code` is `undefined`, exactly as before.
- * What changes is that the shape is no longer silent: `MISSING_PRODUCT_CODE`
+ * What changes is that the shape is no longer silent: `CCDA_MISSING_PRODUCT_CODE`
  * cannot fire (an arm did carry a `<code>`) and `checkCodeSlot` is quiet by
  * design on a `nullFlavor`-only slot, so a consumer reading the product off the
  * slot previously saw a drugless medication with no warning at all, over a
@@ -603,7 +603,7 @@ export function chain(el: Element | undefined, ...names: readonly string[]): Ele
  *
  * Returns `undefined` when no arm carries a code; the caller decides what
  * that means for its entry type (a Medication Activity and an Immunization
- * Activity both flag it, `MISSING_PRODUCT_CODE`).
+ * Activity both flag it, `CCDA_MISSING_PRODUCT_CODE`).
  *
  * **Provenance:** the two-arm choice is base CDA R2 structure, and that a `CD`'s
  * `<translation>` carries an alternate coding *of the same concept* is HL7 v3
@@ -682,10 +682,10 @@ export function consumableProductCode(
   // into selection moves the pick to an element EARLIER in document order than
   // the one chosen before, which is completeness-blind: a bare <code code="X"/>
   // would displace a sibling arm's <code code="X" displayName="..."/>, and with
-  // the displayName goes CODE_NARRATIVE_MISMATCH, the only guard on the
+  // the displayName goes CCDA_CODE_NARRATIVE_MISMATCH, the only guard on the
   // structured code disagreeing with the narrative, on a document where it
   // previously fired correctly. Same for a displaced <code> carrying the
-  // <translation>s, and same for MISSING_CODE_VALUE on a displaced empty <code>.
+  // <translation>s, and same for CCDA_MISSING_CODE_VALUE on a displaced empty <code>.
   // Every one of those is a safety-critical signal traded for a symbol that was
   // already identical, since only codings that AGREE can survive the conflict
   // check above. So what is read is byte-identical to what was read before this
@@ -703,14 +703,14 @@ export function consumableProductCode(
   // symbol used to win over a labeled arm naming a real drug, in silence.
   // Everything else reads `manufacturedMaterial`, including the case where
   // NEITHER arm names a symbol, so the empty-slot machinery
-  // (MISSING_CODE_VALUE, MISSING_CODE_SYSTEM, UNEXPECTED_CODE_SYSTEM) still
+  // (CCDA_MISSING_CODE_VALUE, CCDA_MISSING_CODE_SYSTEM, CCDA_UNEXPECTED_CODE_SYSTEM) still
   // sees exactly the element it saw before this rule existed.
   const el = selectAcrossArms(material, labeled);
   // The selected element asserts no primary symbol, so (by the rule just above)
   // NO arm does: had any named one it would have been selected. If some arm
   // nonetheless names a product in a <translation>, the document names a drug
   // and the product slot reads empty, which until now happened in total silence
-  // (MISSING_PRODUCT_CODE does not fire, an arm did carry a <code>, and
+  // (CCDA_MISSING_PRODUCT_CODE does not fire, an arm did carry a <code>, and
   // checkCodeSlot is quiet by design on a nullFlavor-only slot). The reading is
   // NOT changed: selecting a translation would hand the slot checks a coding
   // the document never wrote in that position. Only the silence is.
@@ -873,7 +873,7 @@ function productCodingsOf(el: Element): ArmCodings {
  * symbol under two different terminologies.
  *
  * A coding that omits `@codeSystem` is not treated as a disagreement:
- * `MISSING_CODE_SYSTEM` already covers that shape and refusing here would
+ * `CCDA_MISSING_CODE_SYSTEM` already covers that shape and refusing here would
  * withhold the product and make the parser *quieter* about it, the exact
  * direction this rule exists to reverse.
  * @internal
@@ -895,7 +895,7 @@ function codingsAgree(a: ProductCoding, b: ProductCoding): boolean {
  * *value-bearing* assertion can contradict, and in HL7 v3 a `nullFlavor` marks
  * an **exceptional value**, one with no proper value, rather than a competing
  * one. A `nullFlavor`-only `<code>` is a complete statement that the concept is
- * unknown, which is precisely what `MISSING_CODE_VALUE` was scoped around, and
+ * unknown, which is precisely what `CCDA_MISSING_CODE_VALUE` was scoped around, and
  * treating it as a rival drug would discard the RxNorm code the document does
  * name (and with it every `checkCodeSlot` check on that code) to protect
  * against a contradiction that is not there.
@@ -976,7 +976,7 @@ function unsharedCodings(
  * Whether two codings disagree *within one terminology*: both name their system,
  * name the **same** one, and give different symbols. A coding that omits
  * `@codeSystem` is never a disagreement here, exactly as in {@link codingsAgree}:
- * `MISSING_CODE_SYSTEM` already covers that shape, and refusing on it would
+ * `CCDA_MISSING_CODE_SYSTEM` already covers that shape, and refusing on it would
  * withhold a product over a gap that warning has already named.
  * @internal
  */
@@ -1017,10 +1017,10 @@ function armCodes(product: Element, arm: string): readonly Element[] {
  * document never re-decided. `selectableCode` ranks on "names a product" alone,
  * which is completeness-blind on purpose, so the newcomer would displace an
  * equally-symboled but richer sibling: a bare `<code code="X"/>` over a
- * `<code code="X" displayName="..."/>`, taking `CODE_NARRATIVE_MISMATCH` (the
+ * `<code code="X" displayName="..."/>`, taking `CCDA_CODE_NARRATIVE_MISMATCH` (the
  * only guard on the structured code contradicting the narrative) down with it;
  * over a `<code code="X">` carrying the `<translation>`s; or over an empty
- * `<code/>` that `MISSING_CODE_VALUE` would have fired on. All three are
+ * `<code/>` that `CCDA_MISSING_CODE_VALUE` would have fired on. All three are
  * safety-critical signals, and all three would be traded for a symbol that was
  * already identical, since only codings that AGREE survive the conflict check.
  * Ranking the candidates by completeness instead would be the parser choosing
@@ -1056,8 +1056,8 @@ function productArms(product: Element): readonly Element[] {
  * product the pick is the document's rather than the parser's, so reading the
  * null-marked sibling arm instead would drop a drug the document names exactly
  * once, in silence. Falling back to the first arm's `<code>` when none names a
- * product keeps the empty-slot machinery (`MISSING_CODE_VALUE`,
- * `MISSING_CODE_SYSTEM`, `UNEXPECTED_CODE_SYSTEM`) seeing exactly the element it
+ * product keeps the empty-slot machinery (`CCDA_MISSING_CODE_VALUE`,
+ * `CCDA_MISSING_CODE_SYSTEM`, `CCDA_UNEXPECTED_CODE_SYSTEM`) seeing exactly the element it
  * saw before repeated arms were considered. Selection is only ever reached when
  * nothing conflicts.
  *
@@ -1255,7 +1255,7 @@ export function statusCodeOf(el: Element): string | undefined {
 
 /**
  * Read the negation/nullFlavor pair off a clinical act as two **distinct,
- * never-collapsed** fields. Emits `NEGATION_VS_NULLFLAVOR_AMBIGUOUS` when both
+ * never-collapsed** fields. Emits `CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS` when both
  * are present (a sender asserting "did not happen" and "value unknown" at
  * once). Returns both so the caller models them separately.
  *
@@ -1285,7 +1285,7 @@ export function readNegation(
 /**
  * Resolve an entry's narrative reference. Searches the act subtree for the
  * first `<reference value="#id">`, looks the `id` up in the section's narrative
- * index, and returns the narrative text. Emits `NARRATIVE_REFERENCE_BROKEN`
+ * index, and returns the narrative text. Emits `CCDA_NARRATIVE_REFERENCE_BROKEN`
  * when the `#id` resolves to nothing. Returns `undefined` when there is no
  * reference at all.
  *
@@ -1319,7 +1319,7 @@ export function resolveNarrative(
  * Reconcile a coded value against its resolved narrative. When both a display
  * label (the code's `displayName`/`originalText`) and a narrative are present
  * and neither contains the other (case-insensitive), emits
- * `CODE_NARRATIVE_MISMATCH`, surfacing the divergence without picking a winner.
+ * `CCDA_CODE_NARRATIVE_MISMATCH`, surfacing the divergence without picking a winner.
  * Conservative by design: silent when either side is absent.
  *
  * @example
@@ -1352,7 +1352,7 @@ export function reconcileCode(
  * Concern Act ActStatus values). `completed` is the only one that ran its course
  * → `"resolved"`; `aborted` (stopped early) and `suspended` (on hold) are both
  * `"inactive"`, neither is collapsed into `"resolved"`, since "canceled" is not
- * "ran to resolution". Emits `PROBLEM_STATUS_INDETERMINATE` when the status is
+ * "ran to resolution". Emits `CCDA_PROBLEM_STATUS_INDETERMINATE` when the status is
  * absent or outside the recognized set, returning `"unknown"` (never a guessed
  * `"active"`).
  *
