@@ -1,6 +1,7 @@
 /**
  * Edge paths of `defineCcdaProfile` that the main profile suite does not reach: an unscoped
- * tolerance in `describe()`, a diamond of parents that share an ancestor, and an empty option key.
+ * tolerance in `describe()`, the whole text of `describe()` with and without a description, a
+ * diamond of parents that share an ancestor, and an empty option key.
  */
 
 import { describe, expect, it } from "vitest";
@@ -18,6 +19,25 @@ describe("describe() on an unscoped tolerance", () => {
     expect(text).toContain("    - DEPRECATED_LOINC: legacy feed");
     expect(text).not.toContain("@section");
     expect(text).not.toContain("@template");
+  });
+});
+
+describe("describe() line by line", () => {
+  it("writes one line per field and a description line only when one is given", () => {
+    const plain = defineCcdaProfile({ name: "plain" });
+    expect(plain.describe?.().split("\n")).toStrictEqual([
+      "Profile 'plain'",
+      "  lineage: plain",
+      "  tolerates: nothing (conservative baseline)",
+    ]);
+
+    const described = defineCcdaProfile({ name: "described", description: "Sample site feed" });
+    expect(described.describe?.().split("\n")).toStrictEqual([
+      "Profile 'described'",
+      "  description: Sample site feed",
+      "  lineage: described",
+      "  tolerates: nothing (conservative baseline)",
+    ]);
   });
 });
 
@@ -42,6 +62,7 @@ describe("unknown option keys", () => {
       thrown = err;
     }
     expect(thrown).toBeInstanceOf(CcdaProfileDefinitionError);
+    expect((thrown as Error).name).toBe("CcdaProfileDefinitionError");
     const message = (thrown as Error).message;
     expect(message).toContain("unknown option key ''");
     expect(message).not.toContain("Did you mean");
