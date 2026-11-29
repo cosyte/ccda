@@ -1,6 +1,6 @@
 {
   "name": "@cosyte/ccda",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "description": "C-CDA parser, serializer, builder, and editor for Node.js and TypeScript: lenient on parse, with every tolerated quirk reported as a coded warning.",
   "keywords": [
     "ccda",
