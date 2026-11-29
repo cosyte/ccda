@@ -43,7 +43,7 @@ silence.
 
 ## Status
 
-**The `0.1` line.** From 0.1 the public API is settled and safe to depend on:
+**The `0.2` line.** From 0.1 the public API is settled and safe to depend on:
 the behavior documented on this page is implemented and covered by tests, the exported names,
 options, return shapes, and warning codes are the surface we keep stable. Every release is a patch,
 so a breaking change can ship in a patch: pin an exact version, and read the changelog, where a
