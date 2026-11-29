@@ -149,10 +149,18 @@ describe("terminology translation of a coding with no symbol", () => {
   it("does not consult the adapter and emits no translation", () => {
     const seen: TerminologyCoding[] = [];
     const adapter: TerminologyAdapter = {
-      validateCode: () => ({ result: true }),
+      validateCode: () => ({ valid: true }),
       translate: (coding) => {
         seen.push(coding);
-        return { matches: [{ system: "2.16.840.1.113883.6.90", code: "I10" }] };
+        return {
+          unmapped: false,
+          matches: [
+            {
+              target: { system: "2.16.840.1.113883.6.90", code: "I10" },
+              relationship: "equivalent",
+            },
+          ],
+        };
       },
     };
     // An untyped caller can hand the builder a problem with no code; the builder keeps its

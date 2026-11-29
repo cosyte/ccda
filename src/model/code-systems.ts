@@ -210,8 +210,8 @@ function validateCodeSemantically(
   };
   const verdict = adapter.validateCode(coding);
   // `undefined` = the adapter has no opinion (system out of its scope) → stay
-  // silent. Only an explicit `result: false` is a flagged negative.
-  if (verdict !== undefined && !verdict.result) {
+  // silent. Only an explicit `valid: false` is a flagged negative.
+  if (verdict !== undefined && !verdict.valid) {
     ctx.emit(semanticCodeInvalid(position, slot));
   }
 }

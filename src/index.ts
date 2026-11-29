@@ -232,8 +232,9 @@ export type { CodeSlot } from "./model/code-systems.js";
 export type {
   TerminologyAdapter,
   TerminologyCoding,
-  CodeValidationResult,
-  CodeTranslationResult,
+  ValidateCodeResult,
+  TranslateMatch,
+  TranslateResult,
 } from "./model/terminology.js";
 
 // Bring-your-own value-set source, the pluggable membership contract for the
@@ -242,7 +243,7 @@ export type {
 export type {
   ValueSetSource,
   ValueSetMembershipQuery,
-  ValueSetMembershipAnswer,
+  ValueSetMembership,
 } from "./model/terminology.js";
 export { valueSetBinding, valueSetBindings } from "./model/value-set-bindings.js";
 export type {

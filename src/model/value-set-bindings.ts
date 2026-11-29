@@ -266,10 +266,11 @@ export function valueSetBindings(): readonly ValueSetBinding[] {
  *   binding never reaches the finding reserved for a Required one.
  * - **`undefined`**: the source declares no opinion, the same "out of my scope"
  *   answer a {@link TerminologyAdapter} gives, and the slot stays silent.
- * - **`no-expansion`**: the source holds no expansion for that value set, so the
+ * - **`undetermined: true`**: the source could not decide (it holds no expansion
+ *   for that value set), so the
  *   binding was **not evaluated**. `CCDA_VALUE_SET_BINDING_NOT_EVALUATED` says so,
  *   because silence here would read as membership.
- * - **`not-a-member`**: `CCDA_VALUE_SET_BINDING_VIOLATED`, the code preserved
+ * - **`result: false`**: `CCDA_VALUE_SET_BINDING_VIOLATED`, the code preserved
  *   verbatim and never coerced.
  *
  * **An exception the source raises is not swallowed.** A failing value-set
@@ -297,19 +298,14 @@ export function checkValueSetBinding(
   const answer = source.isMember({ valueSet: binding.valueSet, coding });
   // `undefined` = the source declares no opinion (this value set is outside what
   // it answers for), which is not the same statement as "it holds no expansion":
-  // that one is `no-expansion` below and is reported.
+  // that one is `undetermined: true` below and is reported.
   if (answer === undefined) return;
-  switch (answer.membership) {
-    case "member":
-      return;
-    case "not-a-member":
-      ctx.emit(valueSetBindingViolated(position, binding.slot, binding.valueSet, source.release));
-      return;
-    case "no-expansion":
-      ctx.emit(
-        valueSetBindingNotEvaluated(position, binding.slot, binding.valueSet, source.release),
-      );
-      return;
+  if (answer.undetermined) {
+    ctx.emit(valueSetBindingNotEvaluated(position, binding.slot, binding.valueSet, source.release));
+    return;
+  }
+  if (!answer.result) {
+    ctx.emit(valueSetBindingViolated(position, binding.slot, binding.valueSet, source.release));
   }
 }
 

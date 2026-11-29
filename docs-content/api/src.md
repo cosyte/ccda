@@ -2231,7 +2231,7 @@ valid and produces the default behavior.
 
 ```ts
 import type { BuildCcdaOptions, TerminologyAdapter } from "@cosyte/ccda";
-const adapter: TerminologyAdapter = { validateCode: (c) => ({ result: myService.has(c.code) }) };
+const adapter: TerminologyAdapter = { validateCode: (c) => ({ valid: myService.has(c.code) }) };
 const opts: BuildCcdaOptions = { terminology: adapter };
 ```
 
@@ -4208,83 +4208,6 @@ function summarize(e: ClinicalEntries): number {
 
 ***
 
-### CodeTranslationResult
-
-The outcome of [TerminologyAdapter.translate](#translate), modeled on the FHIR
-`$translate` operation and `@cosyte/terminology`'s `translate`. `matches` are
-the declared target codings, drawn **verbatim** from the consumer's map; an
-empty array means the source did not map. Per the never-fabricate invariant an
-adapter must return an empty `matches` for an unmapped source, **never a
-guessed target**.
-
-**Consumed on build.** `@cosyte/ccda` defines this so a consumer can wire a
-ConceptMap-backed engine in behind [TerminologyAdapter.translate](#translate).
-`buildCcda` consults it at each clinical coded slot (problem value, allergen,
-medication drug + route, vaccine + route) and emits any returned coding as a
-spec-clean CDA R2 `<translation>` alternate **beside** the primary code, never
-replacing it, and never fabricated (an empty `matches` emits nothing). The
-alternates round-trip through `parseCcda` into `CD.translation`. `translate`
-stays optional on the interface: a validation-only adapter need not implement it,
-and its absence yields byte-identical output.
-
-#### Example
-
-```ts
-import type { CodeTranslationResult } from "@cosyte/ccda";
-const mapped: CodeTranslationResult = {
-  matches: [{ system: "2.16.840.1.113883.6.90", code: "I10", display: "Essential hypertension" }],
-};
-```
-
-#### Properties
-
-##### matches
-
-> `readonly` **matches**: readonly [`TerminologyCoding`](#terminologycoding)[]
-
-The declared target codings, verbatim from the map. Empty ⇒ unmapped (never a fabricated target).
-
-***
-
-### CodeValidationResult
-
-The outcome of [TerminologyAdapter.validateCode](#validatecode), modeled on the FHIR
-`$validate-code` operation's out-parameters. `result` is the verdict: `true`
-when the adapter confirms the code is a valid, active member of its system;
-`false` when it confirms the code is **not** (unknown / retired / not a
-member). `display` and `message` are advisory only, the parser **never**
-applies `display` back onto the document (that would be a silent coercion);
-both are surfaced to the consumer, never woven into a PHI-free warning message.
-
-#### Example
-
-```ts
-import type { CodeValidationResult } from "@cosyte/ccda";
-const invalid: CodeValidationResult = { result: false, message: "not in SNOMED CT US Edition" };
-```
-
-#### Properties
-
-##### display?
-
-> `readonly` `optional` **display?**: `string`
-
-The authoritative display the adapter knows for the code, when it has one. Advisory, never applied.
-
-##### message?
-
-> `readonly` `optional` **message?**: `string`
-
-A human-readable reason (e.g. why a code is invalid). Advisory, never placed in a warning.
-
-##### result
-
-> `readonly` **result**: `boolean`
-
-`true` when the code is a valid member of its system; `false` when it is not.
-
-***
-
 ### DateParts
 
 The calendar components a parsed value actually stated, and nothing else.
@@ -5875,7 +5798,7 @@ function highFlag(r: Result): boolean {
 ### ResultOrganizer
 
 A Result Organizer: the panel/battery wrapper around one or more
-[Result](#result-1) observations. `code` is the panel LOINC; `statusCode` is the
+[Result](#result) observations. `code` is the panel LOINC; `statusCode` is the
 organizer status; `results` are the member observations.
 
 #### Example
@@ -5899,7 +5822,7 @@ function panelSize(o: ResultOrganizer): number {
 
 ##### results
 
-> `readonly` **results**: readonly [`Result`](#result-1)[]
+> `readonly` **results**: readonly [`Result`](#result)[]
 
 ##### statusCode?
 
@@ -6166,7 +6089,7 @@ carries both a `code` and a `system`.
 
 **`validateCode` is the one method the parser consumes.** For each recognized
 coded slot (problem, medication, allergen, route, vaccine), the parser calls
-`validateCode` and, on a `result: false`, emits `CCDA_SEMANTIC_CODE_INVALID` with
+`validateCode` and, on a `valid: false`, emits `CCDA_SEMANTIC_CODE_INVALID` with
 the code **preserved verbatim**, it never rewrites the value. Returning
 `undefined` means the adapter has no opinion (e.g. the system is outside its
 coverage); the parser then stays silent and falls back to recognize-only, so an
@@ -6174,7 +6097,7 @@ adapter that only covers some systems adds no noise for the rest.
 
 **`translate` is consumed on build and optional.** `buildCcda` calls it at each
 clinical coded slot and emits any returned coding as a `<translation>` alternate
-beside the primary code (never a substitution), see [CodeTranslationResult](#codetranslationresult).
+beside the primary code (never a substitution), see [TranslateResult](#translateresult).
 
 #### Example
 
@@ -6185,7 +6108,7 @@ import { parseCcda, type TerminologyAdapter } from "@cosyte/ccda";
 const adapter: TerminologyAdapter = {
   validateCode: (coding) =>
     coding.system === "2.16.840.1.113883.6.96"
-      ? { result: mySnomedService.has(coding.code) }
+      ? { valid: mySnomedService.has(coding.code) }
       : undefined, // no opinion on other systems
 };
 
@@ -6197,11 +6120,11 @@ const doc = parseCcda(xml, { terminology: adapter });
 
 ##### translate?
 
-> `readonly` `optional` **translate?**: (`coding`) => [`CodeTranslationResult`](#codetranslationresult) \| `undefined`
+> `readonly` `optional` **translate?**: (`coding`) => [`TranslateResult`](#translateresult) \| `undefined`
 
 Translate `coding` through the consumer's map, returning declared targets
-verbatim (empty ⇒ unmapped, never fabricated). `buildCcda` emits each returned
-coding as a `<translation>` alternate beside the primary code, never a
+verbatim (`unmapped: true` when none, never fabricated). `buildCcda` emits each
+`"equivalent"` target as a `<translation>` alternate beside the primary code, never a
 substitution. Optional, a validation-only adapter may omit it, and its absence
 yields byte-identical output.
 
@@ -6213,14 +6136,14 @@ yields byte-identical output.
 
 ###### Returns
 
-[`CodeTranslationResult`](#codetranslationresult) \| `undefined`
+[`TranslateResult`](#translateresult) \| `undefined`
 
 ##### validateCode
 
-> `readonly` **validateCode**: (`coding`) => [`CodeValidationResult`](#codevalidationresult) \| `undefined`
+> `readonly` **validateCode**: (`coding`) => [`ValidateCodeResult`](#validatecoderesult) \| `undefined`
 
 Validate that `coding` is a real member of its code system. Return
-`{ result: true }` when it is, `{ result: false }` when it is not, or
+`{ valid: true }` when it is, `{ valid: false }` when it is not, or
 `undefined` when the adapter cannot judge (the system is out of its scope),
 `undefined` produces no warning and no change.
 
@@ -6232,7 +6155,7 @@ Validate that `coding` is a real member of its code system. Return
 
 ###### Returns
 
-[`CodeValidationResult`](#codevalidationresult) \| `undefined`
+[`ValidateCodeResult`](#validatecoderesult) \| `undefined`
 
 ***
 
@@ -6344,6 +6267,40 @@ The source's own name for the required section.
 
 ***
 
+### TranslateMatch
+
+One target a [TerminologyAdapter.translate](#translate) reply declares: the shape of
+`@cosyte/terminology`'s `TranslateMatch`, of which this library reads `target`
+and `relationship`. `relationship` is in the R5 vocabulary that engine uses;
+`buildCcda` writes a target only when it is `"equivalent"`, since a broader,
+narrower, or merely related concept is not the same concept in another system.
+
+#### Example
+
+```ts
+import type { TranslateMatch } from "@cosyte/ccda";
+const match: TranslateMatch = {
+  target: { system: "2.16.840.1.113883.6.90", code: "I10", display: "Essential hypertension" },
+  relationship: "equivalent",
+};
+```
+
+#### Properties
+
+##### relationship
+
+> `readonly` **relationship**: `string`
+
+How the target relates to the source, such as `"equivalent"` or `"source-is-broader-than-target"`.
+
+##### target
+
+> `readonly` **target**: [`TerminologyCoding`](#terminologycoding)
+
+The target coding, verbatim from the consumer's map.
+
+***
+
 ### TS
 
 Parsed HL7 v3 Point in Time. `raw` is the verbatim `@value`; `date` is the
@@ -6408,6 +6365,33 @@ Which of the permitted reasons keeps it out of the asserted set.
 > `readonly` **sourceName**: `string`
 
 The source's own name for the section.
+
+***
+
+### ValidateCodeResult
+
+The outcome of [TerminologyAdapter.validateCode](#validatecode): the shape of
+`@cosyte/terminology`'s `ValidateCodeResult`, of which this library reads only
+`valid`. `true` when the adapter confirms the code is a valid member of its
+system; `false` when it confirms the code is **not** (unknown, retired, or not a
+member). Any other field the result carries (that engine's `status` and `code`)
+is ignored: the parser never applies anything from the adapter back onto the
+document, and never weaves it into a warning message.
+
+#### Example
+
+```ts
+import type { ValidateCodeResult } from "@cosyte/ccda";
+const invalid: ValidateCodeResult = { valid: false };
+```
+
+#### Properties
+
+##### valid
+
+> `readonly` **valid**: `boolean`
+
+`true` when the code is a valid member of its system; `false` when it is not.
 
 ***
 
@@ -6512,43 +6496,6 @@ That artifact's own revision date, `YYYY-MM-DD`.
 
 ***
 
-### ValueSetMembershipAnswer
-
-What a [ValueSetSource](#valuesetsource) can say about one membership question. Three
-states, and the third is the reason this is not a boolean.
-
-- `member`: the code is in the expansion the source holds. Silent.
-- `not-a-member`: it is not. Against a Required binding this is a SHALL
-  violation and raises `CCDA_VALUE_SET_BINDING_VIOLATED`.
-- `no-expansion`: the source holds no expansion for that value set, so it did
-  not evaluate the binding at all. This raises
-  `CCDA_VALUE_SET_BINDING_NOT_EVALUATED` rather than nothing, because a package
-  that quietly skips a value set it does not hold reads exactly like one that
-  checked and found the code fine.
-
-Returning `undefined` instead of an answer is the fourth state and the only
-silent one: the source declares it has no opinion here, the same "out of my
-scope" answer [TerminologyAdapter.validateCode](#validatecode) gives. Use it when the
-source is not the authority for a value set; use `no-expansion` when it is the
-authority and the package it answers from does not carry the expansion.
-
-#### Example
-
-```ts
-import type { ValueSetMembershipAnswer } from "@cosyte/ccda";
-const answer: ValueSetMembershipAnswer = { membership: "not-a-member" };
-```
-
-#### Properties
-
-##### membership
-
-> `readonly` **membership**: `"member"` \| `"not-a-member"` \| `"no-expansion"`
-
-The verdict, or the declaration that no expansion was available to give one.
-
-***
-
 ### ValueSetMembershipQuery
 
 One membership question put to a [ValueSetSource](#valuesetsource): is this coded value a
@@ -6620,8 +6567,8 @@ const valueSets: ValueSetSource = {
   release: "my-vsac-package-2026.1",
   isMember: ({ valueSet, coding }) => {
     const expansion = expansions.get(valueSet);
-    if (expansion === undefined) return { membership: "no-expansion" };
-    return { membership: expansion.has(coding.code) ? "member" : "not-a-member" };
+    if (expansion === undefined) return { undetermined: true };
+    return { undetermined: false, result: expansion.has(coding.code) };
   },
 };
 
@@ -6632,10 +6579,10 @@ const doc = parseCcda(xml, { valueSets });
 
 ##### isMember
 
-> `readonly` **isMember**: (`query`) => [`ValueSetMembershipAnswer`](#valuesetmembershipanswer) \| `undefined`
+> `readonly` **isMember**: (`query`) => [`ValueSetMembership`](#valuesetmembership) \| `undefined`
 
 Answer one membership question, or return `undefined` to declare no opinion.
-Return `{ membership: "no-expansion" }` when the package holds no expansion
+Return `{ undetermined: true }` when the package holds no expansion
 for the value set: that is reported as "not evaluated", never as a pass.
 
 ###### Parameters
@@ -6646,7 +6593,7 @@ for the value set: that is reported as "not evaluated", never as a pass.
 
 ###### Returns
 
-[`ValueSetMembershipAnswer`](#valuesetmembershipanswer) \| `undefined`
+[`ValueSetMembership`](#valuesetmembership) \| `undefined`
 
 ##### release
 
@@ -7379,6 +7326,40 @@ const reading: TemplateStampReading = "r30-stamped";
 
 ***
 
+### TranslateResult
+
+> **TranslateResult** = \{ `matches`: readonly [`TranslateMatch`](#translatematch)[]; `unmapped`: `false`; \} \| \{ `unmapped`: `true`; \}
+
+The outcome of [TerminologyAdapter.translate](#translate): the shape of
+`@cosyte/terminology`'s `TranslateResult`. Either the source mapped
+(`unmapped: false`, with its declared `matches`) or it did not
+(`unmapped: true`). Per the never-fabricate invariant an adapter answers an
+unmapped source with `unmapped: true`, **never a guessed target**.
+
+**Consumed on build.** `buildCcda` consults it at each clinical coded slot
+(problem value, allergen, medication drug + route, vaccine + route) and emits
+each `"equivalent"` target as a spec-clean CDA R2 `<translation>` alternate
+**beside** the primary code, never replacing it, and never fabricated (an
+unmapped reply emits nothing). The alternates round-trip through `parseCcda`
+into `CD.translation`. `translate` stays optional on the interface: a
+validation-only adapter need not implement it, and its absence yields
+byte-identical output.
+
+#### Example
+
+```ts
+import type { TranslateResult } from "@cosyte/ccda";
+const mapped: TranslateResult = {
+  unmapped: false,
+  matches: [
+    { target: { system: "2.16.840.1.113883.6.90", code: "I10" }, relationship: "equivalent" },
+  ],
+};
+const unmapped: TranslateResult = { unmapped: true };
+```
+
+***
+
 ### UnassertedSectionReason
 
 > **UnassertedSectionReason** = `"outside-section-catalog"` \| `"not-unconditionally-required"` \| `"assertion-would-tighten-parse"`
@@ -7433,6 +7414,41 @@ suggestion, which is why it is declared data here rather than assumed: only a
 import { valueSetBinding, type ValueSetBindingStrength } from "@cosyte/ccda";
 const strength: ValueSetBindingStrength = valueSetBinding("medication").strength;
 // "required"
+```
+
+***
+
+### ValueSetMembership
+
+> **ValueSetMembership** = \{ `result`: `boolean`; `undetermined`: `false`; \} \| \{ `undetermined`: `true`; \}
+
+What a [ValueSetSource](#valuesetsource) can say about one membership question: the shape
+of `@cosyte/terminology`'s `ValueSetMembership`, of which this library reads
+`undetermined` and `result`. Three states, and the third is the reason this is
+not a boolean.
+
+- `{ undetermined: false, result: true }`: the code is in the expansion the
+  source holds. Silent.
+- `{ undetermined: false, result: false }`: it is not. Against a Required
+  binding this is a SHALL violation and raises `CCDA_VALUE_SET_BINDING_VIOLATED`.
+- `{ undetermined: true }`: the source could not decide (it holds no expansion
+  for that value set, or the expansion is incomplete), so it did not evaluate
+  the binding at all. This raises `CCDA_VALUE_SET_BINDING_NOT_EVALUATED` rather
+  than nothing, because a package that quietly skips a value set it does not
+  hold reads exactly like one that checked and found the code fine.
+
+Returning `undefined` instead of an answer is the fourth state and the only
+silent one: the source declares it has no opinion here, the same "out of my
+scope" answer [TerminologyAdapter.validateCode](#validatecode) gives. Use it when the
+source is not the authority for a value set; use `undetermined: true` when it
+is the authority and the package it answers from does not carry the expansion.
+
+#### Example
+
+```ts
+import type { ValueSetMembership } from "@cosyte/ccda";
+const notAMember: ValueSetMembership = { undetermined: false, result: false };
+const noExpansion: ValueSetMembership = { undetermined: true };
 ```
 
 ***
@@ -9544,7 +9560,7 @@ const procedures = extractProcedures(sectionEl, section.narrativeById, ctx);
 Extract every Result Organizer from a Results `<section>` element. Each
 `<entry>` whose `organizer` carries the Result Organizer template becomes a
 [ResultOrganizer](#resultorganizer); its `component/observation` members become
-[Result](#result-1)s. Never throws.
+[Result](#result)s. Never throws.
 
 #### Parameters
 

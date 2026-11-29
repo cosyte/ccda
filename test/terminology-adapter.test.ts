@@ -20,12 +20,13 @@
  * consuming it to emit `<translation>` alternate codings:
  *
  *   - **opt-in / non-breaking**, no adapter, a validation-only adapter, a
- *     `translate` with no opinion (`undefined`), or an unmapped source (empty
- *     `matches`) all yield **byte-identical** output (no `<translation>`);
+ *     `translate` with no opinion (`undefined`), or an unmapped source
+ *     (`unmapped: true`) all yield **byte-identical** output (no `<translation>`);
  *   - **additive, never a coercion**, a returned coding becomes a `<translation>`
  *     *beside* the primary `@code`/`@codeSystem`, which stay verbatim;
- *   - **never fabricated**, only a concrete adapter-supplied coding produces one,
- *     and a match missing a `system` is skipped (not a spec-clean CD);
+ *   - **never fabricated**, only a concrete adapter-supplied `"equivalent"` target
+ *     produces one; a target with another relationship is not the same concept,
+ *     and one missing a `system` is not a spec-clean CD, so both are skipped;
  *   - **round-trips**, the parser reads the primary code unchanged and surfaces
  *     the alternate in `CD.translation`;
  *   - **scoped to the recognized clinical slots**, problem value, allergen,
@@ -81,7 +82,7 @@ const codes = (warnings: readonly CcdaWarning[]): string[] => warnings.map((w) =
 
 /** An adapter that rejects one specific code and confirms everything else. */
 function rejecting(badCode: string): TerminologyAdapter {
-  return { validateCode: (c) => ({ result: c.code !== badCode }) };
+  return { validateCode: (c) => ({ valid: c.code !== badCode }) };
 }
 
 describe("bring-your-own terminology adapter, parse path", () => {
@@ -106,7 +107,7 @@ describe("bring-your-own terminology adapter, parse path", () => {
   });
 
   it("stays silent when every code is confirmed valid", () => {
-    const doc = parseCcda(xml, { terminology: { validateCode: () => ({ result: true }) } });
+    const doc = parseCcda(xml, { terminology: { validateCode: () => ({ valid: true }) } });
     expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
   });
 
@@ -119,7 +120,7 @@ describe("bring-your-own terminology adapter, parse path", () => {
     // An adapter that only covers RxNorm: it rejects the med code and declines
     // (undefined) on SNOMED, so exactly one CCDA_SEMANTIC_CODE_INVALID, for the med.
     const adapter: TerminologyAdapter = {
-      validateCode: (c) => (c.system === RXNORM ? { result: false } : undefined),
+      validateCode: (c) => (c.system === RXNORM ? { valid: false } : undefined),
     };
     const doc = parseCcda(xml, { terminology: adapter });
     const invalids = doc.warnings.filter(
@@ -134,7 +135,7 @@ describe("bring-your-own terminology adapter, parse path", () => {
     // CCDA_SEMANTIC_CODE_INVALID is raised, there is no membership claim to test.
     const noCodeXml = xml.replaceAll(`code="${HYPERTENSION}"`, "");
     const adapter: TerminologyAdapter = {
-      validateCode: (c) => (c.system === SNOMED_CT ? { result: false } : undefined),
+      validateCode: (c) => (c.system === SNOMED_CT ? { valid: false } : undefined),
     };
     const doc = parseCcda(noCodeXml, { terminology: adapter });
     expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
@@ -146,7 +147,7 @@ describe("bring-your-own terminology adapter, parse path", () => {
       terminology: {
         validateCode: (c) => {
           seen.push(c);
-          return { result: true };
+          return { valid: true };
         },
       },
     });
@@ -165,7 +166,7 @@ describe("bring-your-own terminology adapter, build path", () => {
   });
 
   it("a clean build with a permissive adapter still produces zero warnings", () => {
-    const doc = buildCcda(INIT, { terminology: { validateCode: () => ({ result: true }) } });
+    const doc = buildCcda(INIT, { terminology: { validateCode: () => ({ valid: true }) } });
     expect(doc.warnings).toHaveLength(0);
   });
 
@@ -208,8 +209,11 @@ const FULL_INIT: BuildCcdaInit = {
 /** An adapter that confirms every code and maps `from` → a single fixed alternate coding. */
 function translating(from: string, target: TerminologyCoding): TerminologyAdapter {
   return {
-    validateCode: () => ({ result: true }),
-    translate: (c) => (c.code === from ? { matches: [target] } : { matches: [] }),
+    validateCode: () => ({ valid: true }),
+    translate: (c) =>
+      c.code === from
+        ? { unmapped: false, matches: [{ target, relationship: "equivalent" }] }
+        : { unmapped: true },
   };
 }
 
@@ -230,7 +234,7 @@ describe("bring-your-own terminology adapter, <translation> emit path", () => {
   it("a validation-only adapter (no translate) is byte-identical", () => {
     const base = serializeCcda(buildCcda(INIT));
     const withValidator = serializeCcda(
-      buildCcda(INIT, { terminology: { validateCode: () => ({ result: true }) } }),
+      buildCcda(INIT, { terminology: { validateCode: () => ({ valid: true }) } }),
     );
     expect(withValidator).toBe(base);
   });
@@ -239,7 +243,7 @@ describe("bring-your-own terminology adapter, <translation> emit path", () => {
     const base = serializeCcda(buildCcda(INIT));
     const out = serializeCcda(
       buildCcda(INIT, {
-        terminology: { validateCode: () => ({ result: true }), translate: () => undefined },
+        terminology: { validateCode: () => ({ valid: true }), translate: () => undefined },
       }),
     );
     expect(out).toBe(base);
@@ -249,7 +253,10 @@ describe("bring-your-own terminology adapter, <translation> emit path", () => {
     const base = serializeCcda(buildCcda(INIT));
     const out = serializeCcda(
       buildCcda(INIT, {
-        terminology: { validateCode: () => ({ result: true }), translate: () => ({ matches: [] }) },
+        terminology: {
+          validateCode: () => ({ valid: true }),
+          translate: () => ({ unmapped: true }),
+        },
       }),
     );
     expect(out).toBe(base);
@@ -285,21 +292,66 @@ describe("bring-your-own terminology adapter, <translation> emit path", () => {
     const out = serializeCcda(
       buildCcda(INIT, {
         terminology: {
-          validateCode: () => ({ result: true }),
+          validateCode: () => ({ valid: true }),
           // A code without a codeSystem is not an unambiguous CD → dropped.
-          translate: () => ({ matches: [{ code: "X" }] }),
+          translate: () => ({
+            unmapped: false,
+            matches: [{ target: { code: "X" }, relationship: "equivalent" }],
+          }),
         },
       }),
     );
     expect(out).toBe(base);
   });
 
+  it("writes only an equivalent target: a broader, narrower, related or unrelated one is dropped", () => {
+    const base = serializeCcda(buildCcda(INIT));
+    for (const relationship of [
+      "source-is-broader-than-target",
+      "source-is-narrower-than-target",
+      "related-to",
+      "not-related-to",
+    ]) {
+      const out = serializeCcda(
+        buildCcda(INIT, {
+          terminology: {
+            validateCode: () => ({ valid: true }),
+            translate: () => ({ unmapped: false, matches: [{ target, relationship }] }),
+          },
+        }),
+      );
+      expect(out, relationship).toBe(base);
+    }
+  });
+
+  it("accepts what @cosyte/terminology's translate returns, extra fields and all", () => {
+    // The shape of a TranslateMatched from that engine, written out by hand: this package does not
+    // import it. The fields this library does not read ride along and change nothing.
+    const fromEngine = {
+      unmapped: false as const,
+      matches: [
+        { target, relationship: "equivalent", equivalence: "equivalent" },
+        { target: { ...target, code: "I11" }, relationship: "source-is-narrower-than-target" },
+      ],
+      provenance: { url: "urn:synthetic:map", version: "1" },
+    };
+    const out = serializeCcda(
+      buildCcda(INIT, {
+        terminology: {
+          validateCode: () => ({ valid: true, status: {} }),
+          translate: (c) => (c.code === HYPERTENSION ? fromEngine : { unmapped: true }),
+        },
+      }),
+    );
+    expect(translationCount(out)).toBe(1);
+  });
+
   it("translates every wired clinical slot (problem, allergen, med drug + route, vaccine + route)", () => {
     // Map every source to one fixed alternate; translate is called once per wired
     // slot, so the count of <translation> equals the number of wired slots present.
     const adapter: TerminologyAdapter = {
-      validateCode: () => ({ result: true }),
-      translate: () => ({ matches: [target] }),
+      validateCode: () => ({ valid: true }),
+      translate: () => ({ unmapped: false, matches: [{ target, relationship: "equivalent" }] }),
     };
     const out = serializeCcda(buildCcda(FULL_INIT, { terminology: adapter }));
     // problem value + allergen + med drug + med route + vaccine + imm route = 6.
@@ -310,10 +362,10 @@ describe("bring-your-own terminology adapter, <translation> emit path", () => {
     const seen: string[] = [];
     buildCcda(FULL_INIT, {
       terminology: {
-        validateCode: () => ({ result: true }),
+        validateCode: () => ({ valid: true }),
         translate: (c) => {
           seen.push(c.code);
-          return { matches: [] };
+          return { unmapped: true };
         },
       },
     });

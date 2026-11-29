@@ -624,17 +624,27 @@ const KNOWN_CODES = new Set(
   ].map(([code]) => code),
 );
 
-/** The `terminology` and `valueSets` options of `parseCcda`, answering from `KNOWN_CODES`. */
+/**
+ * The `terminology` and `valueSets` options of `parseCcda`, answering from `KNOWN_CODES`.
+ *
+ * Each answer carries both the current shape (`valid`; `undetermined` and `result`) and the shape
+ * releases before 0.2 read (`result`; `membership`), so a comparison of a build from before the
+ * change with one after it times the same verdicts on both sides.
+ */
 function validationOptions() {
   return {
     terminology: {
-      validateCode: (coding) => ({ result: KNOWN_CODES.has(coding.code) }),
+      validateCode: (coding) => {
+        const known = KNOWN_CODES.has(coding.code);
+        return { valid: known, result: known };
+      },
     },
     valueSets: {
       release: "bench-synthetic",
-      isMember: (query) => ({
-        membership: KNOWN_CODES.has(query.coding.code) ? "member" : "not-a-member",
-      }),
+      isMember: (query) => {
+        const known = KNOWN_CODES.has(query.coding.code);
+        return { undetermined: false, result: known, membership: known ? "member" : "not-a-member" };
+      },
     },
   };
 }

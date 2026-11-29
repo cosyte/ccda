@@ -32,7 +32,7 @@ const SNOMED = "2.16.840.1.113883.6.96";
 const knownSnomed = new Set(["59621000"]);
 const adapter: TerminologyAdapter = {
   validateCode: (coding) =>
-    coding.system === SNOMED ? { result: knownSnomed.has(coding.code) } : undefined,
+    coding.system === SNOMED ? { valid: knownSnomed.has(coding.code) } : undefined,
 };
 
 const ccd = (problemCode: string) => `<?xml version="1.0" encoding="UTF-8"?>
@@ -84,21 +84,27 @@ document was terminology-verified. `<translation>` alternates are preserved but 
 and `CCDA_MISSING_CODE_SYSTEM` / `CCDA_MISSING_CODE_VALUE` are safety-critical: no profile can tolerate them,
 whatever your adapter says.
 
-`translate` is an optional second method. `buildCcda` emits each returned coding **beside** the
-primary code as a `<translation>`, never replacing it, and an empty `matches` array emits nothing.
-The library never fabricates a target.
+`translate` is an optional second method. `buildCcda` emits each returned target whose
+`relationship` is `"equivalent"` **beside** the primary code as a `<translation>`, never replacing
+it, and `{ unmapped: true }` emits nothing. The library never fabricates a target.
+
+The verdict and reply shapes are those of `@cosyte/terminology` (`ValidateCodeResult`,
+`TranslateResult`), cut to the fields this library reads, so what that engine's `validateCode` and
+`translate` return can be handed back as it is. This package does not import it.
 
 ## Reference
 
 Types you will import here: `TerminologyAdapter` (the contract you implement), `TerminologyCoding`
 (one coding handed to you, whose `system` is the C-CDA `@codeSystem` OID, never a URI),
-`CodeValidationResult` (your verdict), `CodeTranslationResult` (the optional `translate` reply) and
+`ValidateCodeResult` (your verdict), `TranslateResult` and `TranslateMatch` (the optional `translate`
+reply) and
 `CodeSlot` (the five slot names an adapter is consulted at). `checkCodeSlot` is the structural check
 that runs regardless of whether you supply an adapter.
 
 - [`TerminologyAdapter`](./api/src.md#terminologyadapter), [`TerminologyCoding`](./api/src.md#terminologycoding),
-  [`CodeValidationResult`](./api/src.md#codevalidationresult),
-  [`CodeTranslationResult`](./api/src.md#codetranslationresult) and [`CodeSlot`](./api/src.md#codeslot).
+  [`ValidateCodeResult`](./api/src.md#validatecoderesult),
+  [`TranslateResult`](./api/src.md#translateresult), [`TranslateMatch`](./api/src.md#translatematch)
+  and [`CodeSlot`](./api/src.md#codeslot).
 
 ## Related
 

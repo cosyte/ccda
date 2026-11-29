@@ -51,8 +51,8 @@ const routes = new Set(["C38288"]);
 const valueSets: ValueSetSource = {
   release: "example-value-set-package-2026.1",
   isMember: ({ valueSet, coding }) => {
-    if (valueSet !== "2.16.840.1.113883.3.88.12.3221.8.7") return { membership: "no-expansion" };
-    return { membership: routes.has(coding.code) ? "member" : "not-a-member" };
+    if (valueSet !== "2.16.840.1.113883.3.88.12.3221.8.7") return { undetermined: true };
+    return { undetermined: false, result: routes.has(coding.code) };
   },
 };
 
@@ -116,8 +116,9 @@ flagged.getMedications()[0]?.route?.code; // => "C38276"
 flagged.warnings.some((w) => w.code === WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED); // => true
 ```
 
-**Three answers, and the third is why this is not a boolean.** `member` is silent, `not-a-member` at a
-Required binding raises `CCDA_VALUE_SET_BINDING_VIOLATED`, and `no-expansion` raises
+**Three answers, and the third is why this is not a boolean.** `{ undetermined: false, result: true }`
+is silent, `{ undetermined: false, result: false }` at a Required binding raises
+`CCDA_VALUE_SET_BINDING_VIOLATED`, and `{ undetermined: true }` raises
 `CCDA_VALUE_SET_BINDING_NOT_EVALUATED`: a package that quietly skipped a value set it does not hold would
 read exactly like one that checked and found the code fine. Returning `undefined` is the fourth answer
 and the only silent one, and it means "not my authority", the same "no opinion" an adapter gives.
@@ -135,7 +136,8 @@ rather than being masked into a document that merely looks checked.
 
 Types you will import here: `ValueSetSource` (the contract you implement, carrying `release` and
 `isMember`), `ValueSetMembershipQuery` (the question: a bound value set OID and the document's coding),
-`ValueSetMembershipAnswer` (your three-state reply), `ValueSetBinding` (one declared row),
+`ValueSetMembership` (your three-state reply, in the shape `@cosyte/terminology`'s
+`validateCodeInValueSet` returns), `ValueSetBinding` (one declared row),
 `ValueSetBindingStrength` (`required` or `preferred`), `ValueSetBindingSource` (the normative artifact
 and its own revision) and `BoundValueSet` (the closed set of value set OIDs a finding can name).
 `valueSetBinding` and `valueSetBindings` read the declaration; `valueSetBindingViolated` and
@@ -144,7 +146,7 @@ reason `semanticCodeInvalid` is.
 
 - [`valueSetBinding`](./api/src.md#valuesetbinding), [`valueSetBindings`](./api/src.md#valuesetbindings),
   [`ValueSetSource`](./api/src.md#valuesetsource) and
-  [`ValueSetMembershipAnswer`](./api/src.md#valuesetmembershipanswer).
+  [`ValueSetMembership`](./api/src.md#valuesetmembership).
 
 ## Related
 

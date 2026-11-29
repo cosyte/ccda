@@ -3,8 +3,9 @@
  *
  * `valueSetBindings()` is the package's declaration of which value set each checked slot is bound
  * to and how strongly. Member codes are licensed data, so you supply a `ValueSetSource`: a
- * `release` naming your expansion package and an `isMember` that answers `member`, `not-a-member`
- * or `no-expansion`. The source here holds one expansion, the medication route value set, as an
+ * `release` naming your expansion package and an `isMember` that answers member, not a member, or
+ * undetermined (no expansion held), in the shape `@cosyte/terminology`'s `validateCodeInValueSet`
+ * returns. The source here holds one expansion, the medication route value set, as an
  * in-process `Set` standing in for your own package.
  *
  * Read with that source, a route outside the expansion at a Required binding raises
@@ -44,8 +45,8 @@ const routeExpansion = new Set(["C38288"]);
 const valueSets: ValueSetSource = {
   release: RELEASE,
   isMember: ({ valueSet, coding }) => {
-    if (valueSet !== ROUTE_VALUE_SET) return { membership: "no-expansion" };
-    return { membership: routeExpansion.has(coding.code) ? "member" : "not-a-member" };
+    if (valueSet !== ROUTE_VALUE_SET) return { undetermined: true };
+    return { undetermined: false, result: routeExpansion.has(coding.code) };
   },
 };
 

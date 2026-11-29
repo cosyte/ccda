@@ -32,12 +32,12 @@ const adapter: TerminologyAdapter = {
   // system is the C-CDA @codeSystem OID exactly as the document carries it.
   validateCode: (coding) =>
     coding.system === "2.16.840.1.113883.6.96" // SNOMED CT
-      ? { result: mySnomedService.has(coding.code) }
+      ? { valid: mySnomedService.has(coding.code) }
       : undefined, // no opinion on other systems → no warning
 };
 
-adapter.validateCode({ system: "2.16.840.1.113883.6.96", code: "59621000" }); // => { result: true }
-adapter.validateCode({ system: "2.16.840.1.113883.6.96", code: "99999999" }); // => { result: false }
+adapter.validateCode({ system: "2.16.840.1.113883.6.96", code: "59621000" }); // => { valid: true }
+adapter.validateCode({ system: "2.16.840.1.113883.6.96", code: "99999999" }); // => { valid: false }
 adapter.validateCode({ system: "2.16.840.1.113883.6.1", code: "2345-7" }); // => undefined
 ```
 
@@ -46,7 +46,7 @@ carries `CCDA_SEMANTIC_CODE_INVALID`, surfaced verbatim, never rewritten to a "c
 [Check codes with your own terminology service](./check-codes-with-your-terminology.md) runs an
 adapter like this one over a document.
 
-The adapter can only ever **report**: a `validateCode` verdict of `{ result: false }` raises
+The adapter can only ever **report**: a `validateCode` verdict of `{ valid: false }` raises
 `CCDA_SEMANTIC_CODE_INVALID` with the code preserved verbatim (never coerced); `undefined` means "no
 opinion" (silent).
 
@@ -105,14 +105,14 @@ const valueSets: ValueSetSource = {
   release: "my-value-set-package-2026.1", // rides on every finding
   isMember: ({ valueSet, coding }) => {
     const expansion = myPackage.get(valueSet);
-    if (expansion === undefined) return { membership: "no-expansion" };
-    return { membership: expansion.has(coding.code) ? "member" : "not-a-member" };
+    if (expansion === undefined) return { undetermined: true };
+    return { undetermined: false, result: expansion.has(coding.code) };
   },
 };
 
 const route = "2.16.840.1.113883.3.88.12.3221.8.7";
-valueSets.isMember({ valueSet: route, coding: { code: "C38288" } }); // => { membership: "member" }
-valueSets.isMember({ valueSet: route, coding: { code: "C38276" } }); // => { membership: "not-a-member" }
+valueSets.isMember({ valueSet: route, coding: { code: "C38288" } }); // => { undetermined: false, result: true }
+valueSets.isMember({ valueSet: route, coding: { code: "C38276" } }); // => { undetermined: false, result: false }
 ```
 
 Pass it as `parseCcda(xml, { valueSets })`. A non-member at a Required binding then carries
@@ -122,7 +122,7 @@ Pass it as `parseCcda(xml, { valueSets })`. A non-member at a Required binding t
 one over a document.
 
 Member codes are licensed data, so this package ships **identifiers only** and never an expansion.
-Three answers are possible and the third is why this is not a boolean: `no-expansion` says the
+Three answers are possible and the third is why this is not a boolean: `undetermined: true` says the
 source holds nothing for that value set, and raises `CCDA_VALUE_SET_BINDING_NOT_EVALUATED` rather than
 passing in silence, because a skipped value set reads exactly like a clean one. Returning
 `undefined` is "no opinion" and is silent. Supply no source and nothing is asked: membership is
@@ -277,16 +277,24 @@ _additional_ coding, never a substitution:
 import { buildCcda, type TerminologyAdapter } from "@cosyte/ccda";
 
 const adapter: TerminologyAdapter = {
-  validateCode: () => ({ result: true }),
-  // Map a SNOMED problem to an ICD-10-CM alternate; empty matches ⇒ unmapped (never fabricated).
+  validateCode: () => ({ valid: true }),
+  // Map a SNOMED problem to an ICD-10-CM alternate; anything else is unmapped (never fabricated).
   translate: (coding) =>
     coding.code === "38341003" // Hypertension (SNOMED CT)
       ? {
+          unmapped: false,
           matches: [
-            { system: "2.16.840.1.113883.6.90", code: "I10", display: "Essential hypertension" },
+            {
+              target: {
+                system: "2.16.840.1.113883.6.90",
+                code: "I10",
+                display: "Essential hypertension",
+              },
+              relationship: "equivalent",
+            },
           ],
         }
-      : { matches: [] },
+      : { unmapped: true },
 };
 
 const init = {
@@ -302,9 +310,9 @@ value?.code; // => "38341003"
 value?.translation?.[0]?.code; // => "I10"
 ```
 
-Here too the adapter can only ever **add**: `translate` returning `undefined` (no opinion) or an empty
-`matches` (unmapped) emits no `<translation>` and leaves output byte-identical, and the primary code is
-never rewritten to satisfy it. The Results and Vital Signs LOINC codes, the reaction / severity /
+Here too the adapter can only ever **add**: `translate` returning `undefined` (no opinion) or
+`{ unmapped: true }` emits no `<translation>` and leaves output byte-identical, only a target whose
+`relationship` is `"equivalent"` is written, and the primary code is never rewritten to satisfy it. The Results and Vital Signs LOINC codes, the reaction / severity /
 criticality observations, and the procedure, encounter, planned-item and family-history codes are **not**
 wired for `<translation>` emission, and neither is the section-rebuild path `editCcda` uses.
 

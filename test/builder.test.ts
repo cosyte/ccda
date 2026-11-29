@@ -2043,7 +2043,7 @@ describe("planned medication effectiveTime diagnostic, on both writers", () => {
     // CCDA_SEMANTIC_CODE_INVALID, so there is something for the ordering to be
     // relative to. Asserting `.at(-1)` on a single-warning document would be a
     // probe that cannot fail.
-    const rejectAll: TerminologyAdapter = { validateCode: () => ({ result: false }) };
+    const rejectAll: TerminologyAdapter = { validateCode: () => ({ valid: false }) };
     const doc = buildCcda(noTime, { terminology: rejectAll });
     const codes = doc.warnings.map((w) => w.code);
     expect(codes).toContain("CCDA_SEMANTIC_CODE_INVALID");

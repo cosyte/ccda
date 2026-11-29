@@ -288,14 +288,14 @@
  *
  * **The adapter's `translate` (`$translate`) emits
  * `<translation>` alternates.** When the supplied adapter's optional `translate`
- * returns alternate codings for a clinical coded slot, `buildCcda` emits a
+ * returns equivalent codings for a clinical coded slot, `buildCcda` emits a
  * spec-clean CDA R2 `<translation>` child (a CD/CE alternate coding) beside the
  * primary `@code`/`@codeSystem`, **never** replacing it. The slots wired mirror
  * the parser's recognized coded slots (`checkCodeSlot`: problem value, allergen,
  * medication drug + route, vaccine + route). Per the never-fabricate
- * invariant, `translate` returning `undefined` (no opinion) or an empty `matches`
- * (unmapped) emits **no** `<translation>` and leaves output byte-identical; only a
- * concrete adapter-supplied coding produces one. The alternates round-trip through
+ * invariant, `translate` returning `undefined` (no opinion) or `unmapped: true`
+ * emits **no** `<translation>` and leaves output byte-identical; only a concrete
+ * adapter-supplied target whose relationship is `"equivalent"` produces one. The alternates round-trip through
  * {@link parseCcda} into `CD.translation`. The `buildSectionComponent` edit/append
  * path and the non-`checkCodeSlot` slots (results/vitals LOINC, reaction/severity)
  * are out of scope.
@@ -2912,7 +2912,7 @@ function medicationDuration(
  * @example
  * ```ts
  * import type { BuildCcdaOptions, TerminologyAdapter } from "@cosyte/ccda";
- * const adapter: TerminologyAdapter = { validateCode: (c) => ({ result: myService.has(c.code) }) };
+ * const adapter: TerminologyAdapter = { validateCode: (c) => ({ valid: myService.has(c.code) }) };
  * const opts: BuildCcdaOptions = { terminology: adapter };
  * ```
  */
@@ -3752,10 +3752,11 @@ type Translate = TerminologyAdapter["translate"];
  *   only ever an *additional* alternate coding beside the original, never a
  *   substitution.
  * - **Never fabricates.** `translate` returning `undefined` (the adapter has no
- *   opinion) or an empty `matches` (the source is unmapped) appends nothing, so
- *   output is unchanged. Only a concrete adapter-supplied coding carrying **both**
- *   a `code` and a `system` becomes a `<translation>`; a match missing a system is
- *   not a spec-clean CD and is skipped (conservative on emit).
+ *   opinion) or `unmapped: true` (the source is unmapped) appends nothing, so
+ *   output is unchanged. Only a concrete adapter-supplied `"equivalent"` target
+ *   carrying **both** a `code` and a `system` becomes a `<translation>`; a target
+ *   with any other relationship is not the same concept, and one missing a system
+ *   is not a spec-clean CD, so both are skipped (conservative on emit).
  * - **Correct sequence position.** In CD/CE the `translation` children follow
  *   `originalText`/`qualifier`; these emitters produce neither, so appending the
  *   translations as the element's only children is XSD-sequence-correct.
@@ -3782,15 +3783,20 @@ function appendTranslations(
     ...(primary.displayName !== undefined ? { display: primary.displayName } : {}),
   };
   const result = translate(coding);
-  // `undefined` = the adapter has no opinion → emit nothing (unchanged output).
-  if (result === undefined) return;
-  for (const [i, match] of result.matches.entries()) {
+  // `undefined` = the adapter has no opinion, and `unmapped` = the map declares no target: either
+  // way nothing is emitted (unchanged output).
+  if (result === undefined || result.unmapped) return;
+  for (const [i, { target: match, relationship }] of result.matches.entries()) {
+    // A `<translation>` says the same concept in another code system, so only an equivalent
+    // target is one. A broader, narrower, merely related or unrelated target is dropped rather
+    // than written as if it were the same concept.
+    if (relationship !== "equivalent") continue;
     // A translation needs a concrete system to be an unambiguous CD; a match
     // missing one is dropped rather than emitted half-formed.
     if (match.system === undefined) continue;
     // The adapter's strings are input too, checked here so the refusal names
     // the adapter rather than the element they would have gone into.
-    const field = `options.terminology.translate() matches[${i.toString()}]`;
+    const field = `options.terminology.translate() matches[${i.toString()}].target`;
     for (const key of ["code", "system", "display", "version"] as const) {
       const v = match[key];
       if (v !== undefined) refuseForbiddenCharacter(v, `${field}.${key}`);

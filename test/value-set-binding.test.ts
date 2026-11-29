@@ -19,6 +19,7 @@ import {
   WARNING_CODES,
   type CcdaWarning,
   type ValueSetBinding,
+  type ValueSetMembership,
   type ValueSetSource,
 } from "../src/index.js";
 import { CODE_SLOTS } from "../src/parser/warnings.js";
@@ -42,21 +43,25 @@ function bindingFindings(warnings: readonly CcdaWarning[]): readonly CcdaWarning
 const shapeOf = (warnings: readonly CcdaWarning[]): string[] =>
   warnings.map((w) => JSON.stringify(w));
 
-/** A source that answers `membership` for `valueSet` and declines everything else. */
-function sourceFor(
-  valueSet: string,
-  membership: "member" | "not-a-member" | "no-expansion",
-): ValueSetSource {
+/** The three answers a source can give, by name. */
+const ANSWERS = {
+  member: { undetermined: false, result: true },
+  "not-a-member": { undetermined: false, result: false },
+  "no-expansion": { undetermined: true },
+} as const satisfies Record<string, ValueSetMembership>;
+
+/** A source that gives `answer` for `valueSet` and declines everything else. */
+function sourceFor(valueSet: string, answer: keyof typeof ANSWERS): ValueSetSource {
   return {
     release: RELEASE,
-    isMember: (query) => (query.valueSet === valueSet ? { membership } : undefined),
+    isMember: (query) => (query.valueSet === valueSet ? ANSWERS[answer] : undefined),
   };
 }
 
 /** A source that reports every code it is asked about a non-member. */
 const rejectsEverything: ValueSetSource = {
   release: RELEASE,
-  isMember: () => ({ membership: "not-a-member" }),
+  isMember: () => ({ undetermined: false, result: false }),
 };
 
 describe("value-set binding declaration", () => {
@@ -126,7 +131,7 @@ describe("value-set membership at a Required binding", () => {
       release: RELEASE,
       isMember: ({ coding }) => {
         asked.push(coding.code);
-        return { membership: "not-a-member" };
+        return { undetermined: false, result: false };
       },
     };
     const noDrugCode = xml.replaceAll(`code="${QUIRK_CODES.medication}"`, "");
@@ -198,7 +203,7 @@ describe("a binding the source cannot evaluate", () => {
   });
 
   it("AC-4: a declared absence of opinion stays silent, which is a different answer", () => {
-    // `undefined` is the source saying "not my authority"; `no-expansion` is it
+    // `undefined` is the source saying "not my authority"; `undetermined: true` is it
     // saying "mine, and I do not hold it". Only the second is reported.
     const doc = parseCcda(xml, { valueSets: { release: RELEASE, isMember: () => undefined } });
     expect(bindingFindings(doc.warnings)).toStrictEqual([]);

@@ -835,7 +835,7 @@ describe("editCcda, bring-your-own terminology adapter threading", () => {
 
   /** An adapter that rejects one specific code and confirms everything else. */
   const rejecting = (badCode: string): TerminologyAdapter => ({
-    validateCode: (c) => ({ result: c.code !== badCode }),
+    validateCode: (c) => ({ valid: c.code !== badCode }),
   });
 
   it("is opt-in: no adapter ⇒ the edited document carries no CCDA_SEMANTIC_CODE_INVALID", () => {
@@ -901,7 +901,7 @@ describe("editCcda, bring-your-own terminology adapter threading", () => {
       sections: [
         { kind: "problems", mode: "replace", content: [{ problem: DIABETES, status: "active" }] },
       ],
-      terminology: { validateCode: () => ({ result: true }) },
+      terminology: { validateCode: () => ({ valid: true }) },
     });
     expect(has(revised.warnings)).toBe(false);
   });

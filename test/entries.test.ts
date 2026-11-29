@@ -335,7 +335,7 @@ describe("clinical entries, a code asserted with no code system", () => {
       terminology: {
         validateCode: () => {
           consulted += 1;
-          return { result: false };
+          return { valid: false };
         },
       },
     });
@@ -3187,7 +3187,7 @@ describe("clinical entries, the drug slot on a Planned Medication Activity", () 
     // The fifth code the slot check gates. It needs a bring-your-own adapter, so
     // it cannot appear in the matrix above (which parses with none), but it is
     // newly reachable on a planned drug exactly as the four structural ones are.
-    const rejecting = { validateCode: () => ({ result: false }) };
+    const rejecting = { validateCode: () => ({ valid: false }) };
     const arms = material(`<code code="${LISINOPRIL}" codeSystem="${RXNORM}"/>`);
     const xml = buildCcda({ sections: planned(arms) });
 

@@ -54,11 +54,13 @@ const adapter: TerminologyAdapter = {
     asked.push(coding.code);
     const codes = coding.system === undefined ? undefined : known.get(coding.system);
     if (codes === undefined) return undefined; // not a system we cover: no opinion
-    return { result: codes.has(coding.code) };
+    return { valid: codes.has(coding.code) };
   },
   translate: (coding) => {
     const target = coding.system === SNOMED_CT ? toIcd10[coding.code] : undefined;
-    return { matches: target === undefined ? [] : [target] }; // unmapped: nothing, never a guess
+    // Unmapped: say so, never guess. A mapped target is declared equivalent, so it is written.
+    if (target === undefined) return { unmapped: true };
+    return { unmapped: false, matches: [{ target, relationship: "equivalent" }] };
   },
 };
 

@@ -38,13 +38,13 @@ const RELEASE = "stub-value-set-package-2026.1";
 /** Rejects every code it is asked about, so every Required slot produces a finding. */
 const rejectsEverything: ValueSetSource = {
   release: RELEASE,
-  isMember: () => ({ membership: "not-a-member" }),
+  isMember: () => ({ undetermined: false, result: false }),
 };
 
 /** Holds no expansion for anything, so every Required slot reports "not evaluated". */
 const holdsNothing: ValueSetSource = {
   release: RELEASE,
-  isMember: () => ({ membership: "no-expansion" }),
+  isMember: () => ({ undetermined: true }),
 };
 
 /**

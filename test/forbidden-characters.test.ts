@@ -212,11 +212,22 @@ describe("buildCcda refuses a character XML 1.0 forbids", () => {
 
   it("refuses a terminology adapter's translation that holds one, naming the adapter", () => {
     const adapter: TerminologyAdapter = {
-      validateCode: () => ({ result: true }),
+      validateCode: () => ({ valid: true }),
       translate: () => ({
+        unmapped: false,
         matches: [
-          { system: "2.16.840.1.113883.6.90", code: "I10", version: "2024" },
-          { system: "2.16.840.1.113883.6.90", code: "I10", display: `${MARKER}${charOf(0x7)}` },
+          {
+            target: { system: "2.16.840.1.113883.6.90", code: "I10", version: "2024" },
+            relationship: "equivalent",
+          },
+          {
+            target: {
+              system: "2.16.840.1.113883.6.90",
+              code: "I10",
+              display: `${MARKER}${charOf(0x7)}`,
+            },
+            relationship: "equivalent",
+          },
         ],
       }),
     };
@@ -225,7 +236,7 @@ describe("buildCcda refuses a character XML 1.0 forbids", () => {
     );
     expect(err).toBeInstanceOf(CcdaBuildError);
     expect(err?.message).toContain(
-      "options.terminology.translate() matches[1].display holds U+0007",
+      "options.terminology.translate() matches[1].target.display holds U+0007",
     );
     expect(err?.message).not.toContain(MARKER);
   });

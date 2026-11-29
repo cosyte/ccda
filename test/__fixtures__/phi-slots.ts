@@ -34,7 +34,7 @@ import {
 /** Adapter that rejects any coding in the `9.9.*` arc, so a planted OID reaches the semantic tier. */
 const terminology: TerminologyAdapter = {
   validateCode: (coding) =>
-    coding.system !== undefined && coding.system.startsWith("9.9.") ? { result: false } : undefined,
+    coding.system !== undefined && coding.system.startsWith("9.9.") ? { valid: false } : undefined,
 };
 
 const V3_ATTRS = `xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"`;
