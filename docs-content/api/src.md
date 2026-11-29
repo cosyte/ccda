@@ -3575,8 +3575,9 @@ function label(o: CcdaOrganization): string {
 Hard safety limits applied to every parse before the XML is handed to the
 DOM. Each cap defends a specific denial-of-service vector for hostile XML
 (oversized payloads, billion-laughs entity expansion, pathological element
-nesting). All four have library defaults; callers may tighten, or, at
-their own risk, loosen, any of them via `ParseCcdaOptions.limits`.
+nesting). All four have library defaults. A caller may tighten any of them
+via `ParseCcdaOptions.limits` and never raise one: a value above the default
+resolves to the default (see `resolveLimits`).
 
 #### Example
 
@@ -4939,7 +4940,7 @@ parseCcda(raw, opts);
 
 > `readonly` `optional` **limits?**: [`CcdaParseLimits`](#ccdaparselimits)
 
-Override one or more of the default safety caps applied before DOM construction.
+Tighten one or more of the default safety caps applied before DOM construction; a value above a default resolves to that default.
 
 ##### onWarning?
 
@@ -7526,8 +7527,8 @@ CVX, CDC vaccine administered code system (immunizations).
 
 Library-default safety caps applied before DOM construction. Tuned to admit
 real C-CDA documents (which can embed sizeable base64 images) while still
-bounding hostile input. Callers tighten or loosen via
-`ParseCcdaOptions.limits`.
+bounding hostile input. A caller may tighten any of them through
+`ParseCcdaOptions.limits` and can never raise one.
 
 #### Example
 
@@ -10752,9 +10753,12 @@ requiredSectionStatuses().filter((s) => s.verification === "untraced").length; /
 
 > **resolveLimits**(`overrides?`): [`ResolvedLimits`](#resolvedlimits)
 
-Merge caller-supplied limit overrides over [DEFAULT\_LIMITS](#default_limits). Honors
-`exactOptionalPropertyTypes`, an omitted override key falls back to the
-default rather than producing `undefined`.
+Merge caller-supplied limit overrides over [DEFAULT\_LIMITS](#default_limits). A limit only
+tightens: each resolved cap is the smaller of the override and the default, so
+a value above the default resolves to the default, and so does a value that is
+not a number at all (`NaN`), which would otherwise compare false against every
+size and lift the cap. Honors `exactOptionalPropertyTypes`: an omitted override
+key falls back to the default rather than producing `undefined`.
 
 #### Parameters
 
@@ -10770,8 +10774,8 @@ default rather than producing `undefined`.
 
 ```ts
 import { resolveLimits } from "@cosyte/ccda";
-const limits = resolveLimits({ maxDepth: 200 });
-console.log(limits.maxDepth); // 200
+console.log(resolveLimits({ maxDepth: 200 }).maxDepth); // 200
+console.log(resolveLimits({ maxDepth: 5000 }).maxDepth); // 1000, the default
 ```
 
 ***

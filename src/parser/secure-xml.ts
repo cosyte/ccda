@@ -56,8 +56,8 @@ export interface ResolvedLimits {
 /**
  * Library-default safety caps applied before DOM construction. Tuned to admit
  * real C-CDA documents (which can embed sizeable base64 images) while still
- * bounding hostile input. Callers tighten or loosen via
- * `ParseCcdaOptions.limits`.
+ * bounding hostile input. A caller may tighten any of them through
+ * `ParseCcdaOptions.limits` and can never raise one.
  *
  * @example
  * ```ts
@@ -65,12 +65,12 @@ export interface ResolvedLimits {
  * console.log(DEFAULT_LIMITS.maxInputBytes); // 30000000
  * ```
  */
-export const DEFAULT_LIMITS: ResolvedLimits = {
+export const DEFAULT_LIMITS: ResolvedLimits = Object.freeze({
   maxInputBytes: 30_000_000,
   maxDepth: 1000,
   maxNodeCount: 1_000_000,
   maxEntityExpansions: 1000,
-};
+});
 
 /** Element node type per the DOM spec (`Node.ELEMENT_NODE`). @internal */
 const ELEMENT_NODE = 1 as const;
@@ -145,24 +145,41 @@ const CARRIAGE_RETURN = 0x0d;
 const FIRST_NON_ASCII = 0x80;
 
 /**
- * Merge caller-supplied limit overrides over {@link DEFAULT_LIMITS}. Honors
- * `exactOptionalPropertyTypes`, an omitted override key falls back to the
- * default rather than producing `undefined`.
+ * Merge caller-supplied limit overrides over {@link DEFAULT_LIMITS}. A limit only
+ * tightens: each resolved cap is the smaller of the override and the default, so
+ * a value above the default resolves to the default, and so does a value that is
+ * not a number at all (`NaN`), which would otherwise compare false against every
+ * size and lift the cap. Honors `exactOptionalPropertyTypes`: an omitted override
+ * key falls back to the default rather than producing `undefined`.
  *
  * @example
  * ```ts
  * import { resolveLimits } from "@cosyte/ccda";
- * const limits = resolveLimits({ maxDepth: 200 });
- * console.log(limits.maxDepth); // 200
+ * console.log(resolveLimits({ maxDepth: 200 }).maxDepth); // 200
+ * console.log(resolveLimits({ maxDepth: 5000 }).maxDepth); // 1000, the default
  * ```
  */
 export function resolveLimits(overrides?: CcdaParseLimits): ResolvedLimits {
   return {
-    maxInputBytes: overrides?.maxInputBytes ?? DEFAULT_LIMITS.maxInputBytes,
-    maxDepth: overrides?.maxDepth ?? DEFAULT_LIMITS.maxDepth,
-    maxNodeCount: overrides?.maxNodeCount ?? DEFAULT_LIMITS.maxNodeCount,
-    maxEntityExpansions: overrides?.maxEntityExpansions ?? DEFAULT_LIMITS.maxEntityExpansions,
+    maxInputBytes: tighten(overrides?.maxInputBytes, DEFAULT_LIMITS.maxInputBytes),
+    maxDepth: tighten(overrides?.maxDepth, DEFAULT_LIMITS.maxDepth),
+    maxNodeCount: tighten(overrides?.maxNodeCount, DEFAULT_LIMITS.maxNodeCount),
+    maxEntityExpansions: tighten(
+      overrides?.maxEntityExpansions,
+      DEFAULT_LIMITS.maxEntityExpansions,
+    ),
   };
+}
+
+/**
+ * One resolved cap: the override when it is below the default, else the default. An option to
+ * raise a cap would turn a hardened parser into an exploitable one on somebody else's deployment.
+ *
+ * @internal
+ */
+function tighten(override: number | undefined, cap: number): number {
+  if (override === undefined || Number.isNaN(override)) return cap;
+  return Math.min(override, cap);
 }
 
 /**

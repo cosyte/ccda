@@ -113,8 +113,9 @@ export type OnWarningCallback = (warning: CcdaWarning) => void;
  * Hard safety limits applied to every parse before the XML is handed to the
  * DOM. Each cap defends a specific denial-of-service vector for hostile XML
  * (oversized payloads, billion-laughs entity expansion, pathological element
- * nesting). All four have library defaults; callers may tighten, or, at
- * their own risk, loosen, any of them via `ParseCcdaOptions.limits`.
+ * nesting). All four have library defaults. A caller may tighten any of them
+ * via `ParseCcdaOptions.limits` and never raise one: a value above the default
+ * resolves to the default (see `resolveLimits`).
  *
  * @example
  * ```ts
@@ -157,7 +158,7 @@ export interface ParseCcdaOptions {
   readonly strict?: boolean;
   /** Inline callback fired for each Tier-2 warning, in emission order (see {@link OnWarningCallback}). */
   readonly onWarning?: OnWarningCallback;
-  /** Override one or more of the default safety caps applied before DOM construction. */
+  /** Tighten one or more of the default safety caps applied before DOM construction; a value above a default resolves to that default. */
   readonly limits?: CcdaParseLimits;
   /**
    * The vendor/conformance {@link CcdaProfile} to apply. A profile downgrades the

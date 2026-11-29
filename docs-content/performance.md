@@ -65,8 +65,8 @@ It also runs a set of guards against the slow paths that matter most for a parse
 - **Every parse is bounded.** `parseCcda` refuses input over a byte
   cap, element nesting over a depth cap, documents over a node-count cap, and entity references over
   an expansion cap, each with its own fatal code. The defaults are in
-  [`DEFAULT_LIMITS`](./api/src.md#default_limits), and a caller can tighten or loosen them through
-  the `limits` option ([`CcdaParseLimits`](./api/src.md#ccdaparselimits)). This bounds the work a
+  [`DEFAULT_LIMITS`](./api/src.md#default_limits), and a caller can tighten them, never raise them,
+  through the `limits` option ([`CcdaParseLimits`](./api/src.md#ccdaparselimits)). This bounds the work a
   single document can cost; it is not a speed measurement.
 
 ## The long-run memory budget

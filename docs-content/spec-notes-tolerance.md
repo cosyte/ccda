@@ -170,7 +170,8 @@ code === FATAL_CODES.CCDA_NOT_A_CLINICAL_DOCUMENT; // => true
 ```
 
 The safety caps (`maxInputBytes`, `maxDepth`, `maxNodeCount`, `maxEntityExpansions`) have library
-defaults; tighten them (or, at your own risk, loosen them) via `ParseCcdaOptions.limits`.
+defaults. Tighten them via `ParseCcdaOptions.limits`; a limit cannot be raised, and a value above a
+default resolves to that default.
 
 ## How-to guides that apply this
 
