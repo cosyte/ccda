@@ -1,6 +1,6 @@
 /**
- * Tests for the public export surface gate: `scripts/api-surface.ts` and the committed inventory at
- * `release/public-api.json`.
+ * Tests for the public export surface gate: the shared `cosyte-api-surface` bin from
+ * `@cosyte/script-utils` and the committed inventory at `release/public-api.json`.
  *
  * WHY THIS FILE EXISTS. `dist/index.d.ts` is the type surface every consumer's editor and compiler
  * reads, and it is assembled by a bundler out of a barrel. Nothing else in this repository goes red
@@ -15,7 +15,7 @@
  *     nothing and still let case 2 look meaningful for whatever it did cover. The floor is asserted
  *     directly, by count and by naming exports this package cannot lose without noticing.
  *  2. END TO END, AGAINST A FRESH BUILD. The declarations are built by the real `tsup` with the
- *     repo's real config into a throwaway directory, and the real script is run against them as a
+ *     repo's real config into a throwaway directory, and the real bin is run against them as a
  *     subprocess. Reading a `dist/` that happens to be lying around would prove only that somebody
  *     built at some point, and `pnpm test` runs before `pnpm build` in `prepublishOnly`, so that
  *     `dist/` is routinely absent exactly when this matters. The temp out-dir also means this file
@@ -46,9 +46,8 @@ import { requireBinScript } from "../_helpers/bin-script.js";
 const REPO_ROOT = process.cwd();
 // Spawned with the running Node rather than through `node_modules/.bin`, whose entry Node cannot
 // start on Windows.
-const TSX_CLI = requireBinScript(REPO_ROOT, "tsx");
+const API_SURFACE_BIN = requireBinScript(REPO_ROOT, "cosyte-api-surface");
 const TSUP_BIN = tsupBinPath();
-const SCRIPT_PATH = join(REPO_ROOT, "scripts", "api-surface.ts");
 const INVENTORY_PATH = join(REPO_ROOT, "release", "public-api.json");
 /** The second entry point's inventory: `@cosyte/ccda/arbitraries`, built to `arbitraries.d.ts`. */
 const ARBITRARIES_INVENTORY_PATH = join(REPO_ROOT, "release", "public-api-arbitraries.json");
@@ -94,7 +93,7 @@ interface Run {
 }
 
 function runCheck(args: readonly string[]): Run {
-  const result = spawnSync(process.execPath, [TSX_CLI, SCRIPT_PATH, ...args], {
+  const result = spawnSync(process.execPath, [API_SURFACE_BIN, ...args], {
     cwd: REPO_ROOT,
     encoding: "utf8",
     shell: false,
@@ -310,7 +309,7 @@ describe("the @cosyte/ccda/arbitraries inventory", () => {
 
     expect(run.status).toBe(1);
     expect(run.output).toContain("added:   document");
-    expect(run.output).toContain("tsx scripts/api-surface.ts --entry arbitraries --write");
+    expect(run.output).toContain("cosyte-api-surface --entry arbitraries --write");
     expect(readFileSync(copyPath, "utf8")).toBe(copyBefore);
   });
 

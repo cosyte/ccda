@@ -54,14 +54,21 @@ import {
   appendFileSync,
   symlinkSync,
   chmodSync,
+  realpathSync,
 } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { tmpdir } from "node:os";
 
+import { requireBinScript } from "../_helpers/bin-script.js";
+
 const REPO_ROOT = process.cwd();
 const SCANNER_PATH = join(REPO_ROOT, "scripts", "phi-scan.ts");
 const OVERRIDES_PATH = join(REPO_ROOT, "phi-scan-overrides.md");
-const TSX_BIN = join(REPO_ROOT, "node_modules", ".bin", "tsx");
+/**
+ * tsx's own entry, from its `package.json`, run with the running Node. The `node_modules/.bin`
+ * shim is a `.cmd` file on Windows, which Node cannot start without a shell.
+ */
+const TSX_CLI = requireBinScript(REPO_ROOT, "tsx");
 
 /**
  * RUNNER. Nearly every case here spawns the scanner, so the runner's fixed start-up is
@@ -125,7 +132,7 @@ function runScanner(args: string[]): RunResult {
 
 /** The `tsx` invocation `pnpm phi-scan` really uses, for the one case that pins it. */
 function runScannerViaTsx(args: string[]): RunResult {
-  const r = spawnSync(TSX_BIN, [SCANNER_PATH, ...args], {
+  const r = spawnSync(NODE_BIN, [TSX_CLI, SCANNER_PATH, ...args], {
     cwd: REPO_ROOT,
     encoding: "utf8",
     shell: false,
@@ -157,8 +164,17 @@ function expectLoci(r: RunResult, expected: string[]): void {
   expect(loci(r).sort(), `stderr: ${r.stderr}`).toEqual([...expected].sort());
 }
 
+/**
+ * A fresh directory under the system temp dir, by its real path. The scanner refuses a path that
+ * passes through a symbolic link, and the temp dir can be one: on macOS `/var` links to
+ * `/private/var`, so a path spelled from `tmpdir()` would be refused before it was scanned.
+ */
+function realTempDir(prefix: string): string {
+  return realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+}
+
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), "ccda-phi-scan-"));
+  dir = realTempDir("ccda-phi-scan-");
 });
 
 afterAll(() => {
@@ -218,8 +234,9 @@ describe("phi-scan: the `tsx` entry point `pnpm phi-scan` uses is the same scann
     "agrees with the `node` runner on exit code, stdout and stderr, on a hit and on a miss",
     () => {
       // The case is only a backstop if `pnpm phi-scan` really is the tsx invocation it
-      // pins. TSX_BIN is a hardcoded path, so assert the manifest still agrees with it;
-      // otherwise rewriting the script silently leaves this pinning a runner nobody runs.
+      // pins. TSX_CLI is resolved here, not read from the script, so assert the manifest
+      // still agrees with it; otherwise rewriting the script silently leaves this pinning a
+      // runner nobody runs.
       const script = (
         JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8")) as {
           scripts: Record<string, string>;
@@ -651,7 +668,7 @@ describe("phi-scan: --allow-fixture override gate", () => {
 const tempRoots: string[] = [];
 
 function tempDir(prefix: string): string {
-  const d = mkdtempSync(join(tmpdir(), prefix));
+  const d = realTempDir(prefix);
   tempRoots.push(d);
   return d;
 }
