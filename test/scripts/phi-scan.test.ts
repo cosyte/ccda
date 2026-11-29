@@ -54,6 +54,7 @@ import {
   appendFileSync,
   symlinkSync,
   chmodSync,
+  realpathSync,
 } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { tmpdir } from "node:os";
@@ -157,8 +158,17 @@ function expectLoci(r: RunResult, expected: string[]): void {
   expect(loci(r).sort(), `stderr: ${r.stderr}`).toEqual([...expected].sort());
 }
 
+/**
+ * A fresh directory under the system temp dir, by its real path. The scanner refuses a path that
+ * passes through a symbolic link, and the temp dir can be one: on macOS `/var` links to
+ * `/private/var`, so a path spelled from `tmpdir()` would be refused before it was scanned.
+ */
+function realTempDir(prefix: string): string {
+  return realpathSync(mkdtempSync(join(tmpdir(), prefix)));
+}
+
 beforeAll(() => {
-  dir = mkdtempSync(join(tmpdir(), "ccda-phi-scan-"));
+  dir = realTempDir("ccda-phi-scan-");
 });
 
 afterAll(() => {
@@ -651,7 +661,7 @@ describe("phi-scan: --allow-fixture override gate", () => {
 const tempRoots: string[] = [];
 
 function tempDir(prefix: string): string {
-  const d = mkdtempSync(join(tmpdir(), prefix));
+  const d = realTempDir(prefix);
   tempRoots.push(d);
   return d;
 }
