@@ -7807,7 +7807,7 @@ console.log(V3_NS); // "urn:hl7-org:v3"
 
 ### VERSION
 
-> `const` **VERSION**: `string` = `"0.1.12"`
+> `const` **VERSION**: `string` = `"0.1.13"`
 
 Library version string, synced with `package.json#version` at build time.
 
