@@ -15,7 +15,7 @@ When a coded value's label disagrees with the narrative it references, the parse
 raises `CCDA_CODE_NARRATIVE_MISMATCH`, picking no winner. Gate on it and route the record to a human.
 
 ```ts runnable
-import { parseCcda, WARNING_CODES } from "@cosyte/ccda";
+import { parseCcda, CCDA_WARNING_CODES } from "@cosyte/ccda";
 
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <ClinicalDocument xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
@@ -58,14 +58,16 @@ const problem = doc.getProblems()[0]?.problems[0];
 problem?.value?.displayName; // => "Essential hypertension"
 problem?.narrative; // => "Type 2 diabetes mellitus"
 
-const conflicted = doc.warnings.some((w) => w.code === WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH);
+const conflicted = doc.warnings.some(
+  (w) => w.code === CCDA_WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH,
+);
 conflicted; // => true
 // if (conflicted) routeToHumanReview(doc);
 ```
 
 ## Reference
 
-- [`WARNING_CODES`](./api/src.md#warning_codes) holds `CCDA_CODE_NARRATIVE_MISMATCH` beside every other
+- [`CCDA_WARNING_CODES`](./api/src.md#ccda_warning_codes) holds `CCDA_CODE_NARRATIVE_MISMATCH` beside every other
   warning code.
 - [`ProblemConcern`](./api/src.md#problemconcern): each problem it holds carries the coded `value`
   and the `narrative` it references.

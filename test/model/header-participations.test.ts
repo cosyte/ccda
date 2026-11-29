@@ -13,7 +13,7 @@ import {
   TIER2_UNREADABLE_TIMES,
   TIER3_ROUND_TRIP,
 } from "../__fixtures__/header-participations.js";
-import { parseCcda, WARNING_CODES } from "../../src/index.js";
+import { parseCcda, CCDA_WARNING_CODES } from "../../src/index.js";
 import { ALL_WARNING_MESSAGES, WARNING_MESSAGES } from "../../src/parser/warnings.js";
 import type { CcdaAuthor, CcdaSection } from "../../src/index.js";
 
@@ -168,7 +168,7 @@ describe("AC-2: framing an entry act leaves the warning output for its ids uncha
     // its value. Two would be one deviation reported twice, and this one is
     // safety-critical.
     expect(parsed.warnings.map((w) => w.code)).toStrictEqual([
-      WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
+      CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
     ]);
     // And the reading still carries the act's ids, which is the join key AC-2
     // needs: the second parse is gone, not the values it produced.
@@ -244,7 +244,7 @@ describe("AC-4: an author identifying nobody is present, not omitted", () => {
     // What it DID carry is still read.
     expect(authors[0]?.time?.raw).toBe("20240301");
     expect(
-      bare.warnings.filter((w) => w.code === WARNING_CODES.CCDA_UNIDENTIFIED_AUTHOR),
+      bare.warnings.filter((w) => w.code === CCDA_WARNING_CODES.CCDA_UNIDENTIFIED_AUTHOR),
     ).toHaveLength(1);
   });
 
@@ -266,7 +266,7 @@ describe("AC-4: an author identifying nobody is present, not omitted", () => {
 describe("AC-5: the unidentified reading is declared with a stable code", () => {
   it("AC-5: emits CCDA_UNIDENTIFIED_AUTHOR with a CcdaPosition locating it", () => {
     const found = parseCcda(TIER2_UNIDENTIFIED).warnings.filter(
-      (w) => w.code === WARNING_CODES.CCDA_UNIDENTIFIED_AUTHOR,
+      (w) => w.code === CCDA_WARNING_CODES.CCDA_UNIDENTIFIED_AUTHOR,
     );
     expect(found).toHaveLength(1);
     expect(found[0]?.position.path).toBe("author");
@@ -275,7 +275,7 @@ describe("AC-5: the unidentified reading is declared with a stable code", () => 
 
   it("AC-5: the message is the frozen registry entry whole, interpolating nothing", () => {
     const found = parseCcda(TIER2_UNIDENTIFIED).warnings.find(
-      (w) => w.code === WARNING_CODES.CCDA_UNIDENTIFIED_AUTHOR,
+      (w) => w.code === CCDA_WARNING_CODES.CCDA_UNIDENTIFIED_AUTHOR,
     );
     expect(found?.message).toBe(WARNING_MESSAGES.CCDA_UNIDENTIFIED_AUTHOR);
     expect(ALL_WARNING_MESSAGES.has(found?.message ?? "")).toBe(true);
@@ -298,7 +298,7 @@ describe("AC-5: the unidentified reading is declared with a stable code", () => 
 
   it("AC-5: a document whose authors are all identified emits none of it", () => {
     const codes = parseCcda(TIER1_AUTHORED).warnings.map((w) => w.code);
-    expect(codes).not.toContain(WARNING_CODES.CCDA_UNIDENTIFIED_AUTHOR);
+    expect(codes).not.toContain(CCDA_WARNING_CODES.CCDA_UNIDENTIFIED_AUTHOR);
   });
 });
 
@@ -343,7 +343,7 @@ describe("AC-7: an unreadable time is reported unreadable, never completed", () 
     const second = doc.header.authorship?.authors[1]?.time;
     expect(second?.raw).toBe("03/01/2024");
     expect(second?.date).toBeUndefined();
-    expect(doc.warnings.map((w) => w.code)).toContain(WARNING_CODES.CCDA_MALFORMED_DATETIME);
+    expect(doc.warnings.map((w) => w.code)).toContain(CCDA_WARNING_CODES.CCDA_MALFORMED_DATETIME);
   });
 
   it("AC-7: an encounter bound carrying a nullFlavor carries it rather than a date", () => {
@@ -523,10 +523,10 @@ describe("AC-10: adding a code leaves every published code and message untouched
   it("AC-10: every previously published code is still present under its existing name", () => {
     for (const code of Object.keys(PUBLISHED_WARNING_MESSAGES)) {
       expect(
-        Object.prototype.hasOwnProperty.call(WARNING_CODES, code),
-        `${code} was renamed or removed from WARNING_CODES`,
+        Object.prototype.hasOwnProperty.call(CCDA_WARNING_CODES, code),
+        `${code} was renamed or removed from CCDA_WARNING_CODES`,
       ).toBe(true);
-      expect(WARNING_CODES[code as keyof typeof WARNING_CODES]).toBe(code);
+      expect(CCDA_WARNING_CODES[code as keyof typeof CCDA_WARNING_CODES]).toBe(code);
     }
   });
 
@@ -564,14 +564,14 @@ describe("AC-10: adding a code leaves every published code and message untouched
     // that value set). Nothing was renamed, removed or repurposed, which is
     // what the two assertions above and the `removed` check below still pin.
     const published = new Set(Object.keys(PUBLISHED_WARNING_MESSAGES));
-    const added = Object.keys(WARNING_CODES).filter((code) => !published.has(code));
+    const added = Object.keys(CCDA_WARNING_CODES).filter((code) => !published.has(code));
     expect(added).toStrictEqual([
       "CCDA_UNIDENTIFIED_AUTHOR",
       "CCDA_VALUE_SET_BINDING_VIOLATED",
       "CCDA_VALUE_SET_BINDING_NOT_EVALUATED",
     ]);
     const removed = [...published].filter(
-      (code) => !Object.prototype.hasOwnProperty.call(WARNING_CODES, code),
+      (code) => !Object.prototype.hasOwnProperty.call(CCDA_WARNING_CODES, code),
     );
     expect(removed).toStrictEqual([]);
   });

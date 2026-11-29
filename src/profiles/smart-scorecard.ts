@@ -32,10 +32,10 @@ import type { CcdaProfile } from "./types.js";
  *
  * @example
  * ```ts
- * import { parseCcda, ccdaProfiles, WARNING_CODES } from "@cosyte/ccda";
+ * import { parseCcda, ccdaProfiles, CCDA_WARNING_CODES } from "@cosyte/ccda";
  * const doc = parseCcda(xml, { profile: ccdaProfiles.smartScorecard });
  * // a deprecated BMI LOINC arrives as CCDA_PROFILE_QUIRK_APPLIED (expected), not a bare warning:
- * const quirks = doc.warnings.filter((w) => w.code === WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED);
+ * const quirks = doc.warnings.filter((w) => w.code === CCDA_WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED);
  * ```
  *
  * @internal

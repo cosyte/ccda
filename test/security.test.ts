@@ -7,13 +7,13 @@ import {
   parseSecureXml,
   resolveLimits,
   CcdaParseError,
-  FATAL_CODES,
+  CCDA_FATAL_CODES,
 } from "../src/index.js";
 import { FATAL_MESSAGES } from "../src/parser/errors.js";
 import { ALLERGY_ENTRY_SECTION, buildCcda } from "./__fixtures__/ccda.js";
 import { checkProperty } from "./property/_property.js";
 
-const fatalCodes = new Set<string>(Object.values(FATAL_CODES));
+const fatalCodes = new Set<string>(Object.values(CCDA_FATAL_CODES));
 
 /**
  * Budget for the three fuzz cases below, and for those alone. Their cost is not fixed:
@@ -30,7 +30,7 @@ describe("secure XML substrate, attack vectors", () => {
 <!DOCTYPE foo [ <!ENTITY xxe SYSTEM "file:///etc/passwd"> ]>
 <ClinicalDocument xmlns="urn:hl7-org:v3"><id>&xxe;</id></ClinicalDocument>`;
     expect(() => parseCcda(xxe)).toThrow(
-      expect.objectContaining({ code: FATAL_CODES.CCDA_XXE_OR_DTD_PRESENT }),
+      expect.objectContaining({ code: CCDA_FATAL_CODES.CCDA_XXE_OR_DTD_PRESENT }),
     );
   });
 
@@ -48,7 +48,7 @@ describe("secure XML substrate, attack vectors", () => {
     const deep = `${"<a>".repeat(5000)}${"</a>".repeat(5000)}`;
     const xml = `<ClinicalDocument xmlns="urn:hl7-org:v3">${deep}</ClinicalDocument>`;
     expect(() => parseCcda(xml)).toThrow(
-      expect.objectContaining({ code: FATAL_CODES.CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED }),
+      expect.objectContaining({ code: CCDA_FATAL_CODES.CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED }),
     );
   });
 
@@ -56,7 +56,7 @@ describe("secure XML substrate, attack vectors", () => {
     const refs = "&x;".repeat(2000);
     const xml = `<ClinicalDocument xmlns="urn:hl7-org:v3"><id>${refs}</id></ClinicalDocument>`;
     expect(() => parseCcda(xml)).toThrow(
-      expect.objectContaining({ code: FATAL_CODES.CCDA_ENTITY_EXPANSION_LIMIT }),
+      expect.objectContaining({ code: CCDA_FATAL_CODES.CCDA_ENTITY_EXPANSION_LIMIT }),
     );
   });
 });
@@ -176,7 +176,7 @@ describe("secure XML substrate, hostile input stays linear", () => {
     "refuses an unterminated processing instruction without backtracking (GHSA-g53g-w8rj-fmg7)",
     () => {
       const { ms, outcome } = timedParse(`${V3_ROOT}</ClinicalDocument><?a ${" ".repeat(70_000)}`);
-      expect(outcome).toBe(FATAL_CODES.CCDA_NOT_WELL_FORMED_XML);
+      expect(outcome).toBe(CCDA_FATAL_CODES.CCDA_NOT_WELL_FORMED_XML);
       expect(ms).toBeLessThan(LINEAR_BUDGET_MS);
     },
     LINEAR_CASE_TIMEOUT,
@@ -200,7 +200,7 @@ describe("secure XML substrate, hostile input stays linear", () => {
       const tag = `<a${"<".repeat(40_000)}${" ".repeat(40_000)}>`;
       const { ms, outcome } = timedParse(`${V3_ROOT}${tag}</ClinicalDocument>`);
       // This case is about time. Recovering and refusing are both acceptable; a cap is not.
-      expect(["parsed", FATAL_CODES.CCDA_NOT_WELL_FORMED_XML]).toContain(outcome);
+      expect(["parsed", CCDA_FATAL_CODES.CCDA_NOT_WELL_FORMED_XML]).toContain(outcome);
       expect(ms).toBeLessThan(LINEAR_BUDGET_MS);
     },
     LINEAR_CASE_TIMEOUT,
@@ -255,7 +255,7 @@ describe("secure XML substrate, what the XML parser reports", () => {
     const thrown = thrownBy(() => parseCcda(xml));
     expect(thrown).toBeInstanceOf(CcdaParseError);
     const err = thrown as CcdaParseError;
-    expect(err.code).toBe(FATAL_CODES.CCDA_NOT_WELL_FORMED_XML);
+    expect(err.code).toBe(CCDA_FATAL_CODES.CCDA_NOT_WELL_FORMED_XML);
     expect(err.message).toBe(FATAL_MESSAGES.CCDA_NOT_WELL_FORMED_XML);
     expect(err.position).toStrictEqual({});
     expect("cause" in err).toBe(false);
@@ -309,7 +309,7 @@ describe("secure XML substrate, one attribute under two prefixes of one namespac
     ],
     ["in the other order", `<r xmlns:p="urn:x" xmlns:q="urn:x" q:a="2" p:a="1"/>`],
   ])("parseSecureXml refuses it %s", (_label, xml) => {
-    expect(secureOutcome(xml)).toBe(FATAL_CODES.CCDA_NOT_WELL_FORMED_XML);
+    expect(secureOutcome(xml)).toBe(CCDA_FATAL_CODES.CCDA_NOT_WELL_FORMED_XML);
   });
 
   it.each([
@@ -343,14 +343,14 @@ describe("secure XML substrate, one attribute under two prefixes of one namespac
     const thrown = thrownBy(() => parseCcda(twiceTyped));
     expect(thrown).toBeInstanceOf(CcdaParseError);
     const err = thrown as CcdaParseError;
-    expect(err.code).toBe(FATAL_CODES.CCDA_NOT_WELL_FORMED_XML);
+    expect(err.code).toBe(CCDA_FATAL_CODES.CCDA_NOT_WELL_FORMED_XML);
     expect(err.message).toBe(FATAL_MESSAGES.CCDA_NOT_WELL_FORMED_XML);
     expect(err.position).toStrictEqual({});
   });
 
   it("parseCcda refuses it in strict mode with the same code", () => {
     expect(thrownBy(() => parseCcda(twiceTyped, { strict: true }))).toMatchObject({
-      code: FATAL_CODES.CCDA_NOT_WELL_FORMED_XML,
+      code: CCDA_FATAL_CODES.CCDA_NOT_WELL_FORMED_XML,
     });
   });
 
@@ -361,7 +361,7 @@ describe("secure XML substrate, one attribute under two prefixes of one namespac
     );
     expect(xml).toContain('t:nil="true"');
     expect(thrownBy(() => parseCcda(xml))).toMatchObject({
-      code: FATAL_CODES.CCDA_NOT_WELL_FORMED_XML,
+      code: CCDA_FATAL_CODES.CCDA_NOT_WELL_FORMED_XML,
     });
   });
 
@@ -371,7 +371,7 @@ describe("secure XML substrate, one attribute under two prefixes of one namespac
       const attrs = Array.from({ length: 80_000 }, (_, i) => ` a${String(i)}="1"`).join("");
       const tag = `<id xmlns:p="urn:x" xmlns:q="urn:x"${attrs} p:a="1" q:a="2"/>`;
       const { ms, outcome } = timedParse(`${V3_ROOT}${tag}</ClinicalDocument>`);
-      expect(outcome).toBe(FATAL_CODES.CCDA_NOT_WELL_FORMED_XML);
+      expect(outcome).toBe(CCDA_FATAL_CODES.CCDA_NOT_WELL_FORMED_XML);
       expect(ms).toBeLessThan(LINEAR_BUDGET_MS);
     },
     LINEAR_CASE_TIMEOUT,

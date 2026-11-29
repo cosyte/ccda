@@ -15,7 +15,7 @@
  * warning to a thrown {@link CcdaParseError} so callers get one catch surface.
  */
 
-import { CcdaParseError, FATAL_CODES, FATAL_MESSAGES, type FatalCode } from "./errors.js";
+import { CcdaParseError, CCDA_FATAL_CODES, FATAL_MESSAGES, type CcdaFatalCode } from "./errors.js";
 import { V3_NS } from "./namespaces.js";
 import { parseSecureSource, rebuildDom, resolveLimits, type SecureSource } from "./secure-xml.js";
 import type { ParseCcdaOptions } from "./types.js";
@@ -39,7 +39,7 @@ import { writeSource, writtenText } from "../serialize/write-tree.js";
  * **Lenient by default**, real-world, vendor-quirky documents parse rather
  * than throw, accruing {@link CcdaWarning}s on `doc.warnings`. Only
  * unrecoverable structural problems throw a {@link CcdaParseError} (a Tier-3
- * {@link FatalCode}): a declared DTD/external entity, a size/entity/depth limit
+ * {@link CcdaFatalCode}): a declared DTD/external entity, a size/entity/depth limit
  * breach, malformed XML, or a root that is not `ClinicalDocument`. With
  * `{ strict: true }`, every Tier-2 deviation is escalated to a thrown
  * `CcdaParseError` instead of a warning.
@@ -110,14 +110,14 @@ export function parseCcdaText(
   /* v8 ignore if -- buildDom has already thrown CCDA_NOT_WELL_FORMED_XML for a source with no root element, and readTree returns none */
   if (root === null) {
     throw new CcdaParseError(
-      FATAL_CODES.CCDA_NOT_WELL_FORMED_XML,
+      CCDA_FATAL_CODES.CCDA_NOT_WELL_FORMED_XML,
       FATAL_MESSAGES.CCDA_NOT_WELL_FORMED_XML,
       {},
     );
   }
   if (root.namespaceURI !== V3_NS || root.localName !== "ClinicalDocument") {
     throw new CcdaParseError(
-      FATAL_CODES.CCDA_NOT_A_CLINICAL_DOCUMENT,
+      CCDA_FATAL_CODES.CCDA_NOT_A_CLINICAL_DOCUMENT,
       FATAL_MESSAGES.CCDA_NOT_A_CLINICAL_DOCUMENT,
       positionOf(root),
     );
@@ -229,13 +229,13 @@ function makeEmitter(
     // deviation is known/benign). It is still recorded below so nothing is lost.
     if (options.strict === true && warning.expected !== true) {
       // Strict mode escalates a Tier-2 warning into a thrown CcdaParseError so
-      // callers have one catch surface. `code` is typed `FatalCode` at compile
+      // callers have one catch surface. `code` is typed `CcdaFatalCode` at compile
       // time (the six Tier-3 codes) to keep exhaustive-switch checks honest for
       // lenient callers; at runtime under strict mode it also carries the
-      // WarningCode. The double assertion is the minimum-surface way to reuse
-      // the error shape without widening FatalCode into the lenient type surface.
+      // CcdaWarningCode. The double assertion is the minimum-surface way to reuse
+      // the error shape without widening CcdaFatalCode into the lenient type surface.
       throw new CcdaParseError(
-        warning.code as unknown as FatalCode,
+        warning.code as unknown as CcdaFatalCode,
         warning.message,
         warning.position,
       );

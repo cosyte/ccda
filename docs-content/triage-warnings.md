@@ -14,7 +14,7 @@ ever throw; everything else is a warning carrying a stable code and a bounded st
 Every warning collects on `doc.warnings`; you can also stream them live via `onWarning`:
 
 ```ts runnable
-import { parseCcda, WARNING_CODES, type CcdaWarning } from "@cosyte/ccda";
+import { parseCcda, CCDA_WARNING_CODES, type CcdaWarning } from "@cosyte/ccda";
 
 // A section with an unrecognized LOINC code: tolerated, retained as narrative-only.
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -44,14 +44,14 @@ const streamed: CcdaWarning[] = [];
 const doc = parseCcda(xml, {
   onWarning: (w) => {
     streamed.push(w);
-    // w.code: a stable string from WARNING_CODES
+    // w.code: a stable string from CCDA_WARNING_CODES
     // w.message: a frozen registry string; it interpolates nothing at all
     // w.position: where in the document it occurred (bounded element path, LOINC, line/column)
   },
 });
 
 // Or read them after the fact:
-doc.warnings.some((w) => w.code === WARNING_CODES.CCDA_UNKNOWN_SECTION_CODE); // => true
+doc.warnings.some((w) => w.code === CCDA_WARNING_CODES.CCDA_UNKNOWN_SECTION_CODE); // => true
 streamed.length > 0; // => true
 
 // Every message is safe to log: no PHI by construction.
@@ -69,7 +69,7 @@ into a thrown `CcdaParseError` carrying the same code: a spec-conformance gate f
   what each warning carries.
 - [Warning and error codes](./warning-codes.md): what every code means, and which a profile may
   never quiet.
-- [`WARNING_CODES`](./api/src.md#warning_codes) and [`FATAL_CODES`](./api/src.md#fatal_codes).
+- [`CCDA_WARNING_CODES`](./api/src.md#ccda_warning_codes) and [`CCDA_FATAL_CODES`](./api/src.md#ccda_fatal_codes).
 
 ## Related
 

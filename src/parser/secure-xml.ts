@@ -36,7 +36,7 @@
 import type { Document, Element } from "@xmldom/xmldom";
 
 import { positionOf } from "../model/dom.js";
-import { CcdaParseError, FATAL_CODES, FATAL_MESSAGES } from "./errors.js";
+import { CcdaParseError, CCDA_FATAL_CODES, FATAL_MESSAGES } from "./errors.js";
 import { isRecognizedNamespace } from "./namespaces.js";
 import { hasMarkupExcluded, isMarkupExcluded, isXmlChar } from "./xml-chars.js";
 import type { CcdaParseLimits } from "./types.js";
@@ -377,7 +377,7 @@ export function acceptSource(
   const byteLength = Buffer.byteLength(source, "utf8");
   if (byteLength > limits.maxInputBytes) {
     throw new CcdaParseError(
-      FATAL_CODES.CCDA_INPUT_SIZE_LIMIT_EXCEEDED,
+      CCDA_FATAL_CODES.CCDA_INPUT_SIZE_LIMIT_EXCEEDED,
       FATAL_MESSAGES.CCDA_INPUT_SIZE_LIMIT_EXCEEDED,
       {},
     );
@@ -448,7 +448,7 @@ function gateScan(source: string, limits: ResolvedLimits): boolean {
     const first = token.charCodeAt(0);
     if (first === LESS_THAN) {
       throw new CcdaParseError(
-        FATAL_CODES.CCDA_XXE_OR_DTD_PRESENT,
+        CCDA_FATAL_CODES.CCDA_XXE_OR_DTD_PRESENT,
         FATAL_MESSAGES.CCDA_XXE_OR_DTD_PRESENT,
         {},
       );
@@ -475,7 +475,7 @@ function gateScan(source: string, limits: ResolvedLimits): boolean {
   }
   if (over) {
     throw new CcdaParseError(
-      FATAL_CODES.CCDA_ENTITY_EXPANSION_LIMIT,
+      CCDA_FATAL_CODES.CCDA_ENTITY_EXPANSION_LIMIT,
       FATAL_MESSAGES.CCDA_ENTITY_EXPANSION_LIMIT,
       {},
     );
@@ -486,7 +486,7 @@ function gateScan(source: string, limits: ResolvedLimits): boolean {
     (markupExcluded && misplacedCharacter(source))
   ) {
     throw new CcdaParseError(
-      FATAL_CODES.CCDA_NOT_WELL_FORMED_XML,
+      CCDA_FATAL_CODES.CCDA_NOT_WELL_FORMED_XML,
       FATAL_MESSAGES.CCDA_NOT_WELL_FORMED_XML,
       {},
     );
@@ -673,7 +673,7 @@ function buildDom(source: string, lineBreaksToNormalize: boolean, locate = true)
     onError: (level: "warning" | "error" | "fatalError"): void => {
       if (level === "fatalError") {
         throw new CcdaParseError(
-          FATAL_CODES.CCDA_NOT_WELL_FORMED_XML,
+          CCDA_FATAL_CODES.CCDA_NOT_WELL_FORMED_XML,
           FATAL_MESSAGES.CCDA_NOT_WELL_FORMED_XML,
           {},
         );
@@ -688,14 +688,14 @@ function buildDom(source: string, lineBreaksToNormalize: boolean, locate = true)
     /* v8 ignore next -- @xmldom/xmldom wraps an error thrown from onError in its own ParseError, so no CcdaParseError reaches this catch; kept so one would pass through unchanged */
     if (err instanceof CcdaParseError) throw err;
     throw new CcdaParseError(
-      FATAL_CODES.CCDA_NOT_WELL_FORMED_XML,
+      CCDA_FATAL_CODES.CCDA_NOT_WELL_FORMED_XML,
       FATAL_MESSAGES.CCDA_NOT_WELL_FORMED_XML,
       {},
     );
   }
   if (MERGED_ATTRIBUTES.has(doc)) {
     throw new CcdaParseError(
-      FATAL_CODES.CCDA_NOT_WELL_FORMED_XML,
+      CCDA_FATAL_CODES.CCDA_NOT_WELL_FORMED_XML,
       FATAL_MESSAGES.CCDA_NOT_WELL_FORMED_XML,
       {},
     );
@@ -817,14 +817,14 @@ function enforceShapeLimits(
     total > max ? (Number.isFinite(max) ? Math.max(1, Math.floor(max) + 1) : 1) : Infinity;
   if (tooDeep !== undefined && tooDeepAt <= overCountAt) {
     throw new CcdaParseError(
-      FATAL_CODES.CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED,
+      CCDA_FATAL_CODES.CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED,
       FATAL_MESSAGES.CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED,
       positionOf(tooDeep),
     );
   }
   if (overCountAt !== Infinity) {
     throw new CcdaParseError(
-      FATAL_CODES.CCDA_NODE_COUNT_LIMIT_EXCEEDED,
+      CCDA_FATAL_CODES.CCDA_NODE_COUNT_LIMIT_EXCEEDED,
       FATAL_MESSAGES.CCDA_NODE_COUNT_LIMIT_EXCEEDED,
       {},
     );
@@ -901,14 +901,14 @@ function enforceStructureLimits(
       nodeCount += 1;
       if (depth > limits.maxDepth) {
         throw new CcdaParseError(
-          FATAL_CODES.CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED,
+          CCDA_FATAL_CODES.CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED,
           FATAL_MESSAGES.CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED,
           positionOf(node),
         );
       }
       if (nodeCount > limits.maxNodeCount) {
         throw new CcdaParseError(
-          FATAL_CODES.CCDA_NODE_COUNT_LIMIT_EXCEEDED,
+          CCDA_FATAL_CODES.CCDA_NODE_COUNT_LIMIT_EXCEEDED,
           FATAL_MESSAGES.CCDA_NODE_COUNT_LIMIT_EXCEEDED,
           {},
         );

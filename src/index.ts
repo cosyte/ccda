@@ -7,7 +7,7 @@
  * {@link CcdaHeader}, and the framed {@link CcdaSection}s, with recoverable
  * deviations surfaced as stable-coded {@link CcdaWarning}s rather than thrown.
  * The XML substrate is hardened against XXE / billion-laughs / oversized input
- * (Tier-3 {@link FatalCode}s). This module re-exports the public surface every
+ * (Tier-3 {@link CcdaFatalCode}s). This module re-exports the public surface every
  * sibling `@cosyte/*` parser mirrors.
  *
  * @example
@@ -44,20 +44,27 @@ export type { ResolvedLimits } from "./parser/secure-xml.js";
 
 // Tier-2 warning registry + Tier-3 fatal registry (stable public contract).
 export {
+  CCDA_WARNING_CODES,
   WARNING_CODES,
   profileQuirkApplied,
   semanticCodeInvalid,
   valueSetBindingNotEvaluated,
   valueSetBindingViolated,
 } from "./parser/warnings.js";
-export type { WarningCode, CcdaWarning, BoundValueSet } from "./parser/warnings.js";
+export type {
+  CcdaWarningCode,
+  WarningCode,
+  CcdaWarning,
+  BoundValueSet,
+} from "./parser/warnings.js";
 export {
+  CCDA_FATAL_CODES,
   FATAL_CODES,
   CcdaParseError,
   CcdaProfileDefinitionError,
   CCDA_PROFILE_ERROR_CODES,
 } from "./parser/errors.js";
-export type { FatalCode, CcdaProfileErrorCode } from "./parser/errors.js";
+export type { CcdaFatalCode, FatalCode, CcdaProfileErrorCode } from "./parser/errors.js";
 
 // Document model + convenience accessors.
 export { CcdaDocument, buildDocument } from "./model/document.js";
@@ -210,6 +217,19 @@ export { isValidUcumUnit, isUcumCaseSuspect } from "./model/ucum.js";
 
 // Code-system OIDs + slot validation used by the entry layer.
 export {
+  SNOMED_CT_OID,
+  RXNORM_OID,
+  ICD10_CM_OID,
+  ICD10_PCS_OID,
+  ICD9_CM_DX_OID,
+  ICD9_CM_PROC_OID,
+  LOINC_OID,
+  NDC_OID,
+  UNII_OID,
+  NCI_ROUTE_OID,
+  CVX_OID,
+  INTERPRETATION_OID,
+  // Deprecated names of the OIDs above, removed in the next minor release.
   SNOMED_CT,
   RXNORM,
   ICD10_CM,

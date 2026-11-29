@@ -22,7 +22,7 @@ document is a hard failure.
 
 ## The warning-code model
 
-Every Tier-2 warning carries a **stable string code** (`WARNING_CODES.*`), a `message`, and a
+Every Tier-2 warning carries a **stable string code** (`CCDA_WARNING_CODES.*`), a `message`, and a
 structural `position`. Consumers branch on `w.code`, so **renaming a code is a breaking change**.
 
 The `message` comes whole from a frozen registry and **interpolates nothing**: no warning factory takes
@@ -82,7 +82,7 @@ emission order. That is the order they are found in, with one exception: `CCDA_U
 is found before the model is built and emitted last, after it.
 
 ```ts runnable
-import { parseCcda, WARNING_CODES } from "@cosyte/ccda";
+import { parseCcda, CCDA_WARNING_CODES } from "@cosyte/ccda";
 
 // A medication with no doseQuantity and no routeCode: both safety-critical, both flagged.
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -126,8 +126,8 @@ const doc = parseCcda(xml, { onWarning: (w) => collected.push(w.code) });
 // The drug is read; the missing safety-critical fields are preserved-as-absent, never defaulted.
 doc.getMedications()[0]?.drug?.code; // => "1191"
 doc.getMedications()[0]?.dose; // => undefined
-doc.warnings.some((w) => w.code === WARNING_CODES.CCDA_MISSING_DOSE_QUANTITY); // => true
-doc.warnings.some((w) => w.code === WARNING_CODES.CCDA_MISSING_ROUTE_CODE); // => true
+doc.warnings.some((w) => w.code === CCDA_WARNING_CODES.CCDA_MISSING_DOSE_QUANTITY); // => true
+doc.warnings.some((w) => w.code === CCDA_WARNING_CODES.CCDA_MISSING_ROUTE_CODE); // => true
 collected.length; // => 2
 ```
 
@@ -156,7 +156,7 @@ load-bearing defense against hostile XML:
 Narrow on `err.code`:
 
 ```ts runnable
-import { parseCcda, CcdaParseError, FATAL_CODES } from "@cosyte/ccda";
+import { parseCcda, CcdaParseError, CCDA_FATAL_CODES } from "@cosyte/ccda";
 
 let code: string | undefined;
 try {
@@ -166,7 +166,7 @@ try {
   if (err instanceof CcdaParseError) code = err.code;
 }
 code; // => "CCDA_NOT_A_CLINICAL_DOCUMENT"
-code === FATAL_CODES.CCDA_NOT_A_CLINICAL_DOCUMENT; // => true
+code === CCDA_FATAL_CODES.CCDA_NOT_A_CLINICAL_DOCUMENT; // => true
 ```
 
 The safety caps (`maxInputBytes`, `maxDepth`, `maxNodeCount`, `maxEntityExpansions`) have library

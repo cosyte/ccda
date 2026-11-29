@@ -12,7 +12,7 @@ import {
   buildCcda as realBuildCcda,
   parseCcda,
   SAFETY_CRITICAL_CODES,
-  WARNING_CODES,
+  CCDA_WARNING_CODES,
   type CcdaWarning,
   type CD,
 } from "../src/index.js";
@@ -93,7 +93,9 @@ describe("clinical entries, safety-critical distinctions", () => {
     expect(allergy?.noKnownAllergy).toBe(true);
     expect(allergy?.negated).toBe(true);
     expect(allergy?.nullFlavor).toBeUndefined();
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS);
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS,
+    );
   });
 
   it("keeps negationInd and nullFlavor distinct and warns when both are present", () => {
@@ -105,7 +107,7 @@ describe("clinical entries, safety-critical distinctions", () => {
     const allergy = doc.getAllergies()[0]?.allergies[0];
     expect(allergy?.negated).toBe(true);
     expect(allergy?.nullFlavor).toBe("NI");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS);
   });
 
   it("surfaces a code↔narrative mismatch without picking a winner", () => {
@@ -118,7 +120,7 @@ describe("clinical entries, safety-critical distinctions", () => {
     // Both the coded value and the (divergent) narrative are preserved verbatim.
     expect(problem?.value?.displayName).toBe("Essential hypertension");
     expect(problem?.narrative).toBe("Type 2 diabetes mellitus");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH);
   });
 
   it("flags a broken narrative reference", () => {
@@ -128,7 +130,7 @@ describe("clinical entries, safety-critical distinctions", () => {
     );
     const doc = parseCcda(xml);
     expect(doc.getProblems()[0]?.problems[0]?.narrative).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_NARRATIVE_REFERENCE_BROKEN);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_NARRATIVE_REFERENCE_BROKEN);
   });
 
   it("resolves a completed/aborted concern status to resolved", () => {
@@ -154,7 +156,7 @@ describe("clinical entries, safety-critical distinctions", () => {
     );
     const doc = parseCcda(xml);
     expect(doc.getProblems()[0]?.status).toBe("unknown");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_PROBLEM_STATUS_INDETERMINATE);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_PROBLEM_STATUS_INDETERMINATE);
   });
 });
 
@@ -164,7 +166,9 @@ describe("clinical entries, code-system + dosing warnings", () => {
       'code="59621000" codeSystem="2.16.840.1.113883.6.96"',
       'code="401.9" codeSystem="2.16.840.1.113883.6.103"',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_DEPRECATED_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).toContain(
+      CCDA_WARNING_CODES.CCDA_DEPRECATED_CODE_SYSTEM,
+    );
   });
 
   it("flags an unexpected code system for the medication slot", () => {
@@ -172,7 +176,9 @@ describe("clinical entries, code-system + dosing warnings", () => {
       'code="314076" codeSystem="2.16.840.1.113883.6.88"',
       'code="59621000" codeSystem="2.16.840.1.113883.6.96"',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).toContain(
+      CCDA_WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM,
+    );
   });
 
   it("flags a missing dose quantity", () => {
@@ -182,7 +188,7 @@ describe("clinical entries, code-system + dosing warnings", () => {
     );
     const doc = parseCcda(xml);
     expect(doc.getMedications()[0]?.dose).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MISSING_DOSE_QUANTITY);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MISSING_DOSE_QUANTITY);
   });
 
   it("flags a missing route code", () => {
@@ -192,7 +198,7 @@ describe("clinical entries, code-system + dosing warnings", () => {
     );
     const doc = parseCcda(xml);
     expect(doc.getMedications()[0]?.route).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MISSING_ROUTE_CODE);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MISSING_ROUTE_CODE);
   });
 
   it("reads a dose expressed as a range", () => {
@@ -212,7 +218,7 @@ describe("clinical entries, code-system + dosing warnings", () => {
       .replace(">Penicillin G</content>", ">Penicillin 500 MG Oral Tablet</content>");
     const doc = parseCcda(xml);
     expect(doc.getAllergies()[0]?.allergies[0]?.allergenLevelSuspect).toBe(true);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_ALLERGEN_GRANULARITY_SUSPECT);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_ALLERGEN_GRANULARITY_SUSPECT);
   });
 });
 
@@ -231,7 +237,7 @@ describe("clinical entries, a code asserted with no code system", () => {
       '<value xsi:type="CD" code="59621000" codeSystem="2.16.840.1.113883.6.96"',
       '<value xsi:type="CD" code="59621000"',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
   });
 
   it("flags a medication drug code with no @codeSystem", () => {
@@ -239,7 +245,7 @@ describe("clinical entries, a code asserted with no code system", () => {
       '<code code="314076" codeSystem="2.16.840.1.113883.6.88"',
       '<code code="314076"',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
   });
 
   it("flags a medication routeCode with no @codeSystem", () => {
@@ -248,7 +254,7 @@ describe("clinical entries, a code asserted with no code system", () => {
       '<routeCode code="C38288"',
     );
     const doc = parseCcda(xml);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
     // The route is still extracted verbatim; the warning never drops the value.
     expect(doc.getMedications()[0]?.route?.code).toBe("C38288");
     expect(doc.getMedications()[0]?.route?.codeSystem).toBeUndefined();
@@ -259,7 +265,7 @@ describe("clinical entries, a code asserted with no code system", () => {
       '<code code="7980" codeSystem="2.16.840.1.113883.6.88"',
       '<code code="7980"',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
   });
 
   it("flags a vaccine code with no @codeSystem", () => {
@@ -267,7 +273,7 @@ describe("clinical entries, a code asserted with no code system", () => {
       '<code code="140" codeSystem="2.16.840.1.113883.12.292"',
       '<code code="140"',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
   });
 
   it("flags an immunization routeCode with no @codeSystem", () => {
@@ -275,7 +281,7 @@ describe("clinical entries, a code asserted with no code system", () => {
       '<routeCode code="C28161" codeSystem="2.16.840.1.113883.3.26.1.1"',
       '<routeCode code="C28161"',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
   });
 
   it("stays silent for a nullFlavor value that asserts no code", () => {
@@ -283,7 +289,9 @@ describe("clinical entries, a code asserted with no code system", () => {
       '<value xsi:type="CD" code="59621000" codeSystem="2.16.840.1.113883.6.96" displayName="Essential hypertension"/>',
       '<value xsi:type="CD" nullFlavor="UNK"/>',
     );
-    expect(codes(parseCcda(xml).warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM,
+    );
   });
 
   it("stays silent for an absent value", () => {
@@ -291,7 +299,9 @@ describe("clinical entries, a code asserted with no code system", () => {
       '<value xsi:type="CD" code="59621000" codeSystem="2.16.840.1.113883.6.96" displayName="Essential hypertension"/>',
       "",
     );
-    expect(codes(parseCcda(xml).warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM,
+    );
   });
 
   it("stays silent for an absent routeCode (CCDA_MISSING_ROUTE_CODE covers that gap)", () => {
@@ -300,8 +310,8 @@ describe("clinical entries, a code asserted with no code system", () => {
       "",
     );
     const warned = codes(parseCcda(xml).warnings);
-    expect(warned).toContain(WARNING_CODES.CCDA_MISSING_ROUTE_CODE);
-    expect(warned).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
+    expect(warned).toContain(CCDA_WARNING_CODES.CCDA_MISSING_ROUTE_CODE);
+    expect(warned).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
   });
 
   it("stays silent for a clean, fully-stamped triad", () => {
@@ -310,7 +320,9 @@ describe("clinical entries, a code asserted with no code system", () => {
       sections: TRIAD_SECTIONS,
       mrnAssigningAuthority: true,
     });
-    expect(codes(parseCcda(xml).warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM,
+    );
   });
 
   it("still flags when a nullFlavor sits beside the asserted code", () => {
@@ -320,7 +332,7 @@ describe("clinical entries, a code asserted with no code system", () => {
       '<value xsi:type="CD" code="59621000" codeSystem="2.16.840.1.113883.6.96"',
       '<value xsi:type="CD" nullFlavor="UNK" code="59621000"',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
   });
 
   it("never infers a system, so the adapter is not consulted for such a value", () => {
@@ -340,8 +352,8 @@ describe("clinical entries, a code asserted with no code system", () => {
       },
     });
     const warned = codes(doc.warnings);
-    expect(warned).toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
-    expect(warned).not.toContain(WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
+    expect(warned).toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
+    expect(warned).not.toContain(CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
     expect(consulted).toBe(0);
     // The code itself is preserved verbatim, never coerced to a guessed system.
     expect(doc.getProblems()[0]?.problems[0]?.value?.code).toBe("59621000");
@@ -366,7 +378,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
     );
     const doc = parseCcda(xml);
     const dose = doc.getMedications()[0]?.dose;
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
     // What a naive consumer sees: no number.
     expect(dose?.value).toBeUndefined();
     // Nothing the document said is lost, only the reading the parser would
@@ -383,7 +395,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
     );
     const doc = parseCcda(xml);
     const range = doc.getMedications()[0]?.doseRange;
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
     expect(range?.low?.value).toBeUndefined();
     expect(range?.high?.value).toBeUndefined();
     expect(range?.low?.raw).toBe("5");
@@ -397,7 +409,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
     );
     const doc = parseCcda(xml);
     const low = doc.getMedications()[0]?.duration?.low;
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
     expect(low?.date).toBeUndefined();
     expect(low?.raw).toBe("20210101");
   });
@@ -408,7 +420,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
       '<routeCode nullFlavor="UNK" code="C38288"',
     );
     const doc = parseCcda(xml);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
     // Stated limit: `CD` keeps its `@code` (there is no verbatim copy to fall
     // back on), so the signal here is the warning plus the co-located nullFlavor.
     expect(doc.getMedications()[0]?.route?.code).toBe("C38288");
@@ -421,7 +433,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
       '<id nullFlavor="NI" root="2.16.840.1.113883.19.5.99999.3" extension="med-1"/>',
     );
     const doc = parseCcda(xml);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
     expect(doc.getMedications()[0]?.ids[0]?.extension).toBe("med-1");
   });
 
@@ -433,8 +445,8 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
       "",
     );
     const warned = codes(parseCcda(xml).warnings);
-    expect(warned).toContain(WARNING_CODES.CCDA_MISSING_DOSE_QUANTITY);
-    expect(warned).not.toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
+    expect(warned).toContain(CCDA_WARNING_CODES.CCDA_MISSING_DOSE_QUANTITY);
+    expect(warned).not.toContain(CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
   });
 
   it("stays silent for a nullFlavor-only element, which asserts nothing to contradict", () => {
@@ -443,7 +455,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
       '<doseQuantity nullFlavor="UNK"/>',
     );
     const doc = parseCcda(xml);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
     expect(doc.getMedications()[0]?.dose?.nullFlavor).toBe("UNK");
   });
 
@@ -453,7 +465,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
       '<doseQuantity nullFlavor="UNK" unit="mg"/>',
     );
     expect(codes(parseCcda(xml).warnings)).not.toContain(
-      WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
+      CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
     );
   });
 
@@ -466,7 +478,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
       '<routeCode nullFlavor="OTH"><originalText>by mouth after meals</originalText></routeCode>',
     );
     expect(codes(parseCcda(xml).warnings)).not.toContain(
-      WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
+      CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
     );
   });
 
@@ -476,7 +488,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
       '<id nullFlavor="NI" root="2.16.840.1.113883.19.5.99999.3"/>',
     );
     expect(codes(parseCcda(xml).warnings)).not.toContain(
-      WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
+      CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
     );
   });
 
@@ -484,7 +496,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
     const doc = parseCcda(
       buildCcda({ docTypeOid: NO_REQUIRED_SECTIONS_DOC_OID, sections: TRIAD_SECTIONS }),
     );
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
   });
 
   // `readObservationValue` parses the INT and ST arms inline rather than through
@@ -498,7 +510,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
     );
     const doc = parseCcda(xml);
     const scale = doc.getMentalStatus().find((o) => o.assessmentScale === true);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
     expect(scale?.value?.kind).toBe("integer");
     if (scale?.value?.kind === "integer") {
       expect(scale.value.value).toBeUndefined();
@@ -510,7 +522,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
   it("keeps a clean INT score, and its raw token, unwarned", () => {
     const doc = parseCcda(buildCcda({ sections: MENTAL_STATUS_ASSESSMENT_SCALE_SECTION }));
     const value = doc.getMentalStatus().find((o) => o.assessmentScale === true)?.value;
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
     expect(value?.kind).toBe("integer");
     if (value?.kind === "integer") {
       expect(value.value).toBe(12);
@@ -524,7 +536,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
       '<value xsi:type="INT" nullFlavor="UNK"/>',
     );
     expect(codes(parseCcda(xml).warnings)).not.toContain(
-      WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
+      CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
     );
   });
 
@@ -535,7 +547,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
     );
     const doc = parseCcda(xml);
     const value = doc.getResults()[0]?.results[0]?.value;
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
     expect(value?.kind).toBe("string");
     if (value?.kind === "string") {
       // The text is the document's own content, so it is kept; what changed is
@@ -563,7 +575,9 @@ describe("clinical entries, the ManufacturedProduct choice", () => {
     const med = doc.getMedications()[0];
     expect(med?.drug?.code).toBe("314076");
     expect(med?.drug?.codeSystem).toBe("2.16.840.1.113883.6.88");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(codes(doc.warnings)).toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED,
+    );
     // Dose and route are unaffected: the point is that the drug is no longer
     // the one field that silently vanishes.
     expect(med?.dose?.value).toBe(10);
@@ -578,14 +592,16 @@ describe("clinical entries, the ManufacturedProduct choice", () => {
       '<code code="314076"',
     );
     expect(codes(parseCcda(buildCcda({ sections: xml })).warnings)).toContain(
-      WARNING_CODES.CCDA_MISSING_CODE_SYSTEM,
+      CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM,
     );
   });
 
   it("reads a vaccine off the alternate arm too", () => {
     const doc = parseCcda(buildCcda({ sections: labeledDrug(IMMUNIZATIONS_SECTION) }));
     expect(doc.getImmunizations()[0]?.vaccine?.code).toBe("140");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(codes(doc.warnings)).toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED,
+    );
   });
 
   it("flags a medication whose consumable carries no product code on any arm", () => {
@@ -594,21 +610,21 @@ describe("clinical entries, the ManufacturedProduct choice", () => {
       "",
     );
     const doc = parseCcda(buildCcda({ sections: xml }));
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
     expect(doc.getMedications()[0]?.drug).toBeUndefined();
   });
 
   it("flags a medication with no consumable at all", () => {
     const xml = MEDICATIONS_SECTION.replace(/<consumable>[\s\S]*?<\/consumable>/, "");
     expect(codes(parseCcda(buildCcda({ sections: xml })).warnings)).toContain(
-      WARNING_CODES.CCDA_MISSING_PRODUCT_CODE,
+      CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE,
     );
   });
 
   it("stays silent on the manufacturedMaterial arm", () => {
     const warned = codes(parseCcda(buildCcda({ sections: MEDICATIONS_SECTION })).warnings);
-    expect(warned).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
-    expect(warned).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+    expect(warned).not.toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(warned).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
   });
 
   it("flags a PLANNED medication with no product code, the third consumable call site", () => {
@@ -617,7 +633,7 @@ describe("clinical entries, the ManufacturedProduct choice", () => {
       "",
     );
     expect(codes(parseCcda(buildCcda({ sections: xml })).warnings)).toContain(
-      WARNING_CODES.CCDA_MISSING_PRODUCT_CODE,
+      CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE,
     );
   });
 
@@ -629,11 +645,13 @@ describe("clinical entries, the ManufacturedProduct choice", () => {
     const doc = parseCcda(buildCcda({ sections: alt }));
     const planned = doc.getPlannedItems().find((p) => p.kind === "medicationActivity");
     expect(planned?.code?.code).toBe("314076");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(codes(doc.warnings)).toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED,
+    );
 
     const clean = codes(parseCcda(buildCcda({ sections: PLAN_OF_TREATMENT_SECTION })).warnings);
-    expect(clean).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
-    expect(clean).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(clean).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+    expect(clean).not.toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
   });
 });
 
@@ -648,7 +666,7 @@ describe("clinical entries, a coded slot present but asserting no code", () => {
       '<value xsi:type="CD" code="59621000" codeSystem="2.16.840.1.113883.6.96" displayName="Essential hypertension"/>',
       '<value xsi:type="CD" codeSystem="2.16.840.1.113883.6.96"/>',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+    expect(codes(parseCcda(xml).warnings)).toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE);
   });
 
   it("flags an empty @code, which names no symbol", () => {
@@ -656,7 +674,7 @@ describe("clinical entries, a coded slot present but asserting no code", () => {
       '<code code="7980"',
       '<code code=""',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+    expect(codes(parseCcda(xml).warnings)).toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE);
   });
 
   it("flags a whitespace-only @code", () => {
@@ -664,7 +682,7 @@ describe("clinical entries, a coded slot present but asserting no code", () => {
       '<routeCode code="C38288"',
       '<routeCode code="  "',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+    expect(codes(parseCcda(xml).warnings)).toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE);
   });
 
   it("stays silent for a nullFlavor-only value, a complete statement of unknown", () => {
@@ -673,8 +691,8 @@ describe("clinical entries, a coded slot present but asserting no code", () => {
       '<value xsi:type="CD" nullFlavor="UNK"/>',
     );
     const warned = codes(parseCcda(xml).warnings);
-    expect(warned).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
-    expect(warned).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
+    expect(warned).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+    expect(warned).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
   });
 
   it("stays silent for an absent value, where there is no element to judge", () => {
@@ -682,14 +700,16 @@ describe("clinical entries, a coded slot present but asserting no code", () => {
       '<value xsi:type="CD" code="59621000" codeSystem="2.16.840.1.113883.6.96" displayName="Essential hypertension"/>',
       "",
     );
-    expect(codes(parseCcda(xml).warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+    expect(codes(parseCcda(xml).warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE,
+    );
   });
 
   it("stays silent on a clean triad", () => {
     const doc = parseCcda(
       buildCcda({ docTypeOid: NO_REQUIRED_SECTIONS_DOC_OID, sections: TRIAD_SECTIONS }),
     );
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE);
   });
 
   /**
@@ -704,9 +724,9 @@ describe("clinical entries, a coded slot present but asserting no code", () => {
       '<value xsi:type="CD" nullFlavor="UNK" codeSystem="2.16.840.1.113883.6.1"/>',
     );
     const warned = codes(parseCcda(xml).warnings);
-    expect(warned).toContain(WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
+    expect(warned).toContain(CCDA_WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
     // Silent about the missing code itself, the nullFlavor declared it.
-    expect(warned).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+    expect(warned).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE);
   });
 
   it("still flags a deprecated code system on a nullFlavor-only value", () => {
@@ -714,7 +734,9 @@ describe("clinical entries, a coded slot present but asserting no code", () => {
       '<value xsi:type="CD" code="59621000" codeSystem="2.16.840.1.113883.6.96" displayName="Essential hypertension"/>',
       '<value xsi:type="CD" nullFlavor="UNK" codeSystem="2.16.840.1.113883.6.103"/>',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_DEPRECATED_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).toContain(
+      CCDA_WARNING_CODES.CCDA_DEPRECATED_CODE_SYSTEM,
+    );
   });
 
   it("flags both the empty slot and its unexpected system when no nullFlavor explains it", () => {
@@ -723,8 +745,8 @@ describe("clinical entries, a coded slot present but asserting no code", () => {
       '<value xsi:type="CD" codeSystem="2.16.840.1.113883.6.1"/>',
     );
     const warned = codes(parseCcda(xml).warnings);
-    expect(warned).toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
-    expect(warned).toContain(WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
+    expect(warned).toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+    expect(warned).toContain(CCDA_WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
   });
 
   it("stays silent for a nullFlavor-only value with no system at all", () => {
@@ -733,9 +755,9 @@ describe("clinical entries, a coded slot present but asserting no code", () => {
       '<value xsi:type="CD" nullFlavor="UNK"/>',
     );
     const warned = codes(parseCcda(xml).warnings);
-    expect(warned).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
-    expect(warned).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
-    expect(warned).not.toContain(WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
+    expect(warned).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
+    expect(warned).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+    expect(warned).not.toContain(CCDA_WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
   });
 });
 
@@ -761,7 +783,9 @@ describe("clinical entries, field-level fidelity", () => {
     const problem = doc.getProblems()[0]?.problems[0];
     expect(problem?.nullFlavor).toBe("NI");
     expect(problem?.negated).toBeUndefined();
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS);
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS,
+    );
   });
 
   it("carries a medication moodCode and negation flag distinctly", () => {
@@ -807,7 +831,9 @@ describe("clinical entries, placement + tolerance", () => {
     const xml = buildCcda({
       sections: PROBLEMS_SECTION.replace("</section>", `${medEntry}</section>`),
     });
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_SECTION_PLACEMENT_SUSPECT);
+    expect(codes(parseCcda(xml).warnings)).toContain(
+      CCDA_WARNING_CODES.CCDA_SECTION_PLACEMENT_SUSPECT,
+    );
   });
 
   it("flags multiple unclassifiable effectiveTime siblings", () => {
@@ -818,7 +844,7 @@ describe("clinical entries, placement + tolerance", () => {
       '<effectiveTime value="20210101"/><effectiveTime value="20210601"/><routeCode code="C38288"',
     );
     expect(codes(parseCcda(xml).warnings)).toContain(
-      WARNING_CODES.CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED,
+      CCDA_WARNING_CODES.CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED,
     );
   });
 
@@ -830,7 +856,7 @@ describe("clinical entries, placement + tolerance", () => {
       '<effectiveTime><low value="20210101"/><period value="12" unit="h"/></effectiveTime><routeCode code="C38288"',
     );
     expect(codes(parseCcda(xml).warnings)).toContain(
-      WARNING_CODES.CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED,
+      CCDA_WARNING_CODES.CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED,
     );
   });
 
@@ -872,7 +898,7 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
     const med = doc.getMedications()[0];
     expect(med).toBeDefined();
     expect(med?.drug).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
     // Dose, route and timing are untouched: the entry is still read, it just
     // no longer names a drug the document did not settle on.
     expect(med?.dose?.value).toBe(10);
@@ -883,7 +909,7 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
     // CCDA_MISSING_PRODUCT_CODE would assert something false here, and the conflict
     // warning is the stronger, more specific statement standing in its place.
     const doc = parseCcda(buildCcda({ sections: bothArms(MEDICATIONS_SECTION, OTHER_DRUG) }));
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
   });
 
   it("recovers the drug when only the alternate arm names one", () => {
@@ -905,8 +931,12 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
     });
     const doc = parseCcda(xml);
     expect(doc.getMedications()[0]?.drug?.code).toBe("314076");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED,
+    );
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+    );
   });
 
   it("keeps a determinate drug when the OTHER arm asserts no symbol", () => {
@@ -917,8 +947,10 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
       buildCcda({ sections: bothArms(MEDICATIONS_SECTION, 'nullFlavor="NA"') }),
     );
     expect(doc.getMedications()[0]?.drug?.code).toBe("314076");
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+    );
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
   });
 
   it("keeps the code-system checks alive on a second arm that names nothing", () => {
@@ -931,7 +963,7 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
       'codeSystem="2.16.840.1.113883.6.96"',
     );
     const doc = parseCcda(buildCcda({ sections: bothArms(wrongSystem, 'nullFlavor="NA"') }));
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
   });
 
   it("flags an alternate arm that carries no code to key off", () => {
@@ -946,8 +978,12 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
     );
     const doc = parseCcda(buildCcda({ sections: codeless }));
     expect(doc.getMedications()[0]?.drug?.code).toBe("314076");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED,
+    );
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+    );
   });
 
   it("keeps reading the material arm when neither arm names a symbol", () => {
@@ -964,9 +1000,11 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
       buildCcda({ sections: bothArms(systemOnlyMaterial, 'nullFlavor="UNK"') }),
     );
     expect(doc.getMedications()[0]?.drug?.codeSystem).toBe("2.16.840.1.113883.6.96");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+    );
   });
 
   it("does not treat a missing codeSystem on one arm as a different product", () => {
@@ -974,7 +1012,9 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
     // shape, and withholding instead would swap a loud warning for a quiet one.
     const doc = parseCcda(buildCcda({ sections: bothArms(MEDICATIONS_SECTION, 'code="314076"') }));
     expect(doc.getMedications()[0]?.drug?.code).toBe("314076");
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+    );
   });
 
   it("treats one symbol under two terminologies as a conflict", () => {
@@ -987,7 +1027,7 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
       }),
     );
     expect(doc.getMedications()[0]?.drug).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("reads the material arm when both arms name the same product", () => {
@@ -997,9 +1037,13 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
       'code="314076" codeSystem="2.16.840.1.113883.6.88" displayName="Lisinopril 10 MG Oral Tablet"';
     const doc = parseCcda(buildCcda({ sections: bothArms(MEDICATIONS_SECTION, same) }));
     expect(doc.getMedications()[0]?.drug?.code).toBe("314076");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED,
+    );
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+    );
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
   });
 
   it("loses nothing: both arms survive serialization verbatim", () => {
@@ -1020,8 +1064,8 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
     const other = 'code="141" codeSystem="2.16.840.1.113883.12.292"';
     const doc = parseCcda(buildCcda({ sections: bothArms(IMMUNIZATIONS_SECTION, other) }));
     expect(doc.getImmunizations()[0]?.vaccine).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
   });
 
   it("applies the same refusal to a planned medication", () => {
@@ -1029,15 +1073,15 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
     const planned = doc.getPlannedItems().find((p) => p.kind === "medicationActivity");
     expect(planned).toBeDefined();
     expect(planned?.code).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
   });
 
   // The negatives, so the new refusal cannot become "no drug for anyone".
   it("stays silent on a single-arm document and unchanged on the lone alternate arm", () => {
     const clean = codes(parseCcda(buildCcda({ sections: MEDICATIONS_SECTION })).warnings);
-    expect(clean).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(clean).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(clean).not.toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(clean).not.toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
 
     const lone = MEDICATIONS_SECTION.replace(
       "<manufacturedMaterial>",
@@ -1045,8 +1089,12 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
     ).replace("</manufacturedMaterial>", "</manufacturedLabeledDrug>");
     const doc = parseCcda(buildCcda({ sections: lone }));
     expect(doc.getMedications()[0]?.drug?.code).toBe("314076");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED,
+    );
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+    );
   });
 
   it("still flags a consumable with no code on either arm", () => {
@@ -1055,7 +1103,7 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
       "",
     );
     expect(codes(parseCcda(buildCcda({ sections: none })).warnings)).toContain(
-      WARNING_CODES.CCDA_MISSING_PRODUCT_CODE,
+      CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE,
     );
   });
 });
@@ -1132,11 +1180,11 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
     // The idiom itself stays coherent: a translation beside a nullFlavor
     // describes the null value rather than contradicting it.
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
   });
 
   it("refuses in the mirror direction, when the MATERIAL arm translates to another drug", () => {
@@ -1151,7 +1199,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("never lets a shared translation talk two asserted primaries out of a conflict", () => {
@@ -1173,7 +1221,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("compares two asserted primaries exactly as it did before translations were read", () => {
@@ -1192,7 +1240,9 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug?.code).toBe(LISINOPRIL);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+    );
   });
 
   it("does not refuse when a null-marked arm translates to the SAME drug", () => {
@@ -1205,8 +1255,12 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug?.code).toBe(LISINOPRIL);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED,
+    );
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+    );
   });
 
   it("still refuses when both arms translate, but to different concepts", () => {
@@ -1223,7 +1277,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("does not select a product out of a translation", () => {
@@ -1242,7 +1296,9 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
     );
     expect(doc.getMedications()[0]?.drug?.code).toBeUndefined();
     expect(doc.getMedications()[0]?.drug?.nullFlavor).toBe("UNK");
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+    );
   });
 
   it("refuses between two sibling manufacturedMaterial arms naming different drugs", () => {
@@ -1258,10 +1314,12 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
     // No labeled arm is present, so the presence warning must stay quiet.
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED,
+    );
   });
 
   it("reads the sibling material arm that names a product when the first names none", () => {
@@ -1279,8 +1337,10 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug?.code).toBe(ASPIRIN);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+    );
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
   });
 
   it("keeps reading the first sibling material arm when neither names a product", () => {
@@ -1295,8 +1355,10 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug?.codeSystem).toBe("2.16.840.1.113883.6.96");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+    );
   });
 
   it("reads the first of two sibling material arms that agree", () => {
@@ -1309,7 +1371,9 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug?.code).toBe(LISINOPRIL);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+    );
   });
 
   it("applies the repeated-arm refusal to an immunization vaccine", () => {
@@ -1324,8 +1388,8 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getImmunizations()[0]?.vaccine).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
   });
 
   it("applies the translation refusal to a planned medication", () => {
@@ -1340,7 +1404,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
     const planned = doc.getPlannedItems().find((p) => p.kind === "medicationActivity");
     expect(planned).toBeDefined();
     expect(planned?.code).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("loses nothing: a translated arm and a repeated arm both round-trip verbatim", () => {
@@ -1383,9 +1447,9 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       "<manufacturedLabeledDrug/>",
     );
     const warned = codes(parseCcda(buildCcda({ sections: nameOnly })).warnings);
-    expect(warned).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
-    expect(warned).toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
-    expect(warned).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(warned).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(warned).toContain(CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+    expect(warned).not.toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("does not let a separator inside a code collapse two disagreeing arms", () => {
@@ -1402,7 +1466,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   /**
@@ -1435,13 +1499,13 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       expect(drug?.nullFlavor).toBe("OTH");
       expect(drug?.translation?.[0]?.code).toBe(LISINOPRIL);
       const warned = codes(doc.warnings);
-      expect(warned).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
+      expect(warned).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
       // The more specific statement, so neither of the older ones may claim it.
-      expect(warned).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
-      expect(warned).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(warned).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+      expect(warned).not.toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
       // The idiom stays coherent: a translation beside a nullFlavor describes
       // the null value rather than contradicting it.
-      expect(warned).not.toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
+      expect(warned).not.toContain(CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
       // Nothing is invented in the product position, and nothing is lost.
       expect(doc.toString()).toContain(`code="${LISINOPRIL}"`);
     });
@@ -1467,7 +1531,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       // is raised to prevent, so it has to say where the coding actually is.
       expect(drug?.translation).toBeUndefined();
       const warning = doc.warnings.find(
-        (w) => w.code === WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+        (w) => w.code === CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
       );
       expect(warning).toBeDefined();
       expect(warning?.message).toContain("not the one returned as the product CD");
@@ -1485,7 +1549,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       const xml = buildCcda({ sections });
       const doc = parseCcda(xml);
       const warning = doc.warnings.find(
-        (w) => w.code === WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+        (w) => w.code === CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
       );
       const lines = xml.split("\n");
       const pointedAt = lines[(warning?.position.line ?? 0) - 1] ?? "";
@@ -1501,7 +1565,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       const warning = doc.warnings.find(
-        (w) => w.code === WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+        (w) => w.code === CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
       );
       expect(warning?.message).toContain("translation list");
       expect(doc.getMedications()[0]?.drug?.translation?.[0]?.code).toBe(LISINOPRIL);
@@ -1522,8 +1586,8 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
           }),
         ).warnings,
       );
-      expect(warned).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
-      expect(warned).toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+      expect(warned).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
+      expect(warned).toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE);
     });
 
     it("stays quiet whenever an arm does assert a primary code", () => {
@@ -1531,7 +1595,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       // translation beside an asserted primary is ordinary, and the primary is
       // selected and slot-checked as always.
       const plain = codes(parseCcda(buildCcda({ sections: MEDICATIONS_SECTION })).warnings);
-      expect(plain).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
+      expect(plain).not.toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
       const withAlternate = codes(
         parseCcda(
           buildCcda({
@@ -1542,7 +1606,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         ).warnings,
       );
       expect(withAlternate).not.toContain(
-        WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
       );
     });
 
@@ -1561,8 +1625,10 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
           }),
         ).warnings,
       );
-      expect(conflicted).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
-      expect(conflicted).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
+      expect(conflicted).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(conflicted).not.toContain(
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+      );
 
       // No <code> on any arm: there is no translation to report either.
       const nameOnly = codes(
@@ -1575,8 +1641,10 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
           }),
         ).warnings,
       );
-      expect(nameOnly).toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
-      expect(nameOnly).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
+      expect(nameOnly).toContain(CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+      expect(nameOnly).not.toContain(
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+      );
 
       // A nullFlavor-only arm with no translation names nothing at all. That is
       // a complete statement ("unknown"), not a coding the parser declined to
@@ -1585,7 +1653,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         parseCcda(buildCcda({ sections: materialCode(`<code nullFlavor="UNK"/>`) })).warnings,
       );
       expect(unknownOnly).not.toContain(
-        WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
       );
     });
 
@@ -1601,7 +1669,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       );
       expect(immunization.getImmunizations()[0]?.vaccine?.code).toBeUndefined();
       expect(codes(immunization.warnings)).toContain(
-        WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
       );
 
       const planned = parseCcda(
@@ -1613,7 +1681,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       expect(codes(planned.warnings)).toContain(
-        WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
       );
     });
 
@@ -1631,15 +1699,17 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       );
       expect(doc.getMedications()[0]?.drug?.code).toBe(LISINOPRIL);
       const warned = codes(doc.warnings);
-      expect(warned).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED);
-      expect(warned).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
-      expect(warned).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+      expect(warned).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED);
+      expect(warned).not.toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(warned).not.toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
     });
 
     it("counts arms rather than codings, so a repeat with no <code> is reported too", () => {
       const doc = parseCcda(buildCcda({ sections: withSecondMaterial(MEDICATIONS_SECTION, "") }));
       expect(doc.getMedications()[0]?.drug?.code).toBe(LISINOPRIL);
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED);
+      expect(codes(doc.warnings)).toContain(
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED,
+      );
     });
 
     it("reports a repeated labeled arm, and fires beside a conflict rather than instead of it", () => {
@@ -1648,11 +1718,11 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         `<code code="${ASPIRIN}" codeSystem="${RXNORM}"/>`,
       );
       const warned = codes(parseCcda(buildCcda({ sections: twoLabeled })).warnings);
-      expect(warned).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED);
-      expect(warned).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+      expect(warned).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED);
+      expect(warned).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
       // The material arm names lisinopril and the labeled ones name aspirin, so
       // cardinality and disagreement are reported as the separate facts they are.
-      expect(warned).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(warned).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
     });
 
     it("does not call one arm of each kind a repeat", () => {
@@ -1668,10 +1738,10 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
           }),
         ).warnings,
       );
-      expect(warned).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
-      expect(warned).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED);
+      expect(warned).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+      expect(warned).not.toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED);
       expect(codes(parseCcda(buildCcda({ sections: MEDICATIONS_SECTION })).warnings)).not.toContain(
-        WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED,
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED,
       );
     });
 
@@ -1693,7 +1763,9 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       expect(doc.getMedications()[0]?.drug).toBeUndefined();
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(codes(doc.warnings)).toContain(
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+      );
     });
 
     it("does not refuse two translation-only arms that offer the same codings", () => {
@@ -1709,9 +1781,11 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
           ),
         }),
       );
-      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(codes(doc.warnings)).not.toContain(
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+      );
       expect(codes(doc.warnings)).toContain(
-        WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
       );
     });
 
@@ -1734,9 +1808,11 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
           ),
         }),
       );
-      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(codes(doc.warnings)).not.toContain(
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+      );
       expect(codes(doc.warnings)).toContain(
-        WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
       );
     });
 
@@ -1755,7 +1831,9 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       );
       const doc = parseCcda(buildCcda({ sections }));
       expect(doc.getMedications()[0]?.drug).toBeUndefined();
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(codes(doc.warnings)).toContain(
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+      );
       // Withheld, never lost: every arm is still in the serialized document.
       const out = doc.toString();
       expect(out).toContain(`code="${LISINOPRIL}"`);
@@ -1779,7 +1857,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       expect(nullFirstDrug?.translation?.[0]?.code).toBeUndefined();
       expect(nullFirstDrug?.translation?.some((t) => t.code === LISINOPRIL)).toBe(true);
       expect(codes(nullFirst.warnings)).toContain(
-        WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
       );
 
       const otherSystemFirst = parseCcda(
@@ -1794,7 +1872,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
 
       // So the message must direct at the LIST, never at an index.
       const message = otherSystemFirst.warnings.find(
-        (w) => w.code === WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+        (w) => w.code === CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
       )?.message;
       expect(message).toContain("translation list");
       expect(message).not.toContain("[0]");
@@ -1816,7 +1894,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       expect(codes(sameSystem.warnings)).toContain(
-        WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
       );
 
       const acrossSystems = parseCcda(
@@ -1832,7 +1910,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       // The unshared pair here is an NDC against an RxNorm code: incomparable,
       // so no conflict is manufactured out of it.
       expect(codes(acrossSystems.warnings)).not.toContain(
-        WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
       );
     });
 
@@ -1850,7 +1928,9 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       expect(doc.getMedications()[0]?.drug?.code).toBe(LISINOPRIL);
-      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(codes(doc.warnings)).not.toContain(
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+      );
     });
 
     /**
@@ -1875,11 +1955,15 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       expect(doc.getMedications()[0]?.drug).toBeUndefined();
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED);
+      expect(codes(doc.warnings)).toContain(
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+      );
+      expect(codes(doc.warnings)).toContain(
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
+      );
       // The conflict is the stronger statement about the same slot, so the
       // "no arm yielded a code" backstop stays suppressed behind it.
-      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+      expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
     });
 
     it("refuses the same way inside one manufacturedLabeledDrug arm", () => {
@@ -1895,8 +1979,12 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       expect(doc.getMedications()[0]?.drug).toBeUndefined();
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED);
+      expect(codes(doc.warnings)).toContain(
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+      );
+      expect(codes(doc.warnings)).toContain(
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
+      );
     });
 
     it("does not let a second <code> re-decide what is READ, and is untolerable where that loses a drug", () => {
@@ -1919,8 +2007,12 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       );
       expect(doc.getMedications()[0]?.drug?.code).toBeUndefined();
       expect(doc.getMedications()[0]?.drug?.nullFlavor).toBe("UNK");
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED);
-      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(codes(doc.warnings)).toContain(
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
+      );
+      expect(codes(doc.warnings)).not.toContain(
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+      );
       // The drug is not lost, only unselected: it round-trips verbatim.
       expect(doc.toString()).toContain(`code="${ASPIRIN}"`);
     });
@@ -1938,9 +2030,9 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
           sections: materialCode(`<code/><code code="${ASPIRIN}" codeSystem="${RXNORM}"/>`),
         }),
       );
-      expect(codes(emptyLead.warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+      expect(codes(emptyLead.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE);
       expect(codes(emptyLead.warnings)).toContain(
-        WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
       );
       // 2. CCDA_CODE_NARRATIVE_MISMATCH reads the selected element's displayName, so
       // a bare sibling displacing a labelled arm's <code> would silence the one
@@ -1956,7 +2048,9 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       expect(bareSibling.getMedications()[0]?.drug?.displayName).toBe("Aspirin");
-      expect(codes(bareSibling.warnings)).toContain(WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH);
+      expect(codes(bareSibling.warnings)).toContain(
+        CCDA_WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH,
+      );
     });
 
     it("still reads the product when the repeated <code>s agree, and says the arm repeats", () => {
@@ -1971,8 +2065,12 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       expect(doc.getMedications()[0]?.drug?.code).toBe(LISINOPRIL);
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED);
-      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(codes(doc.warnings)).toContain(
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
+      );
+      expect(codes(doc.warnings)).not.toContain(
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+      );
     });
 
     it("reaches a repeated <code> across arm kinds too", () => {
@@ -1988,7 +2086,9 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       expect(doc.getMedications()[0]?.drug).toBeUndefined();
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(codes(doc.warnings)).toContain(
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+      );
     });
 
     it("positions the repeat on the ARM that carries it, one warning per offending arm", () => {
@@ -2008,7 +2108,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       const repeats = doc.warnings.filter(
-        (w) => w.code === WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
+        (w) => w.code === CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
       );
       expect(repeats).toHaveLength(2);
       expect(repeats.map((w) => w.position?.path)).toStrictEqual([
@@ -2044,7 +2144,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       const translationOnly = doc.warnings.filter(
-        (w) => w.code === WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+        (w) => w.code === CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
       );
       expect(translationOnly).toHaveLength(1);
       // It points at the lead <code>, which is the selected one and does carry
@@ -2056,7 +2156,9 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       // is named there as well as in the translation.
       expect(translationOnly[0]?.message).toContain("arm's lead <code> asserts a primary @code");
       expect(translationOnly[0]?.message).not.toContain("named only in a <translation>");
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED);
+      expect(codes(doc.warnings)).toContain(
+        CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
+      );
     });
 
     it("pins the whole product-arm matrix: what is read, and what is said about it", () => {
@@ -2382,7 +2484,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         );
         expect(acrossKinds.getMedications()[0]?.drug).toBeUndefined();
         expect(codes(acrossKinds.warnings)).toContain(
-          WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+          CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
         );
         // And the same pair as a repeated arm of ONE kind.
         const withinKind = parseCcda(
@@ -2390,7 +2492,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         );
         expect(withinKind.getMedications()[0]?.drug).toBeUndefined();
         expect(codes(withinKind.warnings)).toContain(
-          WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+          CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
         );
         // And the same pair as two <code>s inside ONE arm.
         // Every disagreeing shape above has to survive the innermost nesting
@@ -2398,10 +2500,10 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         const withinArm = parseCcda(buildCcda({ sections: materialCode(`${material}${labeled}`) }));
         expect(withinArm.getMedications()[0]?.drug).toBeUndefined();
         expect(codes(withinArm.warnings)).toContain(
-          WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+          CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
         );
         expect(codes(withinArm.warnings)).toContain(
-          WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
+          CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
         );
       }
     });
@@ -2417,8 +2519,12 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug?.code).toBe(LISINOPRIL);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+    );
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED,
+    );
   });
 });
 
@@ -2528,15 +2634,15 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
     const planned = doc.getPlannedItems().find((p) => p.kind === "medicationActivity");
     expect(planned).toBeDefined();
     expect(planned?.code).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
     // The conflict is the stronger, more specific statement; "no arm yielded a
     // code" would be false, exactly as at the other two call sites.
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
   });
 
   it("flags a planned medication whose consumable names no product on any arm", () => {
     const doc = parseCcda(buildCcda({ sections: plannedMed("<manufacturedMaterial/>", ACT_CODE) }));
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
     expect(plannedDrug(plannedMed("<manufacturedMaterial/>", ACT_CODE))).toBeUndefined();
   });
 
@@ -2546,7 +2652,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
       "",
     );
     expect(codes(parseCcda(buildCcda({ sections: noConsumable })).warnings)).toContain(
-      WARNING_CODES.CCDA_MISSING_PRODUCT_CODE,
+      CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE,
     );
   });
 
@@ -2563,7 +2669,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
         }),
       ).warnings,
     );
-    expect(unexpected).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(unexpected).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
 
     const repeated = codes(
       parseCcda(
@@ -2575,7 +2681,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
         }),
       ).warnings,
     );
-    expect(repeated).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED);
+    expect(repeated).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED);
 
     const codeRepeated = codes(
       parseCcda(
@@ -2587,7 +2693,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
         }),
       ).warnings,
     );
-    expect(codeRepeated).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED);
+    expect(codeRepeated).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED);
 
     const translationOnly = codes(
       parseCcda(
@@ -2599,7 +2705,9 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
         }),
       ).warnings,
     );
-    expect(translationOnly).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
+    expect(translationOnly).toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+    );
   });
 
   it("points CCDA_CODE_NARRATIVE_MISMATCH at the drug, the only thing it can usefully compare", () => {
@@ -2612,7 +2720,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
       parseCcda(buildCcda({ sections: plannedMed(MATERIAL_ARM, `${ACT_CODE}${TEXT_REF}`) }))
         .warnings,
     );
-    expect(agreeing).not.toContain(WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH);
+    expect(agreeing).not.toContain(CCDA_WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH);
 
     // ...and a structured drug CONTRADICTING the narrative is not. Base is
     // silent on this document: it compared "Administration of drug or
@@ -2629,7 +2737,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
         }),
       ).warnings,
     );
-    expect(contradicting).toContain(WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH);
+    expect(contradicting).toContain(CCDA_WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH);
   });
 
   it("leaves the other five planned kinds reading their own <code>", () => {
@@ -2689,11 +2797,13 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
     const fromLabeled = labeled.getPlannedItems().find((p) => p.kind === "medicationActivity");
     expect(fromLabeled?.code).toStrictEqual({});
     expect(fromLabeled?.code?.code).toBeUndefined();
-    expect(codes(labeled.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
-    expect(codes(labeled.warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+    expect(codes(labeled.warnings)).toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED,
+    );
+    expect(codes(labeled.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE);
     // Still not CCDA_MISSING_PRODUCT_CODE: an arm did carry a <code>. That backstop
     // and this slot check answer different questions and neither substitutes.
-    expect(codes(labeled.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+    expect(codes(labeled.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
 
     const repeated = parseCcda(
       buildCcda({
@@ -2702,18 +2812,20 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
         ),
       }),
     );
-    expect(codes(repeated.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED);
-    expect(codes(repeated.warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+    expect(codes(repeated.warnings)).toContain(
+      CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED,
+    );
+    expect(codes(repeated.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE);
 
     // The tolerable codes stay tolerable; what changed is that the companion
     // carrying their argument is present, and no profile can quiet it.
-    expect(SAFETY_CRITICAL_CODES.has(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED)).toBe(
+    expect(
+      SAFETY_CRITICAL_CODES.has(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED),
+    ).toBe(false);
+    expect(SAFETY_CRITICAL_CODES.has(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED)).toBe(
       false,
     );
-    expect(SAFETY_CRITICAL_CODES.has(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED)).toBe(
-      false,
-    );
-    expect(SAFETY_CRITICAL_CODES.has(WARNING_CODES.CCDA_MISSING_CODE_VALUE)).toBe(true);
+    expect(SAFETY_CRITICAL_CODES.has(CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE)).toBe(true);
   });
 
   it("leaves the other five planned kinds unchecked, because their <code> is the planned ACT", () => {
@@ -2731,7 +2843,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
     const doc = parseCcda(buildCcda({ sections: emptyCoded }));
     const observation = doc.getPlannedItems().find((p) => p.kind === "observation");
     expect(observation?.code).toStrictEqual({});
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE);
   });
 
   it("pins the planned-medication matrix: what is read, and what is said about it", () => {
@@ -3191,9 +3303,11 @@ describe("clinical entries, the drug slot on a Planned Medication Activity", () 
     const arms = material(`<code code="${LISINOPRIL}" codeSystem="${RXNORM}"/>`);
     const xml = buildCcda({ sections: planned(arms) });
 
-    expect(codes(parseCcda(xml).warnings)).not.toContain(WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
+    expect(codes(parseCcda(xml).warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID,
+    );
     const checked = parseCcda(xml, { terminology: rejecting });
-    expect(codes(checked.warnings)).toContain(WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
+    expect(codes(checked.warnings)).toContain(CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
     // Surfaced, never coerced: the code itself is untouched.
     expect(checked.getPlannedItems().find((i) => i.kind === "medicationActivity")?.code?.code).toBe(
       LISINOPRIL,
@@ -3535,7 +3649,7 @@ describe("clinical entries, a Planned Immunization Activity", () => {
     expect(items).toHaveLength(1);
     expect(items[0]?.kind).toBe("medicationActivity");
     expect(items[0]?.code?.code).toBe(FLU_PF);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
   });
 
   it("flags a planned immunization sitting outside the Plan of Treatment", () => {
@@ -3552,9 +3666,11 @@ describe("clinical entries, a Planned Immunization Activity", () => {
       '<templateId root="2.16.840.1.113883.10.20.22.4.120"/>',
     );
     const doc = parseCcda(buildCcda({ sections: misplaced }));
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_SECTION_PLACEMENT_SUSPECT);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_SECTION_PLACEMENT_SUSPECT);
     // A profile may quiet it: this is placement, not a lost or mis-read product.
-    expect(SAFETY_CRITICAL_CODES.has(WARNING_CODES.CCDA_SECTION_PLACEMENT_SUSPECT)).toBe(false);
+    expect(SAFETY_CRITICAL_CODES.has(CCDA_WARNING_CODES.CCDA_SECTION_PLACEMENT_SUSPECT)).toBe(
+      false,
+    );
   });
 
   it("builds a Planned Immunization Activity that parses back to the same vaccine", () => {
@@ -3948,8 +4064,8 @@ describe("clinical entries, planned entries nested in a Planned Intervention Act
     // No code is selected: nothing in the document ranks the arms, exactly as at
     // the direct-entry call site.
     expect(item?.code).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
   });
 
   it("slot-checks a nested planned vaccine at the vaccine binding, CVX only", () => {
@@ -3967,7 +4083,7 @@ describe("clinical entries, planned entries nested in a Planned Intervention Act
             </substanceAdministration>`;
     const doc = parseCcda(buildCcda({ sections: interventions(wrap([ndcVaccine])) }));
     expect(doc.getPlannedItems().map((i) => i.kind)).toStrictEqual(["immunizationActivity"]);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
   });
 
   it("keeps a direct entry and the intervention's components in document order", () => {

@@ -7,8 +7,8 @@ description: "How codes are read with their code system and provenance, how valu
 
 # Code systems and provenance
 
-Slot validation (`checkCodeSlot`, exported OIDs `SNOMED_CT` / `RXNORM` / `ICD10_CM` / `NDC` / `UNII` /
-`NCI_ROUTE` / …) is **structural recognition only**: it checks that a coded value's `@codeSystem` OID
+Slot validation (`checkCodeSlot`, exported OIDs `SNOMED_CT_OID` / `RXNORM_OID` / `ICD10_CM_OID` / `NDC_OID` / `UNII_OID` /
+`NCI_ROUTE_OID` / …) is **structural recognition only**: it checks that a coded value's `@codeSystem` OID
 is one expected for its slot and flags a deprecated (ICD-9) or unexpected terminology. It deliberately
 does **not** verify that a code is a real member of its system: that needs licensed terminology
 content (SNOMED CT / RxNorm via UMLS), which this suite never bundles. The OIDs themselves are public
@@ -135,7 +135,7 @@ unknown, and this quantity is 10 mg. The parser flags it `CCDA_CONTRADICTORY_NUL
 so no profile can tolerate it) and **resolves the contradiction against the number**:
 
 ```ts runnable
-import { parseCcda, WARNING_CODES } from "@cosyte/ccda";
+import { parseCcda, CCDA_WARNING_CODES } from "@cosyte/ccda";
 
 // Synthetic progress note: invented patient, fake OIDs and ids.
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
@@ -182,7 +182,7 @@ dose?.value; // => undefined
 dose?.raw; // => "10"
 dose?.unit; // => "mg"
 dose?.nullFlavor; // => "UNK"
-doc.warnings.some((w) => w.code === WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR); // => true
+doc.warnings.some((w) => w.code === CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR); // => true
 ```
 
 `dose.value` is `undefined`, not 10.

@@ -16,7 +16,7 @@
  */
 
 import { CcdaProfileDefinitionError } from "../parser/errors.js";
-import { WARNING_CODES } from "../parser/warnings.js";
+import { CCDA_WARNING_CODES } from "../parser/warnings.js";
 
 import { isSafetyCriticalCode } from "./safety.js";
 import type { DefineCcdaProfileOptions, QuirkTolerance } from "./types.js";
@@ -41,7 +41,7 @@ const KNOWN_OPTION_KEYS: readonly string[] = [
  *
  * @internal
  */
-const ALL_WARNING_CODES: ReadonlySet<string> = new Set(Object.values(WARNING_CODES));
+const ALL_WARNING_CODES: ReadonlySet<string> = new Set(Object.values(CCDA_WARNING_CODES));
 
 /**
  * Iterative DP Levenshtein distance. Zero-dep, ≤15 LoC; used only for the
@@ -128,7 +128,7 @@ export function validateOptionKeys(opts: DefineCcdaProfileOptions): void {
 
 /**
  * Validate a `tolerate` list: every entry's `code` must be a real
- * {@link WarningCode}, must **not** be safety-critical, and must carry a
+ * {@link CcdaWarningCode}, must **not** be safety-critical, and must carry a
  * non-empty `rationale` (a tolerated deviation without a stated, grounded reason
  * is exactly the "invented quirk" the anti-invention rule forbids). Runs
  * post-merge so a tolerance inherited from a rogue parent is caught too.
@@ -144,7 +144,7 @@ export function validateTolerations(
       throw new CcdaProfileDefinitionError(
         "CCDA_PROFILE_UNKNOWN_WARNING_CODE",
         `Profile '${profileName}' tolerate entry has unknown warning code ${JSON.stringify(t.code)}. ` +
-          `Only codes in WARNING_CODES may be tolerated.`,
+          `Only codes in CCDA_WARNING_CODES may be tolerated.`,
         profileName,
       );
     }

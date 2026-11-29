@@ -45,7 +45,7 @@ import type { CcdaProfile } from "./types.js";
  *
  * @example
  * ```ts
- * import { parseCcda, ccdaProfiles, WARNING_CODES } from "@cosyte/ccda";
+ * import { parseCcda, ccdaProfiles, CCDA_WARNING_CODES } from "@cosyte/ccda";
  * const doc = parseCcda(r11OriginXml, { profile: ccdaProfiles.legacyR11 });
  * // the absent 2015-08-01 stamp arrives as an expected CCDA_PROFILE_QUIRK_APPLIED:
  * const unexpected = doc.warnings.filter((w) => w.expected !== true);

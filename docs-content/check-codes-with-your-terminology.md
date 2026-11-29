@@ -23,7 +23,7 @@ The adapter below is an in-process `Set`. It opens no socket, which is what make
 runnable here and what makes an adapter testable in your own suite.
 
 ```ts runnable
-import { parseCcda, WARNING_CODES, type TerminologyAdapter } from "@cosyte/ccda";
+import { parseCcda, CCDA_WARNING_CODES, type TerminologyAdapter } from "@cosyte/ccda";
 
 const SNOMED = "2.16.840.1.113883.6.96";
 
@@ -71,11 +71,11 @@ const ccd = (problemCode: string) => `<?xml version="1.0" encoding="UTF-8"?>
 
 // A code the adapter recognizes: no semantic warning.
 const clean = parseCcda(ccd("59621000"), { terminology: adapter });
-clean.warnings.some((w) => w.code === WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID); // => false
+clean.warnings.some((w) => w.code === CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID); // => false
 
 // A code it rejects: warned, and the document's own value is left exactly as it was.
 const flagged = parseCcda(ccd("99999999"), { terminology: adapter });
-flagged.warnings.some((w) => w.code === WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID); // => true
+flagged.warnings.some((w) => w.code === CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID); // => true
 flagged.getProblems()[0]?.problems[0]?.value?.code; // => "99999999"
 ```
 

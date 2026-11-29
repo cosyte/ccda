@@ -40,8 +40,8 @@ import { describe, it } from "vitest";
 
 import {
   CcdaParseError,
-  FATAL_CODES,
-  WARNING_CODES,
+  CCDA_FATAL_CODES,
+  CCDA_WARNING_CODES,
   applyProfile,
   ccdaProfiles,
   parseCcda,
@@ -70,13 +70,13 @@ import { checkProperty, propertyRun, propertyTimeout } from "./_property.js";
 /** Each test's budget, scaled to the depth `COSYTE_PROPERTY_RUNS` sets. */
 const TIMEOUT = propertyTimeout();
 
-const FATAL: ReadonlySet<string> = new Set(Object.values(FATAL_CODES));
-const KNOWN: ReadonlySet<string> = new Set(Object.values(WARNING_CODES));
+const FATAL: ReadonlySet<string> = new Set(Object.values(CCDA_FATAL_CODES));
+const KNOWN: ReadonlySet<string> = new Set(Object.values(CCDA_WARNING_CODES));
 
 /** The warnings `buildCcda` adds from its input, which no parse of the text can see. */
 const BUILD_ONLY: ReadonlySet<string> = new Set([
-  WARNING_CODES.CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME,
-  WARNING_CODES.CCDA_MISSING_SELF_CARE_ACTIVITY,
+  CCDA_WARNING_CODES.CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME,
+  CCDA_WARNING_CODES.CCDA_MISSING_SELF_CARE_ACTIVITY,
 ]);
 
 /**
@@ -87,12 +87,12 @@ const BUILD_ONLY: ReadonlySet<string> = new Set([
  */
 const ADVISORY: ReadonlySet<string> = new Set([
   ...BUILD_ONLY,
-  WARNING_CODES.CCDA_MISSING_DOSE_QUANTITY,
-  WARNING_CODES.CCDA_MISSING_ROUTE_CODE,
-  WARNING_CODES.CCDA_IMMUNIZATION_REFUSED,
-  WARNING_CODES.CCDA_SMOKING_STATUS_UNKNOWN,
-  WARNING_CODES.CCDA_SMOKING_STATUS_CODE_UNRECOGNIZED,
-  WARNING_CODES.CCDA_ALLERGEN_GRANULARITY_SUSPECT,
+  CCDA_WARNING_CODES.CCDA_MISSING_DOSE_QUANTITY,
+  CCDA_WARNING_CODES.CCDA_MISSING_ROUTE_CODE,
+  CCDA_WARNING_CODES.CCDA_IMMUNIZATION_REFUSED,
+  CCDA_WARNING_CODES.CCDA_SMOKING_STATUS_UNKNOWN,
+  CCDA_WARNING_CODES.CCDA_SMOKING_STATUS_CODE_UNRECOGNIZED,
+  CCDA_WARNING_CODES.CCDA_ALLERGEN_GRANULARITY_SUSPECT,
 ]);
 
 /** The built-in profiles. */
@@ -185,7 +185,7 @@ describe("property: round trip", () => {
           const codes = (ws: unknown): string[] =>
             (ws as CcdaDocument["warnings"])
               .map((w) => w.code)
-              .filter((c) => c !== WARNING_CODES.CCDA_ENCODING_BOM_STRIPPED);
+              .filter((c) => c !== CCDA_WARNING_CODES.CCDA_ENCODING_BOM_STRIPPED);
           assert.deepStrictEqual(codes(secondWarnings), codes(firstWarnings));
           // From the serialized form on, the round trip is exact.
           assert.deepStrictEqual(model(third), model(second));

@@ -18,17 +18,17 @@ warning can be downgraded to `CCDA_PROFILE_QUIRK_APPLIED` by a profile that expe
 `{ strict: true }`, `parseCcda` throws the first warning that no profile expected as a
 `CcdaParseError` carrying that warning's code.
 
-The sample below holds this page to the code: it fails when a code is added to `WARNING_CODES` or
-`FATAL_CODES`, or when `SAFETY_CRITICAL_CODES` changes, until the page is brought up to date.
+The sample below holds this page to the code: it fails when a code is added to `CCDA_WARNING_CODES` or
+`CCDA_FATAL_CODES`, or when `SAFETY_CRITICAL_CODES` changes, until the page is brought up to date.
 
 ```ts runnable
-import { FATAL_CODES, SAFETY_CRITICAL_CODES, WARNING_CODES } from "@cosyte/ccda";
+import { CCDA_FATAL_CODES, SAFETY_CRITICAL_CODES, CCDA_WARNING_CODES } from "@cosyte/ccda";
 
-Object.keys(WARNING_CODES).length; // => 54
-Object.keys(FATAL_CODES).length; // => 7
+Object.keys(CCDA_WARNING_CODES).length; // => 54
+Object.keys(CCDA_FATAL_CODES).length; // => 7
 SAFETY_CRITICAL_CODES.size; // => 28
 
-Object.keys(FATAL_CODES).join(","); // => "CCDA_XXE_OR_DTD_PRESENT,CCDA_ENTITY_EXPANSION_LIMIT,CCDA_INPUT_SIZE_LIMIT_EXCEEDED,CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED,CCDA_NODE_COUNT_LIMIT_EXCEEDED,CCDA_NOT_WELL_FORMED_XML,CCDA_NOT_A_CLINICAL_DOCUMENT"
+Object.keys(CCDA_FATAL_CODES).join(","); // => "CCDA_XXE_OR_DTD_PRESENT,CCDA_ENTITY_EXPANSION_LIMIT,CCDA_INPUT_SIZE_LIMIT_EXCEEDED,CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED,CCDA_NODE_COUNT_LIMIT_EXCEEDED,CCDA_NOT_WELL_FORMED_XML,CCDA_NOT_A_CLINICAL_DOCUMENT"
 ```
 
 ## Fatal codes
@@ -211,6 +211,6 @@ you passed.
 - [Apply a vendor profile](./apply-a-vendor-profile.md), to quiet the ones a sender is known for.
 - [Tolerance and the warning model](./spec-notes-tolerance.md), on why a deviation is a warning and
   not an error.
-- [`WARNING_CODES`](./api/src.md#warning_codes), [`FATAL_CODES`](./api/src.md#fatal_codes),
+- [`CCDA_WARNING_CODES`](./api/src.md#ccda_warning_codes), [`CCDA_FATAL_CODES`](./api/src.md#ccda_fatal_codes),
   [`SAFETY_CRITICAL_CODES`](./api/src.md#safety_critical_codes) and
   [`CcdaEditError`](./api/src.md#ccdaediterror) in the API reference.

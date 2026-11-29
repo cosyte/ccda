@@ -1,5 +1,5 @@
 /**
- * The safety spine of the profile subsystem: the set of {@link WarningCode}s a
+ * The safety spine of the profile subsystem: the set of {@link CcdaWarningCode}s a
  * profile is **forbidden** to tolerate. A vendor profile exists to quiet known,
  * benign structural/version/deprecation noise, never to hide a deviation that
  * could change a clinical reading. Every code below flags a **safety-critical**
@@ -17,7 +17,7 @@
  * start throwing, a loud, reviewable failure).
  */
 
-import { WARNING_CODES, type WarningCode } from "../parser/warnings.js";
+import { CCDA_WARNING_CODES, type CcdaWarningCode } from "../parser/warnings.js";
 
 /**
  * Build a genuinely immutable `ReadonlySet` view over a fixed list of values.
@@ -72,10 +72,10 @@ function immutableSet<T>(values: readonly T[]): ReadonlySet<T> {
  * console.log(SAFETY_CRITICAL_CODES.has("CCDA_MISSING_DOSE_QUANTITY")); // true
  * ```
  */
-export const SAFETY_CRITICAL_CODES: ReadonlySet<WarningCode> = immutableSet<WarningCode>([
+export const SAFETY_CRITICAL_CODES: ReadonlySet<CcdaWarningCode> = immutableSet<CcdaWarningCode>([
   // Patient identity, wrong patient is catastrophic.
-  WARNING_CODES.CCDA_MISSING_ASSIGNING_AUTHORITY,
-  WARNING_CODES.CCDA_MULTIPLE_RECORD_TARGETS,
+  CCDA_WARNING_CODES.CCDA_MISSING_ASSIGNING_AUTHORITY,
+  CCDA_WARNING_CODES.CCDA_MULTIPLE_RECORD_TARGETS,
   // Whose data this is. A <subject> declaration on a section or a clinical
   // statement overrides the document's record target for everything it governs
   // (CDA R2 "primary target of the entries recorded in a section"), so the
@@ -98,28 +98,28 @@ export const SAFETY_CRITICAL_CODES: ReadonlySet<WarningCode> = immutableSet<Warn
   // cited. That Section.subject is 0..1 and conducts to the entries it governs
   // is base CDA R2 structure plus C-CDA's context-conduction rule, and the
   // classification rests on the harm ordering this file encodes.
-  WARNING_CODES.CCDA_SUBJECT_CONTEXT_OVERRIDE,
+  CCDA_WARNING_CODES.CCDA_SUBJECT_CONTEXT_OVERRIDE,
   // Allergy safety, the negation/granularity distinctions must never be quieted.
-  WARNING_CODES.CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS,
-  WARNING_CODES.CCDA_ALLERGEN_GRANULARITY_SUSPECT,
+  CCDA_WARNING_CODES.CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS,
+  CCDA_WARNING_CODES.CCDA_ALLERGEN_GRANULARITY_SUSPECT,
   // Medication safety, dose / route / timing.
-  WARNING_CODES.CCDA_MISSING_DOSE_QUANTITY,
-  WARNING_CODES.CCDA_MISSING_ROUTE_CODE,
-  WARNING_CODES.CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED,
+  CCDA_WARNING_CODES.CCDA_MISSING_DOSE_QUANTITY,
+  CCDA_WARNING_CODES.CCDA_MISSING_ROUTE_CODE,
+  CCDA_WARNING_CODES.CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED,
   // Results / vitals units, a wrong unit silently corrupts the value.
-  WARNING_CODES.CCDA_NON_UCUM_UNIT,
-  WARNING_CODES.CCDA_UCUM_CASE_SUSPECT,
-  WARNING_CODES.CCDA_MISSING_UNIT_ON_PQ,
+  CCDA_WARNING_CODES.CCDA_NON_UCUM_UNIT,
+  CCDA_WARNING_CODES.CCDA_UCUM_CASE_SUSPECT,
+  CCDA_WARNING_CODES.CCDA_MISSING_UNIT_ON_PQ,
   // Value integrity, code↔narrative disagreement and unmodeled value types.
-  WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH,
-  WARNING_CODES.CCDA_NARRATIVE_REFERENCE_BROKEN,
-  WARNING_CODES.CCDA_RESULT_VALUE_TYPE_UNHANDLED,
+  CCDA_WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH,
+  CCDA_WARNING_CODES.CCDA_NARRATIVE_REFERENCE_BROKEN,
+  CCDA_WARNING_CODES.CCDA_RESULT_VALUE_TYPE_UNHANDLED,
   // Wrong/unknown code system for a clinical slot, the same "can't vouch for
   // this code" harm family as CCDA_CODE_NARRATIVE_MISMATCH; fires on the
   // problem / medication / allergen / route / vaccine slots. Distinct from
   // CCDA_DEPRECATED_CODE_SYSTEM (a *known* legacy system with preserved meaning,
   // which is defensibly tolerable), this is an *unexpected/wrong* one.
-  WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM,
+  CCDA_WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM,
   // No code system at all on an asserted code, strictly worse than
   // CCDA_UNEXPECTED_CODE_SYSTEM: there the system is wrong but known, so a reader
   // can still tell what was meant; here the symbol names no terminology, and
@@ -133,7 +133,7 @@ export const SAFETY_CRITICAL_CODES: ReadonlySet<WarningCode> = immutableSet<Warn
   // The classification rests on the harm ordering above, which is what this
   // set has always encoded, per the "when clinical bearing is ambiguous it
   // belongs here" rule in this file's header.
-  WARNING_CODES.CCDA_MISSING_CODE_SYSTEM,
+  CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM,
   // The mirror of CCDA_MISSING_CODE_SYSTEM: a coded slot that is present but names
   // no symbol and declares no nullFlavor. A system without a code identifies a
   // concept no better than a code without a system, and the missing
@@ -144,13 +144,13 @@ export const SAFETY_CRITICAL_CODES: ReadonlySet<WarningCode> = immutableSet<Warn
   // transformation. It is also effectively the lone signal: with no symbol there
   // is nothing for a TerminologyAdapter to recognise, so CCDA_SEMANTIC_CODE_INVALID
   // is not a signal that can be relied on behind it.
-  WARNING_CODES.CCDA_MISSING_CODE_VALUE,
+  CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE,
   // A substanceAdministration with no coded product on any arm the parser
   // reads: the drug or vaccine identity itself is missing. Strictly worse than
   // CCDA_MISSING_DOSE_QUANTITY (already here), which loses how much of a known
   // drug; this loses *which drug*, while dose, route and timing survive and
   // make the record look complete. Never tolerable.
-  WARNING_CODES.CCDA_MISSING_PRODUCT_CODE,
+  CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE,
   // One manufacturedProduct whose arms name different drugs: both arms of the
   // CDA R2 choice, or a repeated arm of one kind. An arm names its @code when it
   // asserts one, and otherwise the codings its <translation> alternates assert
@@ -172,7 +172,7 @@ export const SAFETY_CRITICAL_CODES: ReadonlySet<WarningCode> = immutableSet<Warn
   // is cited; that ManufacturedProduct models one participant rather than two
   // is base CDA R2 structure, and the classification rests on the harm
   // ordering.
-  WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+  CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
   // No manufacturedProduct arm asserts a primary @code and the product is named
   // only in a <translation> alternate (the nullFlavor="OTH" plus <translation>
   // idiom). Selection reads primaries only, deliberately, so the product slot
@@ -192,7 +192,7 @@ export const SAFETY_CRITICAL_CODES: ReadonlySet<WarningCode> = immutableSet<Warn
   // normative SHALL is cited. That a <translation> carries an alternate coding
   // of the same concept is v3 datatype semantics, and the classification rests
   // on the harm ordering.
-  WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+  CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
   // One product arm carrying more than one <code>, which CDA R2 models as at
   // most one per arm. Here and NOT with CCDA_MEDICATION_PRODUCT_ARM_REPEATED, which
   // is tolerable, and the difference is selection. With two ARMS the one naming
@@ -217,7 +217,7 @@ export const SAFETY_CRITICAL_CODES: ReadonlySet<WarningCode> = immutableSet<Warn
   // normative SHALL is cited. That Material.code and LabeledDrug.code are each
   // 0..1 is base CDA R2 structure, and the classification rests on the harm
   // ordering.
-  WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
+  CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
   // A nullFlavor asserted beside a populated value, e.g. a doseQuantity that
   // says both "unknown" and "10 mg". The document contradicts itself, and of
   // the two readings the reassuring one is the one that can hurt a patient,
@@ -232,20 +232,20 @@ export const SAFETY_CRITICAL_CODES: ReadonlySet<WarningCode> = immutableSet<Warn
   // schema declares nullFlavor and the value attributes independently. The
   // classification rests on v3 datatype semantics (a nullFlavor marks an
   // exceptional value, one with no proper value) and on the harm ordering.
-  WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
+  CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
   // A malformed HL7 v3 datetime, medication timing / problem active-vs-
   // resolved (effectiveTime) is safety-critical, and the parsed date is
   // *already dropped* on malformation, so this warning is the only surviving
   // signal that a datetime was lost. Never quiet the lone signal.
-  WARNING_CODES.CCDA_MALFORMED_DATETIME,
+  CCDA_WARNING_CODES.CCDA_MALFORMED_DATETIME,
   // Status / mood, active-vs-resolved and planned-vs-performed conflation.
-  WARNING_CODES.CCDA_PROBLEM_STATUS_INDETERMINATE,
-  WARNING_CODES.CCDA_PLANNED_VS_PERFORMED_AMBIGUOUS,
-  WARNING_CODES.CCDA_PROCEDURE_MOOD_UNEXPECTED,
+  CCDA_WARNING_CODES.CCDA_PROBLEM_STATUS_INDETERMINATE,
+  CCDA_WARNING_CODES.CCDA_PLANNED_VS_PERFORMED_AMBIGUOUS,
+  CCDA_WARNING_CODES.CCDA_PROCEDURE_MOOD_UNEXPECTED,
   // Conformance floor, a missing SHALL section is a real gap, not vendor noise.
-  WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING,
+  CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING,
   // The profile marker itself is not a tolerable deviation.
-  WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED,
+  CCDA_WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED,
 ]);
 
 /**
@@ -259,6 +259,6 @@ export const SAFETY_CRITICAL_CODES: ReadonlySet<WarningCode> = immutableSet<Warn
  * console.log(isSafetyCriticalCode("CCDA_CODE_NARRATIVE_MISMATCH")); // true
  * ```
  */
-export function isSafetyCriticalCode(code: WarningCode): boolean {
+export function isSafetyCriticalCode(code: CcdaWarningCode): boolean {
   return SAFETY_CRITICAL_CODES.has(code);
 }

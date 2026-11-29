@@ -27,7 +27,7 @@ import {
   parseCcda,
   type TerminologyAdapter,
   type TerminologyCoding,
-  WARNING_CODES,
+  CCDA_WARNING_CODES,
 } from "@cosyte/ccda";
 
 import { SYNTHETIC_CCD } from "./data/ccd.js";
@@ -65,7 +65,7 @@ const adapter: TerminologyAdapter = {
 };
 
 const isSemanticWarning = (code: string): boolean =>
-  code === WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID;
+  code === CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID;
 
 // Read 1: every code the adapter covers is known, and the route's NCI Thesaurus code is outside
 // what it covers, so nothing is raised.

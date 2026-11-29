@@ -28,7 +28,7 @@ import {
   type ValueSetSource,
   valueSetBinding,
   valueSetBindings,
-  WARNING_CODES,
+  CCDA_WARNING_CODES,
 } from "@cosyte/ccda";
 
 import { SYNTHETIC_CCD } from "./data/ccd.js";
@@ -65,7 +65,7 @@ const swapped = SYNTHETIC_CCD.replace('code="C38288"', 'code="C38276"');
 assert.notEqual(swapped, SYNTHETIC_CCD);
 const flagged = parseCcda(swapped, { valueSets });
 const violation = flagged.warnings.find(
-  (w) => w.code === WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED,
+  (w) => w.code === CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED,
 );
 console.log(
   `Route swapped: ${String(violation?.code)} for ${String(violation?.valueSet)}, ` +
@@ -81,13 +81,13 @@ assert.equal(unchecked.warnings.length, 0);
 // The route passed. The medication and vaccine value sets are not held, so each is reported,
 // never assumed fine.
 assert.deepEqual(codesOf(asWritten), [
-  WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED,
-  WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED,
+  CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED,
+  CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED,
 ]);
 assert.equal(violation?.valueSet, ROUTE_VALUE_SET);
 assert.equal(violation?.valueSetRelease, RELEASE);
 assert.equal(keptRoute, "C38276");
 assert.equal(
-  codesOf(flagged).filter((c) => c === WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED).length,
+  codesOf(flagged).filter((c) => c === CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED).length,
   1,
 );

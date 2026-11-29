@@ -1,6 +1,6 @@
 /**
  * Tier-2 warning registry and factories for the `@cosyte/ccda` parser
- * pipeline. Consumers compare `warning.code === WARNING_CODES.<CODE>` to
+ * pipeline. Consumers compare `warning.code === CCDA_WARNING_CODES.<CODE>` to
  * narrow and react; the parser uses the factories here to construct every
  * warning it emits so that messages, payload shape, and positional context
  * stay consistent across stages.
@@ -30,26 +30,27 @@
  */
 
 import { CCDA_CONFORMANCE_RELEASE, CCDA_RELEASE_STAMPS, SECTION_KEYS } from "./templates.js";
+import { unprefixedKeys, type UnprefixedKeys } from "./legacy-codes.js";
 import type { CcdaPosition } from "./types.js";
 
 /**
  * Stable string codes for every Tier-2 warning the parser may emit. The
  * registry is typed `as const` so TypeScript infers the exact string
- * literal union for `WarningCode`, there is zero runtime cost and no
+ * literal union for `CcdaWarningCode`, there is zero runtime cost and no
  * magic-string comparisons for consumers. Each code is its own value
  * (`key === value`) so the set survives `Object.values(...)` into a snapshot
  * tripwire. Renaming a code is a **breaking change**.
  *
  * @example
  * ```ts
- * import { parseCcda, WARNING_CODES } from "@cosyte/ccda";
+ * import { parseCcda, CCDA_WARNING_CODES } from "@cosyte/ccda";
  * const doc = parseCcda(raw);
- * if (doc.warnings.some((w) => w.code === WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE)) {
+ * if (doc.warnings.some((w) => w.code === CCDA_WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE)) {
  *   // handle an unrecognized document type
  * }
  * ```
  */
-export const WARNING_CODES = {
+export const CCDA_WARNING_CODES = {
   CCDA_UNKNOWN_DOCUMENT_TEMPLATE: "CCDA_UNKNOWN_DOCUMENT_TEMPLATE",
   CCDA_MISSING_TEMPLATE_ID: "CCDA_MISSING_TEMPLATE_ID",
   CCDA_TEMPLATE_EXTENSION_ABSENT: "CCDA_TEMPLATE_EXTENSION_ABSENT",
@@ -108,15 +109,15 @@ export const WARNING_CODES = {
 
 /**
  * Discriminant type for `CcdaWarning.code`. Narrowing a warning by this code
- * guarantees a typo-free comparison against the `WARNING_CODES` registry. The
+ * guarantees a typo-free comparison against the `CCDA_WARNING_CODES` registry. The
  * set is open: a release may add a code, so a `switch` over it keeps a
  * `default` branch.
  *
  * @example
  * ```ts
- * import type { CcdaWarning, WarningCode } from "@cosyte/ccda";
+ * import type { CcdaWarning, CcdaWarningCode } from "@cosyte/ccda";
  * function describe(w: CcdaWarning): string {
- *   const code: WarningCode = w.code;
+ *   const code: CcdaWarningCode = w.code;
  *   switch (code) {
  *     case "CCDA_UNKNOWN_DOCUMENT_TEMPLATE":
  *       return "unrecognized document type";
@@ -126,7 +127,36 @@ export const WARNING_CODES = {
  * }
  * ```
  */
-export type WarningCode = (typeof WARNING_CODES)[keyof typeof WARNING_CODES];
+export type CcdaWarningCode = (typeof CCDA_WARNING_CODES)[keyof typeof CCDA_WARNING_CODES];
+
+/**
+ * The warning codes keyed by their names before the `CCDA_` prefix, each holding the current code:
+ * `WARNING_CODES.MISSING_DOSE_QUANTITY` is `"CCDA_MISSING_DOSE_QUANTITY"`.
+ *
+ * @deprecated Use {@link CCDA_WARNING_CODES}, whose keys carry the prefix. Removed in the next
+ * minor release.
+ *
+ * @example
+ * ```ts
+ * import { WARNING_CODES } from "@cosyte/ccda";
+ * WARNING_CODES.MISSING_DOSE_QUANTITY; // "CCDA_MISSING_DOSE_QUANTITY"
+ * ```
+ */
+export const WARNING_CODES: UnprefixedKeys<typeof CCDA_WARNING_CODES> =
+  unprefixedKeys(CCDA_WARNING_CODES);
+
+/**
+ * The old name of {@link CcdaWarningCode}.
+ *
+ * @deprecated Use {@link CcdaWarningCode}. Removed in the next minor release.
+ *
+ * @example
+ * ```ts
+ * import type { WarningCode } from "@cosyte/ccda";
+ * const code: WarningCode = "CCDA_MISSING_DOSE_QUANTITY";
+ * ```
+ */
+export type WarningCode = CcdaWarningCode;
 
 /**
  * Data shape for every Tier-2 warning emitted by the parser. Warnings are
@@ -145,7 +175,7 @@ export type WarningCode = (typeof WARNING_CODES)[keyof typeof WARNING_CODES];
  * ```
  */
 export interface CcdaWarning {
-  readonly code: WarningCode;
+  readonly code: CcdaWarningCode;
   readonly message: string;
   readonly position: CcdaPosition;
   /**
@@ -159,15 +189,15 @@ export interface CcdaWarning {
   /** The name of the {@link CcdaProfile} that tolerated this warning, when `expected`. */
   readonly profile?: string;
   /**
-   * When `code` is {@link WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED}, the original
+   * When `code` is {@link CCDA_WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED}, the original
    * warning code the profile tolerated, so the specific deviation
    * (`CCDA_DEPRECATED_LOINC`, `CCDA_TEMPLATE_EXTENSION_ABSENT`, …) is never lost, only
    * re-badged as expected.
    */
-  readonly toleratedCode?: WarningCode;
+  readonly toleratedCode?: CcdaWarningCode;
   /**
-   * When `code` is {@link WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED} or
-   * {@link WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED}, the OID of the value
+   * When `code` is {@link CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED} or
+   * {@link CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED}, the OID of the value
    * set the slot's C-CDA binding names.
    *
    * It is a member of {@link BOUND_VALUE_SETS}, a closed list this module owns,
@@ -179,8 +209,8 @@ export interface CcdaWarning {
    */
   readonly valueSet?: BoundValueSet;
   /**
-   * When `code` is {@link WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED} or
-   * {@link WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED}, the release the
+   * When `code` is {@link CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED} or
+   * {@link CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED}, the release the
    * supplying {@link ValueSetSource} declared for the package it answered from.
    *
    * C-CDA states that any valid expansion of a value set is conformant against a
@@ -343,7 +373,7 @@ export type UnmodeledPlanEntry = (typeof UNMODELED_PLAN_ENTRIES)[number];
 
 /**
  * The frozen message registry: every string this module can put on a
- * `CcdaWarning.message`, one entry per {@link WarningCode}.
+ * `CcdaWarning.message`, one entry per {@link CcdaWarningCode}.
  *
  * Six codes additionally carry a per-{@link CodeSlot} variant, two a
  * per-section-key variant, one a per-datatype variant, one a per-release-stamp
@@ -354,7 +384,7 @@ export type UnmodeledPlanEntry = (typeof UNMODELED_PLAN_ENTRIES)[number];
  *
  * @internal
  */
-export const WARNING_MESSAGES: Readonly<Record<WarningCode, string>> = Object.freeze({
+export const WARNING_MESSAGES: Readonly<Record<CcdaWarningCode, string>> = Object.freeze({
   CCDA_UNKNOWN_DOCUMENT_TEMPLATE:
     "The root templateId set names no recognized C-CDA R2.1 document type; parsed as a generic ClinicalDocument.",
   CCDA_MISSING_TEMPLATE_ID:
@@ -695,7 +725,7 @@ export const ALL_WARNING_MESSAGES: ReadonlySet<string> = new Set([
  */
 export function unknownDocumentTemplate(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE,
+    code: CCDA_WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE,
     message: WARNING_MESSAGES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE,
     position,
   };
@@ -716,7 +746,7 @@ export function unknownDocumentTemplate(position: CcdaPosition): CcdaWarning {
  */
 export function missingTemplateId(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_MISSING_TEMPLATE_ID,
+    code: CCDA_WARNING_CODES.CCDA_MISSING_TEMPLATE_ID,
     message: WARNING_MESSAGES.CCDA_MISSING_TEMPLATE_ID,
     position,
   };
@@ -740,7 +770,7 @@ export function missingTemplateId(position: CcdaPosition): CcdaWarning {
  */
 export function missingEntryTemplateId(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_MISSING_TEMPLATE_ID,
+    code: CCDA_WARNING_CODES.CCDA_MISSING_TEMPLATE_ID,
     message: MISSING_TEMPLATE_ID_ON_ENTRY,
     position,
   };
@@ -762,7 +792,7 @@ export function missingEntryTemplateId(position: CcdaPosition): CcdaWarning {
  */
 export function templateExtensionAbsent(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
+    code: CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
     message: WARNING_MESSAGES.CCDA_TEMPLATE_EXTENSION_ABSENT,
     position,
   };
@@ -805,7 +835,7 @@ export function templateExtensionUnmodeledRelease(
   stamp: string,
 ): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+    code: CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
     message: variant(
       TEMPLATE_EXTENSION_UNMODELED_RELEASE_BY_STAMP,
       stamp,
@@ -844,7 +874,7 @@ export function templateExtensionUnmodeledRelease(
  */
 export function requiredSectionsNotEvaluated(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED,
+    code: CCDA_WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED,
     message: WARNING_MESSAGES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED,
     position,
   };
@@ -866,7 +896,7 @@ export function requiredSectionsNotEvaluated(position: CcdaPosition): CcdaWarnin
  */
 export function unknownSectionCode(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_UNKNOWN_SECTION_CODE,
+    code: CCDA_WARNING_CODES.CCDA_UNKNOWN_SECTION_CODE,
     message: WARNING_MESSAGES.CCDA_UNKNOWN_SECTION_CODE,
     position,
   };
@@ -887,7 +917,7 @@ export function unknownSectionCode(position: CcdaPosition): CcdaWarning {
  */
 export function sectionMatchedByLoincFallback(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK,
+    code: CCDA_WARNING_CODES.CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK,
     message: WARNING_MESSAGES.CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK,
     position,
   };
@@ -909,7 +939,7 @@ export function sectionMatchedByLoincFallback(position: CcdaPosition): CcdaWarni
  */
 export function invalidNullFlavor(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_INVALID_NULL_FLAVOR,
+    code: CCDA_WARNING_CODES.CCDA_INVALID_NULL_FLAVOR,
     message: WARNING_MESSAGES.CCDA_INVALID_NULL_FLAVOR,
     position,
   };
@@ -958,7 +988,7 @@ export function invalidNullFlavor(position: CcdaPosition): CcdaWarning {
  */
 export function contradictoryNullFlavor(position: CcdaPosition, datatype: string): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
+    code: CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
     message: variant(
       CONTRADICTORY_NULL_FLAVOR_BY_DATATYPE,
       datatype,
@@ -994,7 +1024,7 @@ export function contradictoryNullFlavor(position: CcdaPosition, datatype: string
  */
 export function unknownNamespacePrefix(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_UNKNOWN_NAMESPACE_PREFIX,
+    code: CCDA_WARNING_CODES.CCDA_UNKNOWN_NAMESPACE_PREFIX,
     message: WARNING_MESSAGES.CCDA_UNKNOWN_NAMESPACE_PREFIX,
     position,
   };
@@ -1016,7 +1046,7 @@ export function unknownNamespacePrefix(position: CcdaPosition): CcdaWarning {
  */
 export function malformedDateTime(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_MALFORMED_DATETIME,
+    code: CCDA_WARNING_CODES.CCDA_MALFORMED_DATETIME,
     message: WARNING_MESSAGES.CCDA_MALFORMED_DATETIME,
     position,
   };
@@ -1037,7 +1067,7 @@ export function malformedDateTime(position: CcdaPosition): CcdaWarning {
  */
 export function multipleRecordTargets(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_MULTIPLE_RECORD_TARGETS,
+    code: CCDA_WARNING_CODES.CCDA_MULTIPLE_RECORD_TARGETS,
     message: WARNING_MESSAGES.CCDA_MULTIPLE_RECORD_TARGETS,
     position,
   };
@@ -1058,7 +1088,7 @@ export function multipleRecordTargets(position: CcdaPosition): CcdaWarning {
  */
 export function missingAssigningAuthority(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_MISSING_ASSIGNING_AUTHORITY,
+    code: CCDA_WARNING_CODES.CCDA_MISSING_ASSIGNING_AUTHORITY,
     message: WARNING_MESSAGES.CCDA_MISSING_ASSIGNING_AUTHORITY,
     position,
   };
@@ -1097,7 +1127,7 @@ export function missingAssigningAuthority(position: CcdaPosition): CcdaWarning {
  */
 export function unidentifiedAuthor(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_UNIDENTIFIED_AUTHOR,
+    code: CCDA_WARNING_CODES.CCDA_UNIDENTIFIED_AUTHOR,
     message: WARNING_MESSAGES.CCDA_UNIDENTIFIED_AUTHOR,
     position,
   };
@@ -1118,7 +1148,7 @@ export function unidentifiedAuthor(position: CcdaPosition): CcdaWarning {
  */
 export function encodingBomStripped(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_ENCODING_BOM_STRIPPED,
+    code: CCDA_WARNING_CODES.CCDA_ENCODING_BOM_STRIPPED,
     message: WARNING_MESSAGES.CCDA_ENCODING_BOM_STRIPPED,
     position,
   };
@@ -1140,7 +1170,7 @@ export function encodingBomStripped(position: CcdaPosition): CcdaWarning {
  */
 export function negationVsNullFlavorAmbiguous(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS,
+    code: CCDA_WARNING_CODES.CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS,
     message: WARNING_MESSAGES.CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS,
     position,
   };
@@ -1162,7 +1192,7 @@ export function negationVsNullFlavorAmbiguous(position: CcdaPosition): CcdaWarni
  */
 export function allergenGranularitySuspect(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_ALLERGEN_GRANULARITY_SUSPECT,
+    code: CCDA_WARNING_CODES.CCDA_ALLERGEN_GRANULARITY_SUSPECT,
     message: WARNING_MESSAGES.CCDA_ALLERGEN_GRANULARITY_SUSPECT,
     position,
   };
@@ -1184,7 +1214,7 @@ export function allergenGranularitySuspect(position: CcdaPosition): CcdaWarning 
  */
 export function codeNarrativeMismatch(position: CcdaPosition, slot: NarrativeSlot): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH,
+    code: CCDA_WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH,
     message: variant(
       CODE_NARRATIVE_MISMATCH_BY_SLOT,
       slot,
@@ -1210,7 +1240,7 @@ export function codeNarrativeMismatch(position: CcdaPosition, slot: NarrativeSlo
  */
 export function narrativeReferenceBroken(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_NARRATIVE_REFERENCE_BROKEN,
+    code: CCDA_WARNING_CODES.CCDA_NARRATIVE_REFERENCE_BROKEN,
     message: WARNING_MESSAGES.CCDA_NARRATIVE_REFERENCE_BROKEN,
     position,
   };
@@ -1232,7 +1262,7 @@ export function narrativeReferenceBroken(position: CcdaPosition): CcdaWarning {
  */
 export function unexpectedCodeSystem(position: CcdaPosition, slot: CodeSlot): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM,
+    code: CCDA_WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM,
     message: variant(
       UNEXPECTED_CODE_SYSTEM_BY_SLOT,
       slot,
@@ -1257,7 +1287,7 @@ export function unexpectedCodeSystem(position: CcdaPosition, slot: CodeSlot): Cc
  */
 export function deprecatedCodeSystem(position: CcdaPosition, slot: CodeSlot): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_DEPRECATED_CODE_SYSTEM,
+    code: CCDA_WARNING_CODES.CCDA_DEPRECATED_CODE_SYSTEM,
     message: variant(
       DEPRECATED_CODE_SYSTEM_BY_SLOT,
       slot,
@@ -1297,7 +1327,7 @@ export function deprecatedCodeSystem(position: CcdaPosition, slot: CodeSlot): Cc
  */
 export function missingCodeSystem(position: CcdaPosition, slot: CodeSlot): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_MISSING_CODE_SYSTEM,
+    code: CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM,
     message: variant(MISSING_CODE_SYSTEM_BY_SLOT, slot, WARNING_MESSAGES.CCDA_MISSING_CODE_SYSTEM),
     position,
   };
@@ -1335,7 +1365,7 @@ export function missingCodeSystem(position: CcdaPosition, slot: CodeSlot): CcdaW
  */
 export function missingCodeValue(position: CcdaPosition, slot: CodeSlot): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_MISSING_CODE_VALUE,
+    code: CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE,
     message: variant(MISSING_CODE_VALUE_BY_SLOT, slot, WARNING_MESSAGES.CCDA_MISSING_CODE_VALUE),
     position,
   };
@@ -1371,7 +1401,7 @@ export function missingCodeValue(position: CcdaPosition, slot: CodeSlot): CcdaWa
  */
 export function missingProductCode(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_MISSING_PRODUCT_CODE,
+    code: CCDA_WARNING_CODES.CCDA_MISSING_PRODUCT_CODE,
     message: WARNING_MESSAGES.CCDA_MISSING_PRODUCT_CODE,
     position,
   };
@@ -1462,7 +1492,7 @@ export function missingProductCode(position: CcdaPosition): CcdaWarning {
  */
 export function medicationProductArmUnexpected(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED,
+    code: CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED,
     message: WARNING_MESSAGES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED,
     position,
   };
@@ -1573,7 +1603,7 @@ export function medicationProductArmUnexpected(position: CcdaPosition): CcdaWarn
  */
 export function medicationProductArmConflict(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+    code: CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
     message: WARNING_MESSAGES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
     position,
   };
@@ -1640,7 +1670,7 @@ export function medicationProductArmConflict(position: CcdaPosition): CcdaWarnin
  */
 export function medicationProductArmRepeated(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED,
+    code: CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED,
     message: WARNING_MESSAGES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED,
     position,
   };
@@ -1738,7 +1768,7 @@ export function medicationProductArmRepeated(position: CcdaPosition): CcdaWarnin
  */
 export function medicationProductCodeRepeated(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
+    code: CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
     message: WARNING_MESSAGES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
     position,
   };
@@ -1830,7 +1860,7 @@ export function medicationProductCodeTranslationOnly(
   onSelectedArm: boolean,
 ): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+    code: CCDA_WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
     message: onSelectedArm ? TRANSLATION_ONLY_BY_ARM.selected : TRANSLATION_ONLY_BY_ARM.otherArm,
     position,
   };
@@ -1851,7 +1881,7 @@ export function medicationProductCodeTranslationOnly(
  */
 export function missingDoseQuantity(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_MISSING_DOSE_QUANTITY,
+    code: CCDA_WARNING_CODES.CCDA_MISSING_DOSE_QUANTITY,
     message: WARNING_MESSAGES.CCDA_MISSING_DOSE_QUANTITY,
     position,
   };
@@ -1872,7 +1902,7 @@ export function missingDoseQuantity(position: CcdaPosition): CcdaWarning {
  */
 export function missingRouteCode(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_MISSING_ROUTE_CODE,
+    code: CCDA_WARNING_CODES.CCDA_MISSING_ROUTE_CODE,
     message: WARNING_MESSAGES.CCDA_MISSING_ROUTE_CODE,
     position,
   };
@@ -1895,7 +1925,7 @@ export function missingRouteCode(position: CcdaPosition): CcdaWarning {
  */
 export function multipleEffectiveTimesUnresolved(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED,
+    code: CCDA_WARNING_CODES.CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED,
     message: WARNING_MESSAGES.CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED,
     position,
   };
@@ -1917,7 +1947,7 @@ export function multipleEffectiveTimesUnresolved(position: CcdaPosition): CcdaWa
  */
 export function problemStatusIndeterminate(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_PROBLEM_STATUS_INDETERMINATE,
+    code: CCDA_WARNING_CODES.CCDA_PROBLEM_STATUS_INDETERMINATE,
     message: WARNING_MESSAGES.CCDA_PROBLEM_STATUS_INDETERMINATE,
     position,
   };
@@ -1942,7 +1972,7 @@ export function sectionPlacementSuspect(
   entryExpectedSection: string,
 ): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_SECTION_PLACEMENT_SUSPECT,
+    code: CCDA_WARNING_CODES.CCDA_SECTION_PLACEMENT_SUSPECT,
     message: variant(
       SECTION_PLACEMENT_SUSPECT_BY_SECTION,
       entryExpectedSection,
@@ -2000,7 +2030,7 @@ export function sectionPlacementSuspect(
  */
 export function subjectContextOverride(position: CcdaPosition, locus: SubjectLocus): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_SUBJECT_CONTEXT_OVERRIDE,
+    code: CCDA_WARNING_CODES.CCDA_SUBJECT_CONTEXT_OVERRIDE,
     message: variant(
       SUBJECT_CONTEXT_OVERRIDE_BY_LOCUS,
       locus,
@@ -2029,7 +2059,7 @@ export function subjectContextOverride(position: CcdaPosition, locus: SubjectLoc
  */
 export function nonUcumUnit(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_NON_UCUM_UNIT,
+    code: CCDA_WARNING_CODES.CCDA_NON_UCUM_UNIT,
     message: WARNING_MESSAGES.CCDA_NON_UCUM_UNIT,
     position,
   };
@@ -2051,7 +2081,7 @@ export function nonUcumUnit(position: CcdaPosition): CcdaWarning {
  */
 export function ucumCaseSuspect(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_UCUM_CASE_SUSPECT,
+    code: CCDA_WARNING_CODES.CCDA_UCUM_CASE_SUSPECT,
     message: WARNING_MESSAGES.CCDA_UCUM_CASE_SUSPECT,
     position,
   };
@@ -2073,7 +2103,7 @@ export function ucumCaseSuspect(position: CcdaPosition): CcdaWarning {
  */
 export function missingUnitOnPq(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_MISSING_UNIT_ON_PQ,
+    code: CCDA_WARNING_CODES.CCDA_MISSING_UNIT_ON_PQ,
     message: WARNING_MESSAGES.CCDA_MISSING_UNIT_ON_PQ,
     position,
   };
@@ -2095,7 +2125,7 @@ export function missingUnitOnPq(position: CcdaPosition): CcdaWarning {
  */
 export function freeTextReferenceRange(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_FREE_TEXT_REFERENCE_RANGE,
+    code: CCDA_WARNING_CODES.CCDA_FREE_TEXT_REFERENCE_RANGE,
     message: WARNING_MESSAGES.CCDA_FREE_TEXT_REFERENCE_RANGE,
     position,
   };
@@ -2122,7 +2152,7 @@ export function freeTextReferenceRange(position: CcdaPosition): CcdaWarning {
  */
 export function resultValueTypeUnhandled(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_RESULT_VALUE_TYPE_UNHANDLED,
+    code: CCDA_WARNING_CODES.CCDA_RESULT_VALUE_TYPE_UNHANDLED,
     message: WARNING_MESSAGES.CCDA_RESULT_VALUE_TYPE_UNHANDLED,
     position,
   };
@@ -2144,7 +2174,7 @@ export function resultValueTypeUnhandled(position: CcdaPosition): CcdaWarning {
  */
 export function immunizationRefused(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_IMMUNIZATION_REFUSED,
+    code: CCDA_WARNING_CODES.CCDA_IMMUNIZATION_REFUSED,
     message: WARNING_MESSAGES.CCDA_IMMUNIZATION_REFUSED,
     position,
   };
@@ -2167,7 +2197,7 @@ export function immunizationRefused(position: CcdaPosition): CcdaWarning {
  */
 export function deprecatedLoinc(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_DEPRECATED_LOINC,
+    code: CCDA_WARNING_CODES.CCDA_DEPRECATED_LOINC,
     message: WARNING_MESSAGES.CCDA_DEPRECATED_LOINC,
     position,
   };
@@ -2192,7 +2222,7 @@ export function deprecatedLoinc(position: CcdaPosition): CcdaWarning {
  */
 export function requiredSectionMissing(position: CcdaPosition, sectionKey: string): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING,
+    code: CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING,
     message: variant(
       REQUIRED_SECTION_MISSING_BY_SECTION,
       sectionKey,
@@ -2221,7 +2251,7 @@ export function requiredSectionMissing(position: CcdaPosition, sectionKey: strin
  */
 export function procedureMoodUnexpected(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_PROCEDURE_MOOD_UNEXPECTED,
+    code: CCDA_WARNING_CODES.CCDA_PROCEDURE_MOOD_UNEXPECTED,
     message: WARNING_MESSAGES.CCDA_PROCEDURE_MOOD_UNEXPECTED,
     position,
   };
@@ -2244,7 +2274,7 @@ export function procedureMoodUnexpected(position: CcdaPosition): CcdaWarning {
  */
 export function plannedVsPerformedAmbiguous(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_PLANNED_VS_PERFORMED_AMBIGUOUS,
+    code: CCDA_WARNING_CODES.CCDA_PLANNED_VS_PERFORMED_AMBIGUOUS,
     message: WARNING_MESSAGES.CCDA_PLANNED_VS_PERFORMED_AMBIGUOUS,
     position,
   };
@@ -2296,7 +2326,7 @@ export function plannedVsPerformedAmbiguous(position: CcdaPosition): CcdaWarning
  */
 export function missingPlannedMedicationEffectiveTime(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME,
+    code: CCDA_WARNING_CODES.CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME,
     message: WARNING_MESSAGES.CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME,
     position,
   };
@@ -2341,7 +2371,7 @@ export function missingPlannedMedicationEffectiveTime(position: CcdaPosition): C
  */
 export function missingSelfCareActivity(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_MISSING_SELF_CARE_ACTIVITY,
+    code: CCDA_WARNING_CODES.CCDA_MISSING_SELF_CARE_ACTIVITY,
     message: WARNING_MESSAGES.CCDA_MISSING_SELF_CARE_ACTIVITY,
     position,
   };
@@ -2376,7 +2406,7 @@ export function planEntryNotModeled(
   position: CcdaPosition,
 ): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_PLAN_ENTRY_NOT_MODELED,
+    code: CCDA_WARNING_CODES.CCDA_PLAN_ENTRY_NOT_MODELED,
     message: variant(
       PLAN_ENTRY_NOT_MODELED_BY_ENTRY,
       entry,
@@ -2405,7 +2435,7 @@ export function planEntryNotModeled(
  */
 export function goalObservationNotModeled(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_PLAN_ENTRY_NOT_MODELED,
+    code: CCDA_WARNING_CODES.CCDA_PLAN_ENTRY_NOT_MODELED,
     message: PLAN_ENTRY_NOT_MODELED_GOAL,
     position,
   };
@@ -2428,7 +2458,7 @@ export function goalObservationNotModeled(position: CcdaPosition): CcdaWarning {
  */
 export function smokingStatusUnknown(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_SMOKING_STATUS_UNKNOWN,
+    code: CCDA_WARNING_CODES.CCDA_SMOKING_STATUS_UNKNOWN,
     message: WARNING_MESSAGES.CCDA_SMOKING_STATUS_UNKNOWN,
     position,
   };
@@ -2452,7 +2482,7 @@ export function smokingStatusUnknown(position: CcdaPosition): CcdaWarning {
  */
 export function smokingStatusCodeUnrecognized(position: CcdaPosition): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_SMOKING_STATUS_CODE_UNRECOGNIZED,
+    code: CCDA_WARNING_CODES.CCDA_SMOKING_STATUS_CODE_UNRECOGNIZED,
     message: WARNING_MESSAGES.CCDA_SMOKING_STATUS_CODE_UNRECOGNIZED,
     position,
   };
@@ -2480,7 +2510,7 @@ export function smokingStatusCodeUnrecognized(position: CcdaPosition): CcdaWarni
  */
 export function semanticCodeInvalid(position: CcdaPosition, slot: CodeSlot): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID,
+    code: CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID,
     message: variant(
       SEMANTIC_CODE_INVALID_BY_SLOT,
       slot,
@@ -2522,7 +2552,7 @@ export function valueSetBindingViolated(
   release: string,
 ): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED,
+    code: CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED,
     message: variant(
       VALUE_SET_BINDING_VIOLATED_BY_SLOT,
       slot,
@@ -2565,7 +2595,7 @@ export function valueSetBindingNotEvaluated(
   release: string,
 ): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED,
+    code: CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED,
     message: variant(
       VALUE_SET_BINDING_NOT_EVALUATED_BY_SLOT,
       slot,
@@ -2611,7 +2641,7 @@ export function valueSetBindingNotEvaluated(
  */
 export function profileQuirkApplied(original: CcdaWarning, profileName: string): CcdaWarning {
   return {
-    code: WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED,
+    code: CCDA_WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED,
     message: WARNING_MESSAGES.CCDA_PROFILE_QUIRK_APPLIED,
     position: original.position,
     expected: true,

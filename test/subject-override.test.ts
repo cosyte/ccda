@@ -8,7 +8,7 @@ import {
   CcdaParseError,
   CcdaProfileDefinitionError,
   SAFETY_CRITICAL_CODES,
-  WARNING_CODES,
+  CCDA_WARNING_CODES,
   buildDocument,
   child,
   children,
@@ -52,7 +52,7 @@ import type { Element } from "@xmldom/xmldom";
 const SNOMED = "2.16.840.1.113883.6.96";
 const RXNORM = "2.16.840.1.113883.6.88";
 const LOINC = "2.16.840.1.113883.6.1";
-const NEW_CODE = WARNING_CODES.CCDA_SUBJECT_CONTEXT_OVERRIDE;
+const NEW_CODE = CCDA_WARNING_CODES.CCDA_SUBJECT_CONTEXT_OVERRIDE;
 
 /** A readable `<subject>` naming a relative: the shape a real override carries. */
 const RELATIVE_SUBJECT = `<subject>
@@ -963,7 +963,7 @@ describe("no vendor profile can quiet it", () => {
     const profile = defineCcdaProfile({
       name: "benignQuirks",
       tolerate: [
-        { code: WARNING_CODES.CCDA_DEPRECATED_LOINC, rationale: "known legacy LOINC usage" },
+        { code: CCDA_WARNING_CODES.CCDA_DEPRECATED_LOINC, rationale: "known legacy LOINC usage" },
       ],
     });
     const parsed = parseCcda(
@@ -1367,9 +1367,11 @@ describe("the override warning is the only code that says whose data it is", () 
     const codes = parsed.warnings.map((w) => w.code);
 
     expect(parsed.problems).toHaveLength(0);
-    expect(codes).toContain(WARNING_CODES.CCDA_SUBJECT_CONTEXT_OVERRIDE);
-    expect(codes).toContain(WARNING_CODES.CCDA_SECTION_PLACEMENT_SUSPECT);
-    expect(SAFETY_CRITICAL_CODES.has(WARNING_CODES.CCDA_SECTION_PLACEMENT_SUSPECT)).toBe(false);
+    expect(codes).toContain(CCDA_WARNING_CODES.CCDA_SUBJECT_CONTEXT_OVERRIDE);
+    expect(codes).toContain(CCDA_WARNING_CODES.CCDA_SECTION_PLACEMENT_SUSPECT);
+    expect(SAFETY_CRITICAL_CODES.has(CCDA_WARNING_CODES.CCDA_SECTION_PLACEMENT_SUSPECT)).toBe(
+      false,
+    );
   });
 
   it("F3: and the warnings that ride the withheld reading go quiet with it", () => {
@@ -1388,10 +1390,10 @@ describe("the override warning is the only code that says whose data it is", () 
 
     expect(withheld.problems).toHaveLength(0);
     expect(withheld.warnings.map((w) => w.code)).not.toContain(
-      WARNING_CODES.CCDA_NARRATIVE_REFERENCE_BROKEN,
+      CCDA_WARNING_CODES.CCDA_NARRATIVE_REFERENCE_BROKEN,
     );
     expect(returned.warnings.map((w) => w.code)).toContain(
-      WARNING_CODES.CCDA_NARRATIVE_REFERENCE_BROKEN,
+      CCDA_WARNING_CODES.CCDA_NARRATIVE_REFERENCE_BROKEN,
     );
   });
 });

@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   parseCcda,
-  WARNING_CODES,
+  CCDA_WARNING_CODES,
   requiredSectionKeys,
   missingRequiredSections,
 } from "../src/index.js";
@@ -463,7 +463,7 @@ describe("required-section (SHALL), Care Plan", () => {
     // The default fixture carries allergies + problems, neither is a Care Plan SHALL.
     const doc = parseCcda(buildCcda({ docTypeOid: oidFor("carePlan") }));
     const messaged = doc.warnings
-      .filter((w) => w.code === WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING)
+      .filter((w) => w.code === CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING)
       .map((w) => w.message);
     expect(messaged.some((m) => m.includes("healthConcerns"))).toBe(true);
     expect(messaged.some((m) => m.includes("goals"))).toBe(true);

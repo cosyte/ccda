@@ -40,7 +40,7 @@ import {
   buildCcda,
   parseCcda,
   serializeCcda,
-  WARNING_CODES,
+  CCDA_WARNING_CODES,
   type BuildCcdaInit,
   type CcdaWarning,
   type TerminologyAdapter,
@@ -90,15 +90,15 @@ describe("bring-your-own terminology adapter, parse path", () => {
 
   it("is opt-in: no adapter ⇒ no CCDA_SEMANTIC_CODE_INVALID", () => {
     const doc = parseCcda(xml);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
   });
 
   it("flags a code the adapter rejects, verbatim-preserved", () => {
     const doc = parseCcda(xml, { terminology: rejecting(HYPERTENSION) });
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
     // The rejected code is never coerced away, it survives in the model.
     expect(doc.getProblems()[0]?.problems[0]?.value?.code).toBe(HYPERTENSION);
-    const w = doc.warnings.find((x) => x.code === WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
+    const w = doc.warnings.find((x) => x.code === CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
     // The message names the slot and nothing else. It used to carry the observed
     // `@codeSystem` OID, which is as sender-controlled as the code beside it.
     expect(w?.message).toContain("problem");
@@ -108,12 +108,12 @@ describe("bring-your-own terminology adapter, parse path", () => {
 
   it("stays silent when every code is confirmed valid", () => {
     const doc = parseCcda(xml, { terminology: { validateCode: () => ({ valid: true }) } });
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
   });
 
   it("stays silent when the adapter has no opinion (undefined)", () => {
     const doc = parseCcda(xml, { terminology: { validateCode: () => undefined } });
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
   });
 
   it("only flags the slot the adapter rejects (partial coverage is not noisy)", () => {
@@ -124,7 +124,7 @@ describe("bring-your-own terminology adapter, parse path", () => {
     };
     const doc = parseCcda(xml, { terminology: adapter });
     const invalids = doc.warnings.filter(
-      (w) => w.code === WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID,
+      (w) => w.code === CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID,
     );
     expect(invalids).toHaveLength(1);
   });
@@ -138,7 +138,7 @@ describe("bring-your-own terminology adapter, parse path", () => {
       validateCode: (c) => (c.system === SNOMED_CT ? { valid: false } : undefined),
     };
     const doc = parseCcda(noCodeXml, { terminology: adapter });
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
   });
 
   it("hands the adapter the wire coding (OID system, code, display)", () => {
@@ -160,7 +160,7 @@ describe("bring-your-own terminology adapter, parse path", () => {
 describe("bring-your-own terminology adapter, build path", () => {
   it("validates on build: a rejected code is flagged on the returned document", () => {
     const doc = buildCcda(INIT, { terminology: rejecting(HYPERTENSION) });
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
     // Never coerced: the emitted document still carries the verbatim code.
     expect(serializeCcda(doc)).toContain(`code="${HYPERTENSION}"`);
   });

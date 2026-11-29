@@ -70,7 +70,7 @@ import {
 } from "../builder/build-ccda.js";
 import type { EditableSectionKind, SectionInput } from "../builder/build-ccda.js";
 import { el } from "../builder/dom.js";
-import { LOINC } from "../model/code-systems.js";
+import { LOINC_OID } from "../model/code-systems.js";
 import {
   isCcdaDocument,
   markWritten,
@@ -758,7 +758,9 @@ function sectionMatches(section: Element, base: string, loinc: string): boolean 
     if (attr(tid, "root") === base) return true;
   }
   const code = child(section, "code");
-  return code !== undefined && attr(code, "code") === loinc && attr(code, "codeSystem") === LOINC;
+  return (
+    code !== undefined && attr(code, "code") === loinc && attr(code, "codeSystem") === LOINC_OID
+  );
 }
 
 /**

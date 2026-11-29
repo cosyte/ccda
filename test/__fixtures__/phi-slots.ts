@@ -2,8 +2,8 @@ import type { DiagnosticSlot } from "@cosyte/test-utils";
 
 import {
   parseCcda,
-  FATAL_CODES,
-  WARNING_CODES,
+  CCDA_FATAL_CODES,
+  CCDA_WARNING_CODES,
   type CcdaDocument,
   type CcdaSection,
   type II,
@@ -365,7 +365,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
   {
     name: "ClinicalDocument/templateId/@root",
     plant: (m) => doc({ docTemplateRoot: m }),
-    expectCode: WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE,
+    expectCode: CCDA_WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE,
   },
   {
     name: "ClinicalDocument/templateId/@extension",
@@ -377,7 +377,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
     // the slot that proves the stamp comes from the package's closed table:
     // a marker is not a member, so the message names no stamp at all.
     plant: (m) => doc({ docTemplateExtension: m }),
-    expectCode: WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+    expectCode: CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
   },
   {
     name: "ClinicalDocument/templateId/@extension (laid out like a version stamp)",
@@ -392,12 +392,12 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
     // stamp-shaped non-member the model bound lets through unchanged.
     plant: (m) =>
       doc({ docTemplateExtension: `${m.slice(0, 4)}-${m.slice(4, 6)}-${m.slice(0, 2)}` }),
-    expectCode: WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+    expectCode: CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
   },
   {
     name: "ClinicalDocument (root element local name)",
     plant: (m) => doc({ rootName: m }),
-    expectCode: FATAL_CODES.CCDA_NOT_A_CLINICAL_DOCUMENT,
+    expectCode: CCDA_FATAL_CODES.CCDA_NOT_A_CLINICAL_DOCUMENT,
   },
   {
     name: "ClinicalDocument (foreign namespace prefix)",
@@ -406,7 +406,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
     // emits CCDA_UNKNOWN_NAMESPACE_PREFIX for the foreign element, so the marker
     // (planted as the prefix) now reaches the branch that reports it. It carried
     // `expectCode: null` while nothing in `src/` constructed the warning.
-    expectCode: WARNING_CODES.CCDA_UNKNOWN_NAMESPACE_PREFIX,
+    expectCode: CCDA_WARNING_CODES.CCDA_UNKNOWN_NAMESPACE_PREFIX,
   },
   // ---- section identity --------------------------------------------------
   {
@@ -423,7 +423,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
         </section>
       </component>`,
       })}`,
-    expectCode: WARNING_CODES.CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK,
+    expectCode: CCDA_WARNING_CODES.CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK,
   },
   {
     name: "section/code/@code",
@@ -438,7 +438,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
         </section>
       </component>`,
       }),
-    expectCode: WARNING_CODES.CCDA_UNKNOWN_SECTION_CODE,
+    expectCode: CCDA_WARNING_CODES.CCDA_UNKNOWN_SECTION_CODE,
   },
   {
     name: "section/code/@codeSystem",
@@ -453,13 +453,13 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
         </section>
       </component>`,
       }),
-    expectCode: WARNING_CODES.CCDA_UNKNOWN_SECTION_CODE,
+    expectCode: CCDA_WARNING_CODES.CCDA_UNKNOWN_SECTION_CODE,
   },
   // ---- HL7 v3 datatype attributes ---------------------------------------
   {
     name: "*/@nullFlavor",
     plant: (m) => doc({ genderNullFlavor: m }),
-    expectCode: WARNING_CODES.CCDA_INVALID_NULL_FLAVOR,
+    expectCode: CCDA_WARNING_CODES.CCDA_INVALID_NULL_FLAVOR,
   },
   {
     name: "doseQuantity/@nullFlavor beside a value",
@@ -467,7 +467,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
       doc({
         sections: medicationsSection(`<doseQuantity nullFlavor="${m}" value="10" unit="mg"/>`),
       }),
-    expectCode: WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
+    expectCode: CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
   },
   {
     name: "observation/@nullFlavor beside negationInd",
@@ -497,18 +497,18 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
         </section>
       </component>`,
       }),
-    expectCode: WARNING_CODES.CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS,
+    expectCode: CCDA_WARNING_CODES.CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS,
   },
   {
     name: "observation/value/@xsi:type",
     plant: (m) => doc({ sections: resultsSection(`<value xsi:type="${m}" value="4.9"/>`) }),
-    expectCode: WARNING_CODES.CCDA_RESULT_VALUE_TYPE_UNHANDLED,
+    expectCode: CCDA_WARNING_CODES.CCDA_RESULT_VALUE_TYPE_UNHANDLED,
   },
   {
     name: "PQ/@unit",
     plant: (m) =>
       doc({ sections: resultsSection(`<value xsi:type="PQ" value="4.9" unit="${m}"/>`) }),
-    expectCode: WARNING_CODES.CCDA_NON_UCUM_UNIT,
+    expectCode: CCDA_WARNING_CODES.CCDA_NON_UCUM_UNIT,
   },
   {
     name: "effectiveTime/@value",
@@ -518,7 +518,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
           `<value xsi:type="PQ" value="4.9" unit="mg/dL"/></observation></component><component><observation classCode="OBS" moodCode="EVN"><templateId root="2.16.840.1.113883.10.20.22.4.2" extension="2015-08-01"/><code code="2345-7" codeSystem="${LOINC}"/><statusCode code="completed"/><effectiveTime value="${m}"/><value xsi:type="PQ" value="1" unit="mg/dL"/>`,
         ),
       }),
-    expectCode: WARNING_CODES.CCDA_MALFORMED_DATETIME,
+    expectCode: CCDA_WARNING_CODES.CCDA_MALFORMED_DATETIME,
   },
   // ---- coded slots -------------------------------------------------------
   {
@@ -527,17 +527,17 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
       doc({
         sections: problemsSection(`<value xsi:type="CD" code="59621000" codeSystem="${m}"/>`),
       }),
-    expectCode: WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM,
+    expectCode: CCDA_WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM,
   },
   {
     name: "value/@code at a bound CodeSlot (no @codeSystem)",
     plant: (m) => doc({ sections: problemsSection(`<value xsi:type="CD" code="${m}"/>`) }),
-    expectCode: WARNING_CODES.CCDA_MISSING_CODE_SYSTEM,
+    expectCode: CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM,
   },
   {
     name: "value/@codeSystem with no @code and no @nullFlavor",
     plant: (m) => doc({ sections: problemsSection(`<value xsi:type="CD" codeSystem="${m}"/>`) }),
-    expectCode: WARNING_CODES.CCDA_MISSING_CODE_VALUE,
+    expectCode: CCDA_WARNING_CODES.CCDA_MISSING_CODE_VALUE,
   },
   {
     name: "value/@codeSystem reaching a TerminologyAdapter",
@@ -545,7 +545,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
       doc({
         sections: problemsSection(`<value xsi:type="CD" code="59621000" codeSystem="9.9.${m}"/>`),
       }),
-    expectCode: WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID,
+    expectCode: CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID,
   },
   {
     name: "value/@displayName contradicting the narrative",
@@ -555,12 +555,12 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
           `<value xsi:type="CD" code="59621000" codeSystem="${SNOMED}" displayName="${m}"/><text><reference value="#p1"/></text>`,
         ),
       }),
-    expectCode: WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH,
+    expectCode: CCDA_WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH,
   },
   {
     name: "procedure/@moodCode",
     plant: (m) => doc({ sections: proceduresSection(m) }),
-    expectCode: WARNING_CODES.CCDA_PROCEDURE_MOOD_UNEXPECTED,
+    expectCode: CCDA_WARNING_CODES.CCDA_PROCEDURE_MOOD_UNEXPECTED,
   },
   {
     name: "smoking status value/@code",
@@ -568,7 +568,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
       doc({
         sections: smokingSection(`<value xsi:type="CD" code="${m}" codeSystem="${SNOMED}"/>`),
       }),
-    expectCode: WARNING_CODES.CCDA_SMOKING_STATUS_CODE_UNRECOGNIZED,
+    expectCode: CCDA_WARNING_CODES.CCDA_SMOKING_STATUS_CODE_UNRECOGNIZED,
   },
   // ---- narrative linkage -------------------------------------------------
   {
@@ -579,7 +579,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
           `<value xsi:type="CD" code="59621000" codeSystem="${SNOMED}"/><text><reference value="#${m}"/></text>`,
         ),
       }),
-    expectCode: WARNING_CODES.CCDA_NARRATIVE_REFERENCE_BROKEN,
+    expectCode: CCDA_WARNING_CODES.CCDA_NARRATIVE_REFERENCE_BROKEN,
   },
   {
     name: "section/text//@ID (narrative anchor)",
@@ -590,7 +590,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
           `<content ID="${m}">Hypertension</content>`,
         ),
       }),
-    expectCode: WARNING_CODES.CCDA_NARRATIVE_REFERENCE_BROKEN,
+    expectCode: CCDA_WARNING_CODES.CCDA_NARRATIVE_REFERENCE_BROKEN,
   },
   // ---- identifier slots the model exists to carry -------------------------
   // These drive no diagnostic: they are patient data the model reports in full and
@@ -627,7 +627,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
   {
     name: "nonXMLBody/text/@nullFlavor",
     plant: (m) => nonXmlBodyDoc("application/pdf", m),
-    expectCode: WARNING_CODES.CCDA_INVALID_NULL_FLAVOR,
+    expectCode: CCDA_WARNING_CODES.CCDA_INVALID_NULL_FLAVOR,
   },
   {
     name: "ClinicalDocument/templateId/@assigningAuthorityName",
@@ -664,7 +664,7 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
         </section>
       </component>`,
       }),
-    expectCode: WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING,
+    expectCode: CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING,
   },
   {
     name: "section/templateId/@root (document of a traced type missing a SHALL section)",
@@ -681,6 +681,6 @@ export const PHI_SLOTS: readonly DiagnosticSlot<string>[] = [
         </section>
       </component>`,
       }),
-    expectCode: WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING,
+    expectCode: CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING,
   },
 ];

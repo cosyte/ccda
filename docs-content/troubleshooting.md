@@ -34,7 +34,7 @@ parseCcda("<Foo>hello</Foo>"); // throws CcdaParseError (CCDA_NOT_A_CLINICAL_DOC
 | `CCDA_NOT_WELL_FORMED_XML`          | The bytes did not parse as XML, or held a character XML 1.0 forbids (see below). |
 | `CCDA_NOT_A_CLINICAL_DOCUMENT`      | Well-formed, but the root element is not `ClinicalDocument`.                     |
 
-Narrow on the caught error via `err instanceof CcdaParseError` and `err.code === FATAL_CODES.*` (see
+Narrow on the caught error via `err instanceof CcdaParseError` and `err.code === CCDA_FATAL_CODES.*` (see
 [Tolerance & the warning model](./spec-notes-tolerance.md)). Everything a real-world EHR does short of
 that (an unknown section code, a missing dose, a code/narrative mismatch, an unexpected code system, a
 non-UCUM unit) is a warning you triage, not an exception you catch.
@@ -111,5 +111,5 @@ version at or before `0.0.4`, treat those log lines as potentially carrying docu
 - [Warning and error codes](./warning-codes.md) gives the meaning of every warning, fatal and edit
   error code.
 - [Tolerance and the warning model](./spec-notes-tolerance.md) explains the warning codes, and the
-  reference lists every one under [`WARNING_CODES`](./api/src.md#warning_codes) and every fatal
-  code under [`FATAL_CODES`](./api/src.md#fatal_codes).
+  reference lists every one under [`CCDA_WARNING_CODES`](./api/src.md#ccda_warning_codes) and every fatal
+  code under [`CCDA_FATAL_CODES`](./api/src.md#ccda_fatal_codes).

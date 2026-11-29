@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sortedCodeSet } from "@cosyte/test-utils";
 
-import { WARNING_CODES, FATAL_CODES } from "../src/index.js";
+import { CCDA_WARNING_CODES, CCDA_FATAL_CODES } from "../src/index.js";
 import { WARNING_MESSAGES } from "../src/parser/warnings.js";
 
 /**
@@ -49,7 +49,7 @@ import { WARNING_MESSAGES } from "../src/parser/warnings.js";
  */
 describe("code surface stability", () => {
   it("warning codes are stable", () => {
-    expect(sortedCodeSet(WARNING_CODES)).toMatchInlineSnapshot(`
+    expect(sortedCodeSet(CCDA_WARNING_CODES)).toMatchInlineSnapshot(`
       [
         "CCDA_ALLERGEN_GRANULARITY_SUSPECT",
         "CCDA_CODE_NARRATIVE_MISMATCH",
@@ -110,7 +110,7 @@ describe("code surface stability", () => {
   });
 
   it("fatal codes are stable", () => {
-    expect(sortedCodeSet(FATAL_CODES)).toMatchInlineSnapshot(`
+    expect(sortedCodeSet(CCDA_FATAL_CODES)).toMatchInlineSnapshot(`
       [
         "CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED",
         "CCDA_ENTITY_EXPANSION_LIMIT",
@@ -124,8 +124,8 @@ describe("code surface stability", () => {
   });
 
   it("every code key equals its value (snapshot-safe registries)", () => {
-    for (const [k, v] of Object.entries(WARNING_CODES)) expect(k).toBe(v);
-    for (const [k, v] of Object.entries(FATAL_CODES)) expect(k).toBe(v);
+    for (const [k, v] of Object.entries(CCDA_WARNING_CODES)) expect(k).toBe(v);
+    for (const [k, v] of Object.entries(CCDA_FATAL_CODES)) expect(k).toBe(v);
   });
 
   /**

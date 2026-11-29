@@ -25,7 +25,7 @@ import {
   childElements,
   text,
   positionOf,
-  WARNING_CODES,
+  CCDA_WARNING_CODES,
   type CcdaWarning,
 } from "../src/index.js";
 import { ALL_WARNING_MESSAGES, unknownNamespacePrefix } from "../src/parser/warnings.js";
@@ -124,7 +124,9 @@ describe("datatype nullFlavor / absent-field branches", () => {
     expect(ivl?.center?.value).toBeUndefined();
     expect(ivl?.width?.raw).toBe("2");
     expect(ivl?.width?.value).toBeUndefined();
-    expect(c.warnings.map((w) => w.code)).toEqual([WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR]);
+    expect(c.warnings.map((w) => w.code)).toEqual([
+      CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
+    ]);
   });
 
   it("TS captures a nullFlavor", () => {
@@ -137,7 +139,7 @@ describe("datatype nullFlavor / absent-field branches", () => {
     const ivl = parseIvlTs(el(`<effectiveTime value="bad"/>`), c);
     expect(ivl?.value?.date).toBeUndefined();
     expect(ivl?.value?.raw).toBe("bad");
-    expect(c.warnings.map((w) => w.code)).toContain(WARNING_CODES.CCDA_MALFORMED_DATETIME);
+    expect(c.warnings.map((w) => w.code)).toContain(CCDA_WARNING_CODES.CCDA_MALFORMED_DATETIME);
   });
 
   it("ED captures a nullFlavor and tolerates a reference with no value", () => {
@@ -212,7 +214,7 @@ describe("DOM helpers", () => {
 describe("warning factory, unknownNamespacePrefix", () => {
   it("names no prefix at all, only the position it was given", () => {
     const w = unknownNamespacePrefix({ path: "value" });
-    expect(w.code).toBe(WARNING_CODES.CCDA_UNKNOWN_NAMESPACE_PREFIX);
+    expect(w.code).toBe(CCDA_WARNING_CODES.CCDA_UNKNOWN_NAMESPACE_PREFIX);
     expect(w.message).not.toContain("zz");
     expect(w.position).toEqual({ path: "value" });
   });
@@ -234,7 +236,9 @@ describe("foreign-namespace sweep", () => {
     }).replace(`<languageCode code="en-US"/>`, `<languageCode code="en-US"/>${extra}`);
 
   const foreign = (xml: string): readonly CcdaWarning[] =>
-    parseCcda(xml).warnings.filter((w) => w.code === WARNING_CODES.CCDA_UNKNOWN_NAMESPACE_PREFIX);
+    parseCcda(xml).warnings.filter(
+      (w) => w.code === CCDA_WARNING_CODES.CCDA_UNKNOWN_NAMESPACE_PREFIX,
+    );
 
   it("says nothing about a document that stays inside v3 / xsi / sdtc", () => {
     expect(foreign(buildCcda())).toHaveLength(0);
@@ -314,8 +318,8 @@ describe("foreign-namespace sweep", () => {
 
     // Lenient mode still reports both, with the namespace warning replayed last.
     const codes = parseCcda(xml).warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
-    expect(codes.at(-1)).toBe(WARNING_CODES.CCDA_UNKNOWN_NAMESPACE_PREFIX);
+    expect(codes).toContain(CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
+    expect(codes.at(-1)).toBe(CCDA_WARNING_CODES.CCDA_UNKNOWN_NAMESPACE_PREFIX);
   });
 });
 
@@ -390,7 +394,7 @@ describe("header / section / document structural edge cases", () => {
     const doc = parseCcda(buildCcda({ mrnAssigningAuthority: true }));
     expect(doc.getMrn()).toBe("MRN001");
     expect(doc.warnings.map((w) => w.code)).not.toContain(
-      WARNING_CODES.CCDA_MISSING_ASSIGNING_AUTHORITY,
+      CCDA_WARNING_CODES.CCDA_MISSING_ASSIGNING_AUTHORITY,
     );
   });
 
@@ -437,7 +441,9 @@ describe("header / section / document structural edge cases", () => {
     );
     const doc = parseCcda(xml);
     expect(doc.documentType).toBeUndefined();
-    expect(doc.warnings.map((w) => w.code)).toContain(WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE);
+    expect(doc.warnings.map((w) => w.code)).toContain(
+      CCDA_WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE,
+    );
   });
 });
 
@@ -458,7 +464,9 @@ describe("identifiers, a nullFlavor asserted on a patientRole/id", () => {
     // Before: doc.getMrn() === "MRN001", warned but reassuring.
     const doc = parseCcda(buildCcda({ mrnNullFlavor: "UNK" }));
     expect(doc.getMrn()).toBeUndefined();
-    expect(doc.warnings.map((w) => w.code)).toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
+    expect(doc.warnings.map((w) => w.code)).toContain(
+      CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
+    );
   });
 
   it("keeps the verbatim extension reachable beside its nullFlavor", () => {
@@ -516,7 +524,9 @@ describe("identifiers, a nullFlavor asserted on a patientRole/id", () => {
     const doc = parseCcda(xml);
     expect(doc.header.documentId?.extension).toBe("DOC123");
     expect(doc.header.documentId?.nullFlavor).toBe("UNK");
-    expect(doc.warnings.map((w) => w.code)).toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
+    expect(doc.warnings.map((w) => w.code)).toContain(
+      CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
+    );
   });
 });
 
@@ -538,8 +548,8 @@ describe("a degenerate @extension on the resolving templateId", () => {
   }
 
   const STAMP_CODES: readonly string[] = [
-    WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
-    WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+    CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
+    CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
   ];
 
   const ROWS: readonly { readonly name: string; readonly attrs: string }[] = [

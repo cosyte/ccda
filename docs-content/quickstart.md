@@ -230,7 +230,7 @@ LOINC code is tolerated. The section is retained as narrative-only and an `CCDA_
 warning is raised:
 
 ```ts runnable
-import { parseCcda, WARNING_CODES } from "@cosyte/ccda";
+import { parseCcda, CCDA_WARNING_CODES } from "@cosyte/ccda";
 
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <ClinicalDocument xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
@@ -260,7 +260,7 @@ const xml = `<?xml version="1.0" encoding="UTF-8"?>
 // Lenient (default): the quirk is a warning, the document still parses.
 const doc = parseCcda(xml);
 doc.documentType; // => "progressNote"
-doc.warnings.some((w) => w.code === WARNING_CODES.CCDA_UNKNOWN_SECTION_CODE); // => true
+doc.warnings.some((w) => w.code === CCDA_WARNING_CODES.CCDA_UNKNOWN_SECTION_CODE); // => true
 
 // Strict: the first tolerated deviation is escalated to a throw. The thrown
 // CcdaParseError.code carries the escalated warning code.

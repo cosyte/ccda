@@ -222,7 +222,7 @@ symbol without a system. A `nullFlavor`-only value stays silent, it is a complet
 concept is unknown"), and so does an absent element, there is nothing there to judge.
 It deliberately does **not** verify that a code is a real member of its system: that needs licensed
 terminology content (SNOMED CT / RxNorm via UMLS) this suite never bundles. The exported OIDs
-(`SNOMED_CT`, `RXNORM`, `ICD10_CM`, `LOINC`, `NDC`, `UNII`, `CVX`, …) are public identifiers, not
+(`SNOMED_CT_OID`, `RXNORM_OID`, `ICD10_CM_OID`, `LOINC_OID`, `NDC_OID`, `UNII_OID`, `CVX_OID`, …) are public identifiers, not
 redistributable code-system data. For membership checks, bring your own: pass a `TerminologyAdapter`
 to `parseCcda` or `buildCcda` and it is consulted at the five recognized coded slots (`problem`,
 `medication`, `allergen`, `route`, `vaccine`). A code your adapter rejects is flagged

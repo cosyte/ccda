@@ -321,7 +321,14 @@
  */
 
 import { CcdaBuildError } from "./errors.js";
-import { CVX, INTERPRETATION, LOINC, NCI_ROUTE, RXNORM, SNOMED_CT } from "../model/code-systems.js";
+import {
+  CVX_OID,
+  INTERPRETATION_OID,
+  LOINC_OID,
+  NCI_ROUTE_OID,
+  RXNORM_OID,
+  SNOMED_CT_OID,
+} from "../model/code-systems.js";
 import type { CcdaDocument } from "../model/document.js";
 import { attr, child, childElements, children } from "../model/dom.js";
 import type { TerminologyAdapter, TerminologyCoding } from "../model/terminology.js";
@@ -477,7 +484,7 @@ const DISCHARGE_DIAGNOSIS_CODE = {
  */
 const DISCHARGE_DIAGNOSIS_TRANSLATION = {
   code: "78375-3",
-  codeSystem: LOINC,
+  codeSystem: LOINC_OID,
   displayName: "Discharge Diagnosis",
   codeSystemName: "LOINC",
 } as const;
@@ -3368,7 +3375,7 @@ function appendHeader(
   root.appendChild(el(doc, "templateId", { root: US_REALM_HEADER, extension: R21 }));
   root.appendChild(el(doc, "templateId", { root: spec.documentTemplateRoot, extension: R21 }));
   root.appendChild(el(doc, "id", { root: SYNTH_ROOT, extension: init.documentId ?? id("doc") }));
-  root.appendChild(codeEl(doc, "code", { ...spec.documentCode, codeSystem: LOINC }));
+  root.appendChild(codeEl(doc, "code", { ...spec.documentCode, codeSystem: LOINC_OID }));
   root.appendChild(textEl(doc, "title", init.title ?? spec.documentCode.displayName));
   root.appendChild(el(doc, "effectiveTime", { value: effectiveTime }));
   root.appendChild(
@@ -3930,7 +3937,7 @@ function sectionElement(
   }
   const code = el(doc, "code", {
     code: loinc,
-    codeSystem: LOINC,
+    codeSystem: LOINC_OID,
     displayName: title,
     codeSystemName: "LOINC",
   });
@@ -4059,7 +4066,7 @@ function problemObservation(
     el(doc, "id", { root: SYNTH_ROOT, extension: id("prob-obs") }),
     el(doc, "code", {
       code: "55607006",
-      codeSystem: SNOMED_CT,
+      codeSystem: SNOMED_CT_OID,
       displayName: "Problem",
       codeSystemName: "SNOMED CT",
     }),
@@ -4075,7 +4082,7 @@ function problemObservation(
   // resolved problem: the caller's resolution date when supplied, else a
   // nullFlavor="UNK" high (resolved-but-date-unknown), never a guessed date.
   obs.appendChild(concernEffectiveTime(doc, p.onset, p.resolution, p.status, "problem"));
-  obs.appendChild(cdValue(doc, p.problem, SNOMED_CT, translate));
+  obs.appendChild(cdValue(doc, p.problem, SNOMED_CT_OID, translate));
   return obs;
 }
 
@@ -4193,7 +4200,11 @@ function allergyEntry(
   // "Drug allergy", which would mis-classify a food/environmental allergen. A
   // caller sets `type` for the specific class.
   obs.appendChild(
-    cdValue(doc, a.type ?? { code: "419199007", displayName: "Allergy to substance" }, SNOMED_CT),
+    cdValue(
+      doc,
+      a.type ?? { code: "419199007", displayName: "Allergy to substance" },
+      SNOMED_CT_OID,
+    ),
   );
   if (!nka && isSupplied(a.allergen)) {
     obs.appendChild(allergenParticipant(doc, a.allergen, translate));
@@ -4237,7 +4248,7 @@ function allergenParticipant(doc: Document, allergen: BuildCode, translate?: Tra
     doc,
     "playingEntity",
     { classCode: "MMAT" },
-    codeEl(doc, "code", { ...allergen, codeSystem: allergen.codeSystem ?? RXNORM }, translate),
+    codeEl(doc, "code", { ...allergen, codeSystem: allergen.codeSystem ?? RXNORM_OID }, translate),
   );
   const role = el(doc, "participantRole", { classCode: "MANU" }, playingEntity);
   return el(doc, "participant", { typeCode: "CSM" }, role);
@@ -4278,7 +4289,7 @@ function reactionRelationship(
     el(doc, "id", { root: SYNTH_ROOT, extension: id("rxn-obs") }),
     el(doc, "code", { code: "ASSERTION", codeSystem: ACT_CODE }),
     el(doc, "statusCode", { code: "completed" }),
-    cdValue(doc, reaction, SNOMED_CT),
+    cdValue(doc, reaction, SNOMED_CT_OID),
   );
   if (severity !== undefined) {
     const sev = el(
@@ -4288,7 +4299,7 @@ function reactionRelationship(
       el(doc, "templateId", { root: SEVERITY_OBSERVATION, extension: "2014-06-09" }),
       el(doc, "code", { code: "SEV", codeSystem: ACT_CODE }),
       el(doc, "statusCode", { code: "completed" }),
-      cdValue(doc, severity, SNOMED_CT),
+      cdValue(doc, severity, SNOMED_CT_OID),
     );
     obs.appendChild(el(doc, "entryRelationship", { typeCode: "SUBJ", inversionInd: "true" }, sev));
   }
@@ -4302,7 +4313,7 @@ function criticalityRelationship(doc: Document, criticality: BuildCode): Element
     "observation",
     { classCode: "OBS", moodCode: "EVN" },
     el(doc, "templateId", { root: CRITICALITY_OBSERVATION }),
-    el(doc, "code", { code: "82606-5", codeSystem: LOINC, displayName: "Criticality" }),
+    el(doc, "code", { code: "82606-5", codeSystem: LOINC_OID, displayName: "Criticality" }),
     el(doc, "statusCode", { code: "completed" }),
     cdValue(doc, criticality, "2.16.840.1.113883.5.1063"),
   );
@@ -4412,7 +4423,7 @@ function medicationEntry(
       codeEl(
         doc,
         "routeCode",
-        { ...m.route, codeSystem: m.route.codeSystem ?? NCI_ROUTE },
+        { ...m.route, codeSystem: m.route.codeSystem ?? NCI_ROUTE_OID },
         translate,
       ),
     );
@@ -4429,7 +4440,7 @@ function medicationConsumable(doc: Document, drug: BuildCode, translate?: Transl
     doc,
     "manufacturedMaterial",
     undefined,
-    codeEl(doc, "code", { ...drug, codeSystem: drug.codeSystem ?? RXNORM }, translate),
+    codeEl(doc, "code", { ...drug, codeSystem: drug.codeSystem ?? RXNORM_OID }, translate),
   );
   const product = el(
     doc,
@@ -4472,7 +4483,7 @@ function resultOrganizerEntry(
     el(doc, "id", { root: SYNTH_ROOT, extension: id("res-org") }),
     codeEl(doc, "code", {
       ...panel.code,
-      codeSystem: panel.code.codeSystem ?? LOINC,
+      codeSystem: panel.code.codeSystem ?? LOINC_OID,
       codeSystemName: panel.code.codeSystemName ?? "LOINC",
     }),
     el(doc, "statusCode", { code: panel.status ?? "completed" }),
@@ -4516,7 +4527,7 @@ function resultObservation(
     el(doc, "id", { root: SYNTH_ROOT, extension: id("res-obs") }),
     codeEl(doc, "code", {
       ...result.test,
-      codeSystem: result.test.codeSystem ?? LOINC,
+      codeSystem: result.test.codeSystem ?? LOINC_OID,
       codeSystemName: result.test.codeSystemName ?? "LOINC",
     }),
     el(doc, "text", undefined, el(doc, "reference", { value: `#${contentId}` })),
@@ -4531,7 +4542,7 @@ function resultObservation(
     obs.appendChild(
       codeEl(doc, "interpretationCode", {
         ...result.interpretation,
-        codeSystem: result.interpretation.codeSystem ?? INTERPRETATION,
+        codeSystem: result.interpretation.codeSystem ?? INTERPRETATION_OID,
       }),
     );
   }
@@ -4567,7 +4578,7 @@ function observationValue(doc: Document, testCode: BuildCode, r: BuildCcdaResult
   if (isSupplied(r.codedValue)) {
     return typedValue(doc, "CD", {
       code: r.codedValue.code,
-      codeSystem: r.codedValue.codeSystem ?? SNOMED_CT,
+      codeSystem: r.codedValue.codeSystem ?? SNOMED_CT_OID,
       displayName: r.codedValue.displayName,
       codeSystemName: r.codedValue.codeSystemName,
     });
@@ -4627,7 +4638,7 @@ function referenceRangeEl(
  */
 const VITAL_SIGNS_CLUSTER = {
   code: "74728-7",
-  codeSystem: LOINC,
+  codeSystem: LOINC_OID,
   displayName: "Vital signs, weight, height, head circumference, oximetry, BMI, and BSA panel",
   codeSystemName: "LOINC",
 } as const;
@@ -4698,7 +4709,7 @@ function vitalObservation(
     el(doc, "id", { root: SYNTH_ROOT, extension: id("vit-obs") }),
     codeEl(doc, "code", {
       ...vital.code,
-      codeSystem: vital.code.codeSystem ?? LOINC,
+      codeSystem: vital.code.codeSystem ?? LOINC_OID,
       codeSystemName: vital.code.codeSystemName ?? "LOINC",
     }),
     el(doc, "text", undefined, el(doc, "reference", { value: `#${contentId}` })),
@@ -4714,7 +4725,7 @@ function vitalObservation(
     obs.appendChild(
       codeEl(doc, "interpretationCode", {
         ...vital.interpretation,
-        codeSystem: vital.interpretation.codeSystem ?? INTERPRETATION,
+        codeSystem: vital.interpretation.codeSystem ?? INTERPRETATION_OID,
       }),
     );
   }
@@ -4800,7 +4811,7 @@ function immunizationEntry(
       codeEl(
         doc,
         "routeCode",
-        { ...imm.route, codeSystem: imm.route.codeSystem ?? NCI_ROUTE },
+        { ...imm.route, codeSystem: imm.route.codeSystem ?? NCI_ROUTE_OID },
         translate,
       ),
     );
@@ -4820,7 +4831,7 @@ function immunizationConsumable(doc: Document, vaccine: BuildCode, translate?: T
     doc,
     "manufacturedMaterial",
     undefined,
-    codeEl(doc, "code", { ...vaccine, codeSystem: vaccine.codeSystem ?? CVX }, translate),
+    codeEl(doc, "code", { ...vaccine, codeSystem: vaccine.codeSystem ?? CVX_OID }, translate),
   );
   const product = el(
     doc,
@@ -4949,7 +4960,7 @@ function procedureEntry(
     { classCode: variant.classCode, moodCode },
     el(doc, "templateId", { root: variant.root, extension: PROCEDURE_EXT }),
     el(doc, "id", { root: SYNTH_ROOT, extension: id("proc") }),
-    codeEl(doc, "code", { ...p.code, codeSystem: p.code.codeSystem ?? SNOMED_CT }),
+    codeEl(doc, "code", { ...p.code, codeSystem: p.code.codeSystem ?? SNOMED_CT_OID }),
     el(doc, "text", undefined, el(doc, "reference", { value: `#${contentId}` })),
     el(doc, "statusCode", { code: statusCode }),
   );
@@ -4969,7 +4980,7 @@ function procedureEntry(
   // The assessment `observation` variant carries its SHALL coded result `value`
   // (guaranteed present by the guard above; the parser reads it back).
   if (kind === "observation" && p.value !== undefined) {
-    act.appendChild(cdValue(doc, p.value, SNOMED_CT));
+    act.appendChild(cdValue(doc, p.value, SNOMED_CT_OID));
   }
   return el(doc, "entry", undefined, act);
 }
@@ -5122,7 +5133,7 @@ function smokingStatusEntry(
     el(doc, "id", { root: SYNTH_ROOT, extension: id("smk") }),
     // SHALL code [1..1], the fixed LOINC "Tobacco smoking status"; the specific
     // reading lives in `value`, not here.
-    codeEl(doc, "code", { ...SMOKING_STATUS_CODE, codeSystem: LOINC, codeSystemName: "LOINC" }),
+    codeEl(doc, "code", { ...SMOKING_STATUS_CODE, codeSystem: LOINC_OID, codeSystemName: "LOINC" }),
     // `<text>` slots directly after `<code>`, before statusCode/effectiveTime/value,
     // per the CDA R2 Observation element sequence, emitting it after the value is
     // XSD-invalid.
@@ -5140,7 +5151,7 @@ function smokingStatusEntry(
   obs.appendChild(
     !isSupplied(s.value)
       ? typedValue(doc, "CD", { nullFlavor: "UNK" })
-      : cdValue(doc, s.value, SNOMED_CT),
+      : cdValue(doc, s.value, SNOMED_CT_OID),
   );
   return el(doc, "entry", undefined, obs);
 }
@@ -5247,7 +5258,11 @@ function functionalStatusObservation(
     el(doc, "id", { root: SYNTH_ROOT, extension: id("func") }),
     // SHALL code [1..1], the template-fixed LOINC "Functional status"; the
     // specific finding lives in `value`, not here.
-    codeEl(doc, "code", { ...FUNCTIONAL_STATUS_CODE, codeSystem: LOINC, codeSystemName: "LOINC" }),
+    codeEl(doc, "code", {
+      ...FUNCTIONAL_STATUS_CODE,
+      codeSystem: LOINC_OID,
+      codeSystemName: "LOINC",
+    }),
     el(doc, "text", undefined, el(doc, "reference", { value: `#${contentId}` })),
     // SHALL statusCode [1..1], fixed "completed".
     el(doc, "statusCode", { code: "completed" }),
@@ -5262,7 +5277,7 @@ function functionalStatusObservation(
   obs.appendChild(
     !isSupplied(s.value)
       ? typedValue(doc, "CD", { nullFlavor: "UNK" })
-      : cdValue(doc, s.value, SNOMED_CT),
+      : cdValue(doc, s.value, SNOMED_CT_OID),
   );
   return obs;
 }
@@ -5315,7 +5330,10 @@ function selfCareActivityObservation(
     // activity is an EXPLICIT nullFlavor="UNK", never a fabricated activity.
     !isSupplied(activity.code)
       ? el(doc, "code", { nullFlavor: "UNK" })
-      : codeEl(doc, "code", { ...activity.code, codeSystem: activity.code.codeSystem ?? LOINC }),
+      : codeEl(doc, "code", {
+          ...activity.code,
+          codeSystem: activity.code.codeSystem ?? LOINC_OID,
+        }),
     el(doc, "text", undefined, el(doc, "reference", { value: `#${contentId}` })),
     // SHALL statusCode [1..1], fixed "completed" (CONF:1098-32491).
     el(doc, "statusCode", { code: "completed" }),
@@ -5334,7 +5352,7 @@ function selfCareActivityObservation(
   obs.appendChild(
     !isSupplied(activity.value)
       ? typedValue(doc, "CD", { nullFlavor: "UNK" })
-      : cdValue(doc, activity.value, SNOMED_CT),
+      : cdValue(doc, activity.value, SNOMED_CT_OID),
   );
   return obs;
 }
@@ -5516,12 +5534,12 @@ function mentalStatusObservationCode(doc: Document): Element {
     "code",
     {
       ...MENTAL_STATUS_CODE,
-      codeSystem: SNOMED_CT,
+      codeSystem: SNOMED_CT_OID,
       codeSystemName: "SNOMED CT",
     },
     el(doc, "translation", {
       ...MENTAL_STATUS_CODE_TRANSLATION,
-      codeSystem: LOINC,
+      codeSystem: LOINC_OID,
       codeSystemName: "LOINC",
     }),
   );
@@ -5568,7 +5586,7 @@ function mentalStatusObservation(
   obs.appendChild(
     !isSupplied(s.value)
       ? typedValue(doc, "CD", { nullFlavor: "UNK" })
-      : cdValue(doc, s.value, SNOMED_CT),
+      : cdValue(doc, s.value, SNOMED_CT_OID),
   );
   return obs;
 }
@@ -5638,7 +5656,7 @@ function organizerCode(doc: Document, code: BuildCode | undefined): Element {
   // Default the system to LOINC (an allowed SHOULD value) when the caller gave a
   // code without one; only label it "LOINC" when we defaulted, so a caller-set
   // codeSystem keeps the caller's (or an absent) system name.
-  const codeSystem = code.codeSystem ?? LOINC;
+  const codeSystem = code.codeSystem ?? LOINC_OID;
   const codeSystemName =
     code.codeSystemName ?? (code.codeSystem === undefined ? "LOINC" : undefined);
   return el(doc, "code", {
@@ -5700,7 +5718,7 @@ function assessmentScaleObservation(
     el(doc, "templateId", { root: ASSESSMENT_SCALE_OBSERVATION }),
     el(doc, "id", { root: SYNTH_ROOT, extension: id("scale") }),
     // SHALL code [1..1], the scale/panel code (LOINC default).
-    codeEl(doc, "code", { ...scale.code, codeSystem: scale.code.codeSystem ?? LOINC }),
+    codeEl(doc, "code", { ...scale.code, codeSystem: scale.code.codeSystem ?? LOINC_OID }),
     el(doc, "text", undefined, el(doc, "reference", { value: `#${contentId}` })),
     // SHALL statusCode [1..1], fixed "completed" (CONF:81-19088).
     el(doc, "statusCode", { code: "completed" }),
@@ -5714,7 +5732,7 @@ function assessmentScaleObservation(
     obs.appendChild(
       codeEl(doc, "interpretationCode", {
         ...scale.interpretation,
-        codeSystem: scale.interpretation.codeSystem ?? INTERPRETATION,
+        codeSystem: scale.interpretation.codeSystem ?? INTERPRETATION_OID,
       }),
     );
   }
@@ -5746,7 +5764,7 @@ function supportingObservation(
     el(doc, "templateId", { root: ASSESSMENT_SCALE_SUPPORTING_OBSERVATION }),
     el(doc, "id", { root: SYNTH_ROOT, extension: id("scale-item") }),
     // SHALL code [1..1], @code from LOINC or SNOMED (LOINC default) (CONF:81-19178..80).
-    codeEl(doc, "code", { ...item.code, codeSystem: item.code.codeSystem ?? LOINC }),
+    codeEl(doc, "code", { ...item.code, codeSystem: item.code.codeSystem ?? LOINC_OID }),
     // SHALL statusCode [1..1], fixed "completed" (CONF:81-19089).
     el(doc, "statusCode", { code: "completed" }),
   );
@@ -5834,7 +5852,7 @@ const PLANNED_VARIANTS: Record<
     classCode: "ACT",
     root: PLANNED_ACT,
     extension: PLAN_OF_TREATMENT_EXT,
-    system: SNOMED_CT,
+    system: SNOMED_CT_OID,
   },
   encounter: {
     element: "encounter",
@@ -5848,35 +5866,35 @@ const PLANNED_VARIANTS: Record<
     classCode: "PROC",
     root: PLANNED_PROCEDURE,
     extension: PLAN_OF_TREATMENT_EXT,
-    system: SNOMED_CT,
+    system: SNOMED_CT_OID,
   },
   medicationActivity: {
     element: "substanceAdministration",
     classCode: "SBADM",
     root: PLANNED_MEDICATION_ACTIVITY,
     extension: PLAN_OF_TREATMENT_EXT,
-    system: RXNORM,
+    system: RXNORM_OID,
   },
   supply: {
     element: "supply",
     classCode: "SPLY",
     root: PLANNED_SUPPLY,
     extension: PLAN_OF_TREATMENT_EXT,
-    system: SNOMED_CT,
+    system: SNOMED_CT_OID,
   },
   observation: {
     element: "observation",
     classCode: "OBS",
     root: PLANNED_OBSERVATION,
     extension: PLAN_OF_TREATMENT_EXT,
-    system: LOINC,
+    system: LOINC_OID,
   },
   // Root-only: the Planned Immunization Activity asserts no @extension.
   immunizationActivity: {
     element: "substanceAdministration",
     classCode: "SBADM",
     root: PLANNED_IMMUNIZATION_ACTIVITY,
-    system: CVX,
+    system: CVX_OID,
   },
 };
 
@@ -6076,7 +6094,7 @@ function dischargeDiagnosisSection(
     el(doc, "id", { root: SYNTH_ROOT, extension: id("dx-act") }),
     el(doc, "code", {
       code: DISCHARGE_DIAGNOSIS_CODE.code,
-      codeSystem: LOINC,
+      codeSystem: LOINC_OID,
       displayName: DISCHARGE_DIAGNOSIS_CODE.displayName,
       codeSystemName: "LOINC",
     }),
@@ -6223,7 +6241,7 @@ function plannedItemEntry(
   // The Planned Observation MAY carry the expected coded result (value [0..1]);
   // emitted only when supplied, never invented for the caller.
   if (p.kind === "observation" && p.value !== undefined) {
-    act.appendChild(cdValue(doc, p.value, SNOMED_CT));
+    act.appendChild(cdValue(doc, p.value, SNOMED_CT_OID));
   }
   return el(doc, "entry", undefined, act);
 }
@@ -6359,7 +6377,7 @@ function familyMemberSubject(doc: Document, relative: BuildCcdaFamilyMember): El
       ? el(doc, "code", { nullFlavor: "UNK" })
       : codeEl(doc, "code", {
           ...relative.relationship,
-          codeSystem: relative.relationship.codeSystem ?? SNOMED_CT,
+          codeSystem: relative.relationship.codeSystem ?? SNOMED_CT_OID,
         }),
   );
   // The relative's demographics live in the nested person <subject>. Emitted only
@@ -6407,12 +6425,12 @@ function familyHistoryConditionCode(doc: Document): Element {
     "code",
     {
       ...FAMILY_HISTORY_CONDITION_CODE,
-      codeSystem: SNOMED_CT,
+      codeSystem: SNOMED_CT_OID,
       codeSystemName: "SNOMED CT",
     },
     el(doc, "translation", {
       ...FAMILY_HISTORY_CONDITION_TRANSLATION,
-      codeSystem: LOINC,
+      codeSystem: LOINC_OID,
       codeSystemName: "LOINC",
     }),
   );
@@ -6465,7 +6483,7 @@ function familyHistoryObservation(
   observation.appendChild(
     !isSupplied(obs.condition)
       ? typedValue(doc, "CD", { nullFlavor: "UNK" })
-      : cdValue(doc, obs.condition, SNOMED_CT),
+      : cdValue(doc, obs.condition, SNOMED_CT_OID),
   );
   // MAY Age Observation [0..1], the relative's age at onset; emitted only when
   // supplied. The relationship is SHALL `typeCode="SUBJ"` **and** SHALL
@@ -6505,7 +6523,7 @@ function ageObservation(doc: Document, years: number): Element {
     el(doc, "templateId", { root: AGE_OBSERVATION }),
     codeEl(doc, "code", {
       ...AGE_OBSERVATION_CODE,
-      codeSystem: SNOMED_CT,
+      codeSystem: SNOMED_CT_OID,
       codeSystemName: "SNOMED CT",
     }),
     el(doc, "statusCode", { code: "completed" }),
@@ -6529,7 +6547,7 @@ function deathObservation(doc: Document): Element {
     el(doc, "statusCode", { code: "completed" }),
     typedValue(doc, "CD", {
       code: DEATH_VALUE.code,
-      codeSystem: SNOMED_CT,
+      codeSystem: SNOMED_CT_OID,
       displayName: DEATH_VALUE.displayName,
       codeSystemName: "SNOMED CT",
     }),

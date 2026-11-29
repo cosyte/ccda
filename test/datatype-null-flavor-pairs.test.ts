@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { DOMParser } from "@xmldom/xmldom";
 import type { Element } from "@xmldom/xmldom";
 
-import { parseBl, parseEd, parseSt, WARNING_CODES, type CcdaWarning } from "../src/index.js";
+import { parseBl, parseEd, parseSt, CCDA_WARNING_CODES, type CcdaWarning } from "../src/index.js";
 
 const NS = "urn:hl7-org:v3";
 
@@ -31,7 +31,9 @@ function ctx(): { warnings: CcdaWarning[]; emit: (w: CcdaWarning) => void } {
 
 /** The one warning a contradictory pair raises, named for the datatype that carried it. */
 function expectContradiction(warnings: readonly CcdaWarning[], datatype: string): void {
-  expect(warnings.map((w) => w.code)).toStrictEqual([WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR]);
+  expect(warnings.map((w) => w.code)).toStrictEqual([
+    CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
+  ]);
   expect(warnings[0]?.message.startsWith(`${datatype} element declares a nullFlavor`)).toBe(true);
 }
 

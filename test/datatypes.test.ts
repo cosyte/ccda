@@ -16,7 +16,7 @@ import {
   parseV3DateTime,
   isNullFlavor,
   NULL_FLAVORS,
-  WARNING_CODES,
+  CCDA_WARNING_CODES,
   type CcdaWarning,
 } from "../src/index.js";
 
@@ -240,13 +240,15 @@ describe("null flavors", () => {
     for (const nf of ["PINF", "NINF", "TRC", "DER", "QS", "NP", "INV", "UNC", "NAVU"]) {
       const warnings: CcdaWarning[] = [];
       parsePq(el(`<doseQuantity nullFlavor="${nf}"/>`), { emit: (w) => warnings.push(w) });
-      expect(warnings.map((w) => w.code)).not.toContain(WARNING_CODES.CCDA_INVALID_NULL_FLAVOR);
+      expect(warnings.map((w) => w.code)).not.toContain(
+        CCDA_WARNING_CODES.CCDA_INVALID_NULL_FLAVOR,
+      );
     }
   });
 
   it("still flags a token that is outside the code system", () => {
     const warnings: CcdaWarning[] = [];
     parsePq(el(`<doseQuantity nullFlavor="UNKOWN"/>`), { emit: (w) => warnings.push(w) });
-    expect(warnings.map((w) => w.code)).toContain(WARNING_CODES.CCDA_INVALID_NULL_FLAVOR);
+    expect(warnings.map((w) => w.code)).toContain(CCDA_WARNING_CODES.CCDA_INVALID_NULL_FLAVOR);
   });
 });

@@ -24,7 +24,7 @@ import {
   requiredSectionStatus,
   requiredSectionStatuses,
   DOCUMENT_TYPES,
-  WARNING_CODES,
+  CCDA_WARNING_CODES,
   CcdaProfileDefinitionError,
   type BuildCcdaInit,
   type CcdaDocument,
@@ -59,7 +59,7 @@ function codes(warnings: readonly CcdaWarning[]): string[] {
 
 function missingKeys(warnings: readonly CcdaWarning[]): string[] {
   return warnings
-    .filter((w) => w.code === WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING)
+    .filter((w) => w.code === CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING)
     .map((w) => w.message);
 }
 
@@ -745,7 +745,7 @@ describe("required-section validation for the newly traced types", () => {
   it("stays silent when a Consultation Note carries all three", () => {
     const all = `${HISTORY_OF_PRESENT_ILLNESS_SECTION}${ALLERGY_ENTRY_SECTION}${PROBLEMS_SECTION}`;
     const doc = parseCcda(buildCcda({ docTypeOid: DOC_OID.consultationNote, sections: all }));
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
   });
 
   it("asserts nothing against an unstamped Consultation Note", () => {
@@ -756,8 +756,8 @@ describe("required-section validation for the newly traced types", () => {
     const doc = parseCcda(
       buildCcda({ docTypeOid: DOC_OID.consultationNote, extension: undefined, sections: "" }),
     );
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
     expect(requiredSectionKeys("consultationNote", { r21Stamped: false })).toEqual([]);
     expect(requiredSectionStatus("consultationNote", { r21Stamped: false }).traced).toEqual([]);
     // The state is a claim about the trace, not about this document, so it does
@@ -778,7 +778,7 @@ describe("required-section validation for the newly traced types", () => {
         buildCcda({ docTypeOid: DOC_OID[documentType], sections: PROCEDURES_SECTION }),
       );
       expect(doc.documentType).toBe(documentType);
-      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
+      expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
     }
   });
 });
@@ -881,7 +881,7 @@ describe("required-section validation for the re-read types", () => {
     ]);
     expect(doc.documentType).toBe("dischargeSummary");
     expect(doc.findSection("dischargeMedications")).toBeUndefined();
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
     expect(missingKeys(doc.warnings)).toEqual([]);
 
     // Carrying the SHOULD section is equally silent: a SHOULD satisfied and a
@@ -950,7 +950,7 @@ describe("required-section validation for the re-read types", () => {
     ] as const) {
       const unstamped = requiredSectionKeys(documentType, { r21Stamped: false });
       const doc = parseCarrying(documentType, unstamped, { stamped: false });
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT);
+      expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT);
       // Carrying only the unstamped set is enough: no stamp-scoped key is
       // reported missing against a document the rule does not reach.
       expect(missingKeys(doc.warnings), documentType).toEqual([]);
@@ -982,7 +982,7 @@ describe("Unstructured Document has no section obligation to trace", () => {
     expect(doc.documentType).toBe("unstructuredDocument");
     expect(doc.sections).toEqual([]);
     expect(doc.nonXmlBody).toBeDefined();
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
   });
 });
 
@@ -1030,15 +1030,17 @@ describe("required-section fail-safety", () => {
       </component>`;
     const sections = `${loincOnly}${ALLERGY_ENTRY_SECTION}${PROBLEMS_SECTION}`;
     const doc = parseCcda(buildCcda({ docTypeOid: DOC_OID.consultationNote, sections }));
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
+    expect(codes(doc.warnings)).toContain(
+      CCDA_WARNING_CODES.CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK,
+    );
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
   });
 
   it("makes no required-section claim about an unrecognized document type", () => {
     const doc = parseCcda(buildCcda({ docTypeOid: "1.2.3.4.5.6.7.8.9", sections: "" }));
     expect(doc.documentType).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
   });
 
   it("resolves several document templateIds, and a null-marked one, exactly as before", () => {
@@ -1058,13 +1060,13 @@ describe("required-section fail-safety", () => {
   it("leaves the new warnings on the profile path the existing rules define", () => {
     // CCDA_REQUIRED_SECTION_MISSING is safety-critical, so no profile may quiet it,
     // and a newly traced type does not change that.
-    expect(isSafetyCriticalCode(WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING)).toBe(true);
+    expect(isSafetyCriticalCode(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING)).toBe(true);
     expect(() =>
       defineCcdaProfile({
         name: "wishful",
         tolerate: [
           {
-            code: WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING,
+            code: CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING,
             rationale: "vendor omits the HPI section",
           },
         ],
@@ -1075,7 +1077,7 @@ describe("required-section fail-safety", () => {
       name: "benign-only",
       tolerate: [
         {
-          code: WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
+          code: CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
           rationale: "receives R1.1 documents",
         },
       ],
@@ -1083,7 +1085,7 @@ describe("required-section fail-safety", () => {
     const doc = parseCcda(buildCcda({ docTypeOid: DOC_OID.consultationNote, sections: "" }), {
       profile,
     });
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
     expect(missingKeys(doc.warnings)).toHaveLength(3);
   });
 });
@@ -1117,10 +1119,10 @@ describe("emit and validate stay in lockstep", () => {
       const built = tryBuild(documentType);
       if (built === undefined) continue;
       emittable.push(documentType);
-      expect(codes(built.warnings)).not.toContain(WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
+      expect(codes(built.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
       const back = parseCcda(built.toString());
       expect(back.documentType).toBe(documentType);
-      expect(codes(back.warnings)).not.toContain(WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
+      expect(codes(back.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING);
       for (const key of requiredSectionKeys(documentType)) {
         expect(back.findSection(key)).toBeDefined();
       }
@@ -1171,7 +1173,7 @@ describe("a stamp naming an unmodelled release is reported, never reduced", () =
     // AC3 / AC7: and the non-evaluation is observable in the returned warnings,
     // so the silence above is a reported state rather than an absence.
     const notEvaluated = doc.warnings.filter(
-      (w) => w.code === WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED,
+      (w) => w.code === CCDA_WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED,
     );
     expect(notEvaluated).toHaveLength(1);
     expect(notEvaluated[0]?.message).toContain("were not evaluated");
@@ -1238,10 +1240,12 @@ describe("a stamp naming an unmodelled release is reported, never reduced", () =
   it("leaves the unstamped reading and CCDA_TEMPLATE_EXTENSION_ABSENT untouched", () => {
     const doc = parseCcda(buildCcda({ extension: undefined, sections: "" }));
     const absent = doc.warnings.find(
-      (w) => w.code === WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
+      (w) => w.code === CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
     );
     expect(absent?.message).toBe(ABSENT_MESSAGE_AT_PIN);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED);
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED,
+    );
 
     const missing = missingKeys(doc.warnings);
     expect(missing).toHaveLength(4);
@@ -1263,7 +1267,9 @@ describe("a stamp naming an unmodelled release is reported, never reduced", () =
       const doc = parseCcda(buildCcda({ rawTemplateIds: raw, sections: "" }));
       expect(doc.documentType).toBe("ccd");
       // Evaluated under the R2.1 reading: all six keys, not four and not none.
-      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED);
+      expect(codes(doc.warnings)).not.toContain(
+        CCDA_WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED,
+      );
       expect(missingKeys(doc.warnings)).toHaveLength(6);
       for (const key of requiredSectionKeys("ccd")) {
         expect(missingKeys(doc.warnings).some((m) => m.includes(`"${key}"`))).toBe(true);
@@ -1280,7 +1286,7 @@ describe("a stamp naming an unmodelled release is reported, never reduced", () =
     expect(doc.getProcedures().length).toBeGreaterThan(0);
     expect(doc.getMrn()).toBe("MRN001");
     expect(missingKeys(doc.warnings)).toEqual([]);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED);
   });
 
   it("reports the non-evaluation for a type whose SHALL table is empty too", () => {
@@ -1295,7 +1301,7 @@ describe("a stamp naming an unmodelled release is reported, never reduced", () =
       }),
     );
     expect(doc.documentType).toBe("progressNote");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED);
   });
 
   it("makes no non-evaluation claim about an unrecognized document type", () => {
@@ -1303,10 +1309,12 @@ describe("a stamp naming an unmodelled release is reported, never reduced", () =
       buildCcda({ docTypeOid: "1.2.3.4.5.6.7.8.9", extension: POST_R21_STAMP, sections: "" }),
     );
     expect(doc.documentType).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE);
     expect(codes(doc.warnings)).not.toContain(
-      WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+      CCDA_WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED,
+    );
+    expect(codes(doc.warnings)).not.toContain(
+      CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
     );
   });
 });

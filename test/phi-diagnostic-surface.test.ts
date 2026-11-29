@@ -1,7 +1,7 @@
 import { assertNoDiagnosticPhiLeak, PHI_MARKER_UNIT } from "@cosyte/test-utils";
 import { describe, expect, it, vi } from "vitest";
 
-import { CCDA_RELEASE_STAMPS, R30_EXTENSION, WARNING_CODES } from "../src/index.js";
+import { CCDA_RELEASE_STAMPS, R30_EXTENSION, CCDA_WARNING_CODES } from "../src/index.js";
 import { ALL_WARNING_MESSAGES, templateExtensionUnmodeledRelease } from "../src/parser/warnings.js";
 import { buildCcda } from "./__fixtures__/ccda.js";
 import { PHI_RUNNER, PHI_SLOTS } from "./__fixtures__/phi-slots.js";
@@ -70,7 +70,7 @@ describe("PHI: no consumer-controlled input reaches a diagnostic surface", () =>
     for (const value of planted) {
       const doc = PHI_RUNNER.parse(buildCcda({ extension: value }));
       const stamp = doc.warnings.find(
-        (w) => w.code === WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+        (w) => w.code === CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
       );
       // The probe reached the branch that could leak, rather than proving
       // nothing about a path never taken.
@@ -100,7 +100,7 @@ describe("PHI: no consumer-controlled input reaches a diagnostic surface", () =>
   it("does name a stamp the closed table owns", () => {
     const doc = PHI_RUNNER.parse(buildCcda({ extension: R30_EXTENSION }));
     const stamp = doc.warnings.find(
-      (w) => w.code === WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+      (w) => w.code === CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
     );
     expect(stamp?.message).toContain(R30_EXTENSION);
     expect(ALL_WARNING_MESSAGES.has(stamp?.message ?? "")).toBe(true);

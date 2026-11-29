@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   parseCcda,
   CcdaParseError,
-  WARNING_CODES,
-  FATAL_CODES,
+  CCDA_WARNING_CODES,
+  CCDA_FATAL_CODES,
   sectionForLoinc,
   sectionForTemplateRoot,
   type CcdaWarning,
@@ -28,25 +28,25 @@ describe("parseCcda, document recognition", () => {
   it.each(DOC_TYPES)("recognizes the $key document type", ({ key, oid }) => {
     const doc = parseCcda(buildCcda({ docTypeOid: oid }));
     expect(doc.documentType).toBe(key);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE);
   });
 
   it("emits CCDA_MISSING_TEMPLATE_ID when the root carries no templateId", () => {
     const doc = parseCcda(buildCcda({ includeHeaderTemplate: false, includeDocTemplate: false }));
     expect(doc.documentType).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MISSING_TEMPLATE_ID);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MISSING_TEMPLATE_ID);
   });
 
   it("emits CCDA_UNKNOWN_DOCUMENT_TEMPLATE for an unrecognized document OID", () => {
     const doc = parseCcda(buildCcda({ docTypeOid: "1.2.3.4.5", includeHeaderTemplate: false }));
     expect(doc.documentType).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE);
   });
 
   it("emits CCDA_TEMPLATE_EXTENSION_ABSENT when the R2.1 stamp is missing", () => {
     const doc = parseCcda(buildCcda({ extension: undefined }));
     expect(doc.documentType).toBe("ccd");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT);
   });
 });
 
@@ -61,14 +61,14 @@ describe("parseCcda, the release stamp on the resolving templateId", () => {
   it("emits a code distinct from CCDA_TEMPLATE_EXTENSION_ABSENT for a non-R2.1 stamp", () => {
     const { r11Origin, postR21 } = stampFixtures();
     expect(codes(parseCcda(r11Origin).warnings)).toContain(
-      WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
+      CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
     );
 
     const later = codes(parseCcda(postR21).warnings);
-    expect(later).toContain(WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE);
-    expect(later).not.toContain(WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT);
-    expect(WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE).not.toBe(
-      WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
+    expect(later).toContain(CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE);
+    expect(later).not.toContain(CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT);
+    expect(CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE).not.toBe(
+      CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
     );
   });
 
@@ -77,18 +77,18 @@ describe("parseCcda, the release stamp on the resolving templateId", () => {
     const doc = parseCcda(stampFixtures().postR21);
     expect(doc.documentType).toBe("ccd");
     const stampWarnings = doc.warnings.filter(
-      (w) => w.code === WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+      (w) => w.code === CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
     );
     expect(stampWarnings).toHaveLength(1);
     // It names the matched document-type root, exactly as its sibling does.
     expect(stampWarnings[0]?.position.templateId).toBe("2.16.840.1.113883.10.20.22.1.2");
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT);
+    expect(codes(doc.warnings)).not.toContain(CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT);
   });
 
   /** AC2: the reported stamp is a package literal, never the document's bytes. */
   it("names the stamp from the package's own closed table, and names none otherwise", () => {
     const known = parseCcda(stampFixtures().postR21).warnings.find(
-      (w) => w.code === WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+      (w) => w.code === CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
     );
     expect(known?.message).toContain(POST_R21_STAMP);
     expect(known?.message).toContain("R3.0 or later");
@@ -97,7 +97,7 @@ describe("parseCcda, the release stamp on the resolving templateId", () => {
     // A stamp-shaped value this package does not own: the message names no
     // stamp at all rather than echoing the document's.
     const foreign = parseCcda(buildCcda({ extension: "1999-12-31" })).warnings.find(
-      (w) => w.code === WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+      (w) => w.code === CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
     );
     expect(foreign?.message).toBeDefined();
     expect(foreign?.message).not.toContain("1999-12-31");
@@ -116,7 +116,7 @@ describe("parseCcda, the release stamp on the resolving templateId", () => {
     expect(doc.getAllergies().length).toBeGreaterThan(0);
     // Every diagnostic it draws is a Tier-2 warning; none is a fatal code.
     for (const w of doc.warnings) {
-      expect(Object.values(FATAL_CODES)).not.toContain(w.code);
+      expect(Object.values(CCDA_FATAL_CODES)).not.toContain(w.code);
     }
     // The open-template rule: an element the IG does not prohibit is still
     // carried, on a post-R2.1 stamp exactly as on an R2.1 one.
@@ -153,10 +153,10 @@ describe("parseCcda, the release stamp on the resolving templateId", () => {
     // The two differ in the stamp diagnostic and the required-section verdict,
     // and in nothing else.
     const stampAndVerdict = new Set<string>([
-      WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
-      WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
-      WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING,
-      WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED,
+      CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
+      CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+      CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING,
+      CCDA_WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED,
     ]);
     const other = (doc: typeof a): string[] =>
       codes(doc.warnings).filter((c) => !stampAndVerdict.has(c));
@@ -195,24 +195,24 @@ describe("parseCcda, header + patient", () => {
   it("returns undefined MRN when the id carries no extension", () => {
     const doc = parseCcda(buildCcda({ mrnExtension: undefined }));
     expect(doc.getMrn()).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MISSING_ASSIGNING_AUTHORITY);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MISSING_ASSIGNING_AUTHORITY);
   });
 
   it("emits CCDA_MULTIPLE_RECORD_TARGETS when more than one record target is present", () => {
     const doc = parseCcda(buildCcda({ recordTargets: 2 }));
     expect(doc.header.recordTargets.length).toBe(2);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MULTIPLE_RECORD_TARGETS);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MULTIPLE_RECORD_TARGETS);
   });
 
   it("tolerates an invalid administrativeGenderCode nullFlavor", () => {
     const doc = parseCcda(buildCcda({ genderNullFlavor: "BOGUS" }));
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_INVALID_NULL_FLAVOR);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_INVALID_NULL_FLAVOR);
     expect(doc.getPatient()?.genderCode?.nullFlavor).toBe("BOGUS");
   });
 
   it("flags a malformed effective time", () => {
     const doc = parseCcda(buildCcda().replace('value="20240101120000-0500"', 'value="not-a-date"'));
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MALFORMED_DATETIME);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MALFORMED_DATETIME);
     expect(doc.header.effectiveTime?.date).toBeUndefined();
     expect(doc.header.effectiveTime?.raw).toBe("not-a-date");
   });
@@ -232,14 +232,16 @@ describe("parseCcda, sections", () => {
   it("falls back to LOINC recognition and warns", () => {
     const doc = parseCcda(buildCcda({ sections: LOINC_ONLY_SECTION }));
     expect(doc.findSection("problems")?.recognizedBy).toBe("loinc");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK);
+    expect(codes(doc.warnings)).toContain(
+      CCDA_WARNING_CODES.CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK,
+    );
   });
 
   it("retains an unrecognized section as narrative-only and warns", () => {
     const doc = parseCcda(buildCcda({ sections: UNKNOWN_SECTION }));
     expect(doc.sections[0]?.key).toBeUndefined();
     expect(doc.sections[0]?.narrativeText).toBe("Unknown content.");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_UNKNOWN_SECTION_CODE);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_UNKNOWN_SECTION_CODE);
   });
 });
 
@@ -458,7 +460,7 @@ describe("parseCcda, the Interventions Section joins the catalog", () => {
     // the message; it is surfaced here so a row that loses `problems` reads as
     // losing `problems`.
     const say = (w: CcdaWarning): string => {
-      if (w.code !== WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING) return w.code;
+      if (w.code !== CCDA_WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING) return w.code;
       return `${w.code}(${/requires a "([^"]+)" section/.exec(w.message)?.[1] ?? "?"})`;
     };
     const matrix = shapes.map(([name, sections]) => {
@@ -515,7 +517,7 @@ describe("parseCcda, encoding", () => {
   it("strips a leading BOM and warns", () => {
     const doc = parseCcda(buildCcda({ withBom: true }));
     expect(doc.documentType).toBe("ccd");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_ENCODING_BOM_STRIPPED);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_ENCODING_BOM_STRIPPED);
   });
 });
 
@@ -529,7 +531,7 @@ describe("parseCcda, strict mode", () => {
   it("forwards warnings to onWarning in lenient mode", () => {
     const seen: string[] = [];
     parseCcda(buildCcda({ recordTargets: 2 }), { onWarning: (w) => seen.push(w.code) });
-    expect(seen).toContain(WARNING_CODES.CCDA_MULTIPLE_RECORD_TARGETS);
+    expect(seen).toContain(CCDA_WARNING_CODES.CCDA_MULTIPLE_RECORD_TARGETS);
   });
 
   it("contains a throwing onWarning handler instead of aborting the parse", () => {
@@ -538,7 +540,7 @@ describe("parseCcda, strict mode", () => {
         throw new Error("noisy handler");
       },
     });
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MULTIPLE_RECORD_TARGETS);
+    expect(codes(doc.warnings)).toContain(CCDA_WARNING_CODES.CCDA_MULTIPLE_RECORD_TARGETS);
   });
 });
 
@@ -546,25 +548,25 @@ describe("parseCcda, fatal errors", () => {
   it("rejects a declared DTD/DOCTYPE", () => {
     const xml = `<?xml version="1.0"?>\n<!DOCTYPE foo>\n${buildCcda({ xmlDecl: false })}`;
     expect(() => parseCcda(xml)).toThrow(
-      expect.objectContaining({ code: FATAL_CODES.CCDA_XXE_OR_DTD_PRESENT }),
+      expect.objectContaining({ code: CCDA_FATAL_CODES.CCDA_XXE_OR_DTD_PRESENT }),
     );
   });
 
   it("rejects input over the size cap", () => {
     expect(() => parseCcda(buildCcda(), { limits: { maxInputBytes: 10 } })).toThrow(
-      expect.objectContaining({ code: FATAL_CODES.CCDA_INPUT_SIZE_LIMIT_EXCEEDED }),
+      expect.objectContaining({ code: CCDA_FATAL_CODES.CCDA_INPUT_SIZE_LIMIT_EXCEEDED }),
     );
   });
 
   it("rejects nesting beyond the depth cap", () => {
     expect(() => parseCcda(buildCcda(), { limits: { maxDepth: 2 } })).toThrow(
-      expect.objectContaining({ code: FATAL_CODES.CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED }),
+      expect.objectContaining({ code: CCDA_FATAL_CODES.CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED }),
     );
   });
 
   it("rejects more elements than the node-count cap", () => {
     expect(() => parseCcda(buildCcda(), { limits: { maxNodeCount: 5 } })).toThrow(
-      expect.objectContaining({ code: FATAL_CODES.CCDA_NODE_COUNT_LIMIT_EXCEEDED }),
+      expect.objectContaining({ code: CCDA_FATAL_CODES.CCDA_NODE_COUNT_LIMIT_EXCEEDED }),
     );
   });
 
@@ -581,13 +583,13 @@ describe("parseCcda, fatal errors", () => {
 
   it("rejects a well-formed non-ClinicalDocument root", () => {
     expect(() => parseCcda(`<Foo xmlns="urn:hl7-org:v3"/>`)).toThrow(
-      expect.objectContaining({ code: FATAL_CODES.CCDA_NOT_A_CLINICAL_DOCUMENT }),
+      expect.objectContaining({ code: CCDA_FATAL_CODES.CCDA_NOT_A_CLINICAL_DOCUMENT }),
     );
   });
 
   it("rejects a ClinicalDocument outside the HL7 v3 namespace", () => {
     expect(() => parseCcda(`<ClinicalDocument/>`)).toThrow(
-      expect.objectContaining({ code: FATAL_CODES.CCDA_NOT_A_CLINICAL_DOCUMENT }),
+      expect.objectContaining({ code: CCDA_FATAL_CODES.CCDA_NOT_A_CLINICAL_DOCUMENT }),
     );
   });
 });

@@ -29,7 +29,7 @@ import {
   serializeCcda,
   CcdaEditError,
   CcdaDocument,
-  WARNING_CODES,
+  CCDA_WARNING_CODES,
   SYNTHETIC_SETID_PREFIX,
   isSyntheticSetId,
   type BuildCcdaInit,
@@ -831,7 +831,7 @@ describe("editCcda, edge-case coverage", () => {
 
 describe("editCcda, bring-your-own terminology adapter threading", () => {
   const has = (warnings: readonly CcdaWarning[]): boolean =>
-    warnings.some((w) => w.code === WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
+    warnings.some((w) => w.code === CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
 
   /** An adapter that rejects one specific code and confirms everything else. */
   const rejecting = (badCode: string): TerminologyAdapter => ({
@@ -858,7 +858,9 @@ describe("editCcda, bring-your-own terminology adapter threading", () => {
     // Never coerced: the grafted section still carries the verbatim rejected code.
     expect(revised.getProblems()[0]?.problems[0]?.value?.code).toBe(DIABETES.code);
     // PHI-free: the CCDA_SEMANTIC_CODE_INVALID message names the system OID, not the code.
-    const w = revised.warnings.find((x) => x.code === WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
+    const w = revised.warnings.find(
+      (x) => x.code === CCDA_WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID,
+    );
     expect(w?.message).not.toContain(DIABETES.code);
   });
 

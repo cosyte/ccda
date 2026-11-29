@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_LIMITS, FATAL_CODES, parseCcda, resolveLimits } from "../src/index.js";
+import { DEFAULT_LIMITS, CCDA_FATAL_CODES, parseCcda, resolveLimits } from "../src/index.js";
 import { buildCcda } from "./__fixtures__/ccda.js";
 
 /**
@@ -33,7 +33,7 @@ describe("parse limits only tighten", () => {
     const over = "&a;".repeat(DEFAULT_LIMITS.maxEntityExpansions + 1);
     const xml = buildCcda().replace("</ClinicalDocument>", `${over}</ClinicalDocument>`);
     expect(() => parseCcda(xml, { limits: { maxEntityExpansions: 1_000_000 } })).toThrow(
-      expect.objectContaining({ code: FATAL_CODES.CCDA_ENTITY_EXPANSION_LIMIT }),
+      expect.objectContaining({ code: CCDA_FATAL_CODES.CCDA_ENTITY_EXPANSION_LIMIT }),
     );
   });
 
@@ -42,7 +42,7 @@ describe("parse limits only tighten", () => {
     const nested = `${"<a>".repeat(depth)}${"</a>".repeat(depth)}`;
     const xml = `<ClinicalDocument xmlns="urn:hl7-org:v3">${nested}</ClinicalDocument>`;
     expect(() => parseCcda(xml, { limits: { maxDepth: 1_000_000 } })).toThrow(
-      expect.objectContaining({ code: FATAL_CODES.CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED }),
+      expect.objectContaining({ code: CCDA_FATAL_CODES.CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED }),
     );
   });
 });

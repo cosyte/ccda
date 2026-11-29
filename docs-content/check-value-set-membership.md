@@ -43,7 +43,7 @@ Supply a `ValueSetSource` and the parser reports what you say. It never refuses,
 drops a value on a negative verdict, and it never asks about a Preferred row:
 
 ```ts runnable
-import { parseCcda, WARNING_CODES, type ValueSetSource } from "@cosyte/ccda";
+import { parseCcda, CCDA_WARNING_CODES, type ValueSetSource } from "@cosyte/ccda";
 
 // Your package, in process. One expansion held, deliberately: the second slot
 // below shows what happens to a value set you do NOT hold.
@@ -97,13 +97,13 @@ const ccd = (routeCode: string) => `<?xml version="1.0" encoding="UTF-8"?>
 // No source supplied: nothing is asked, and membership is never inferred from
 // the code system alone.
 const quiet = parseCcda(ccd("C38288"));
-quiet.warnings.some((w) => w.code === WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED); // => false
+quiet.warnings.some((w) => w.code === CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED); // => false
 
 // A route your expansion does not contain, at a Required binding: a SHALL
 // violation, reported with the value set and the release that answered.
 const flagged = parseCcda(ccd("C38276"), { valueSets });
 const violation = flagged.warnings.find(
-  (w) => w.code === WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED,
+  (w) => w.code === CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED,
 );
 violation?.valueSet; // => "2.16.840.1.113883.3.88.12.3221.8.7"
 violation?.valueSetRelease; // => "example-value-set-package-2026.1"
@@ -113,7 +113,7 @@ flagged.getMedications()[0]?.route?.code; // => "C38276"
 
 // The medication product's value set is one this source does not hold, so that
 // binding is reported NOT EVALUATED rather than passed over in silence.
-flagged.warnings.some((w) => w.code === WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED); // => true
+flagged.warnings.some((w) => w.code === CCDA_WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED); // => true
 ```
 
 **Three answers, and the third is why this is not a boolean.** `{ undetermined: false, result: true }`

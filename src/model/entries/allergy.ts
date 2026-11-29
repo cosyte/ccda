@@ -11,7 +11,7 @@
  */
 
 import { child, positionOf } from "../dom.js";
-import { checkCodeSlot, looksProductLevel, RXNORM } from "../code-systems.js";
+import { checkCodeSlot, looksProductLevel, RXNORM_OID } from "../code-systems.js";
 import { parseCd, type CD } from "../types/cd.js";
 import type { II } from "../types/ii.js";
 import { parseIvlTs, type IVL_TS } from "../types/ivl-ts.js";
@@ -168,7 +168,7 @@ function buildAllergy(
   if (allergen !== undefined && allergenEl !== undefined) {
     const allergenPos = positionOf(allergenEl);
     checkCodeSlot(allergen, "allergen", allergenPos, ctx);
-    if (allergen.codeSystem === RXNORM && looksProductLevel(allergen.displayName)) {
+    if (allergen.codeSystem === RXNORM_OID && looksProductLevel(allergen.displayName)) {
       ctx.emit(allergenGranularitySuspect(allergenPos));
       allergenLevelSuspect = true;
     }

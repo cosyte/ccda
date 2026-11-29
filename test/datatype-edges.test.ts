@@ -18,7 +18,7 @@ import {
   parseSecureXml,
   resolveLimits,
   V3_NS,
-  WARNING_CODES,
+  CCDA_WARNING_CODES,
   type CcdaWarning,
 } from "../src/index.js";
 
@@ -44,7 +44,7 @@ describe("IVL_TS that declares itself null beside asserted values", () => {
     expect(ivl?.nullFlavor).toBe("UNK");
     expect(ivl?.value).toStrictEqual({ raw: "20240101" });
     expect(c.warnings.map((w) => w.code)).toStrictEqual([
-      WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
+      CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
     ]);
   });
 
@@ -62,7 +62,7 @@ describe("IVL_TS that declares itself null beside asserted values", () => {
     // A bound that is itself only a nullFlavor had no date to strip and comes back as parsed.
     expect(ivl?.high).toStrictEqual({ nullFlavor: "UNK" });
     expect(c.warnings.map((w) => w.code)).toStrictEqual([
-      WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
+      CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
     ]);
   });
 
@@ -75,7 +75,7 @@ describe("IVL_TS that declares itself null beside asserted values", () => {
     expect(ivl?.low).toBeUndefined();
     expect(ivl?.high).toStrictEqual({ raw: "20241231" });
     expect(c.warnings.map((w) => w.code)).toStrictEqual([
-      WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
+      CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
     ]);
   });
 });
@@ -95,7 +95,7 @@ describe("IVL_PQ that declares itself null beside asserted values", () => {
     expect(ivl?.high?.unit).toBe("mg");
     expect(ivl?.high?.value).toBeUndefined();
     expect(c.warnings.map((w) => w.code)).toStrictEqual([
-      WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
+      CCDA_WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
     ]);
   });
 });
@@ -136,7 +136,7 @@ describe("parseSecureXml foreign-namespace sweep", () => {
     );
     expect(doc.documentElement?.localName).toBe("ClinicalDocument");
     expect(reported.map((w) => w.code)).toStrictEqual([
-      WARNING_CODES.CCDA_UNKNOWN_NAMESPACE_PREFIX,
+      CCDA_WARNING_CODES.CCDA_UNKNOWN_NAMESPACE_PREFIX,
     ]);
   });
 });

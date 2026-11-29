@@ -11,6 +11,7 @@
  * malformed input and a well-formed-but-wrong-root document.
  */
 
+import { unprefixedKeys, type UnprefixedKeys } from "./legacy-codes.js";
 import type { CcdaPosition } from "./types.js";
 
 /**
@@ -22,17 +23,17 @@ import type { CcdaPosition } from "./types.js";
  *
  * @example
  * ```ts
- * import { parseCcda, FATAL_CODES, CcdaParseError } from "@cosyte/ccda";
+ * import { parseCcda, CCDA_FATAL_CODES, CcdaParseError } from "@cosyte/ccda";
  * try {
  *   parseCcda(hostileXml);
  * } catch (err) {
- *   if (err instanceof CcdaParseError && err.code === FATAL_CODES.CCDA_XXE_OR_DTD_PRESENT) {
+ *   if (err instanceof CcdaParseError && err.code === CCDA_FATAL_CODES.CCDA_XXE_OR_DTD_PRESENT) {
  *     // reject the document, it declared a DTD / external entity
  *   }
  * }
  * ```
  */
-export const FATAL_CODES = {
+export const CCDA_FATAL_CODES = {
   CCDA_XXE_OR_DTD_PRESENT: "CCDA_XXE_OR_DTD_PRESENT",
   CCDA_ENTITY_EXPANSION_LIMIT: "CCDA_ENTITY_EXPANSION_LIMIT",
   CCDA_INPUT_SIZE_LIMIT_EXCEEDED: "CCDA_INPUT_SIZE_LIMIT_EXCEEDED",
@@ -44,14 +45,14 @@ export const FATAL_CODES = {
 
 /**
  * Discriminant type for `CcdaParseError.code`. Narrowing a caught error by
- * this code guarantees a typo-free comparison against the `FATAL_CODES`
+ * this code guarantees a typo-free comparison against the `CCDA_FATAL_CODES`
  * registry. The set is open: a release may add a code, so a `switch` over it
  * keeps a `default` branch.
  *
  * @example
  * ```ts
- * import type { FatalCode } from "@cosyte/ccda";
- * function describe(code: FatalCode): string {
+ * import type { CcdaFatalCode } from "@cosyte/ccda";
+ * function describe(code: CcdaFatalCode): string {
  *   switch (code) {
  *     case "CCDA_XXE_OR_DTD_PRESENT":
  *       return "document declared a DTD or external entity";
@@ -73,12 +74,41 @@ export const FATAL_CODES = {
  * }
  * ```
  */
-export type FatalCode = (typeof FATAL_CODES)[keyof typeof FATAL_CODES];
+export type CcdaFatalCode = (typeof CCDA_FATAL_CODES)[keyof typeof CCDA_FATAL_CODES];
+
+/**
+ * The fatal codes keyed by their names before the `CCDA_` prefix, each holding the current code:
+ * `FATAL_CODES.NOT_WELL_FORMED_XML` is `"CCDA_NOT_WELL_FORMED_XML"`.
+ *
+ * @deprecated Use {@link CCDA_FATAL_CODES}, whose keys carry the prefix. Removed in the next minor
+ * release.
+ *
+ * @example
+ * ```ts
+ * import { FATAL_CODES } from "@cosyte/ccda";
+ * FATAL_CODES.NOT_WELL_FORMED_XML; // "CCDA_NOT_WELL_FORMED_XML"
+ * ```
+ */
+export const FATAL_CODES: UnprefixedKeys<typeof CCDA_FATAL_CODES> =
+  unprefixedKeys(CCDA_FATAL_CODES);
+
+/**
+ * The old name of {@link CcdaFatalCode}.
+ *
+ * @deprecated Use {@link CcdaFatalCode}. Removed in the next minor release.
+ *
+ * @example
+ * ```ts
+ * import type { FatalCode } from "@cosyte/ccda";
+ * const code: FatalCode = "CCDA_NOT_WELL_FORMED_XML";
+ * ```
+ */
+export type FatalCode = CcdaFatalCode;
 
 /**
  * The frozen message registry for the Tier-3 fatals, the mirror of
  * `WARNING_MESSAGES` in `./warnings.ts`: one constant string per
- * {@link FatalCode}, and nothing from the document ever contributes a
+ * {@link CcdaFatalCode}, and nothing from the document ever contributes a
  * character.
  *
  * `CCDA_NOT_A_CLINICAL_DOCUMENT` is the reason this registry exists rather than a
@@ -90,7 +120,7 @@ export type FatalCode = (typeof FATAL_CODES)[keyof typeof FATAL_CODES];
  *
  * @internal
  */
-export const FATAL_MESSAGES: Readonly<Record<FatalCode, string>> = Object.freeze({
+export const FATAL_MESSAGES: Readonly<Record<CcdaFatalCode, string>> = Object.freeze({
   CCDA_XXE_OR_DTD_PRESENT:
     "Input declares a DTD/DOCTYPE or custom entity; rejected to prevent XXE / external-entity attacks.",
   CCDA_ENTITY_EXPANSION_LIMIT: "Input exceeds the custom entity-reference cap.",
@@ -126,7 +156,7 @@ export const FATAL_MESSAGES: Readonly<Record<FatalCode, string>> = Object.freeze
  * ```
  */
 export class CcdaParseError extends Error {
-  public readonly code: FatalCode;
+  public readonly code: CcdaFatalCode;
   public readonly position: CcdaPosition;
 
   /**
@@ -137,7 +167,7 @@ export class CcdaParseError extends Error {
    *
    * @internal
    */
-  public constructor(code: FatalCode, message: string, position: CcdaPosition) {
+  public constructor(code: CcdaFatalCode, message: string, position: CcdaPosition) {
     super(message);
     this.name = "CcdaParseError";
     this.code = code;
@@ -188,7 +218,7 @@ export type CcdaProfileErrorCode =
 /**
  * Thrown by `defineCcdaProfile` when a profile definition is structurally
  * invalid, a missing/empty `name`, an unknown option key, a `tolerate` entry
- * whose `code` is not a real {@link WarningCode}, a missing `rationale`, or,
+ * whose `code` is not a real {@link CcdaWarningCode}, a missing `rationale`, or,
  * the load-bearing safety rule, an attempt to tolerate a **safety-critical**
  * warning code. Each refusal carries its own `code` from
  * {@link CCDA_PROFILE_ERROR_CODES}. Distinct from {@link CcdaParseError} (which

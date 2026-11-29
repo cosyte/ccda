@@ -16,12 +16,12 @@
  *    `src/profiles/safety.ts`). Tolerating one is a *definition-time throw*, not
  *    a silent relaxation.
  * 2. **A tolerated deviation is downgraded, never dropped.** The parser still
- *    records it (re-coded {@link WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED}, flagged
+ *    records it (re-coded {@link CCDA_WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED}, flagged
  *    `expected: true`, carrying the original `toleratedCode`) so nothing is
  *    silently hidden, Postel's Law with a receipt.
  */
 
-import type { WarningCode } from "../parser/warnings.js";
+import type { CcdaWarningCode } from "../parser/warnings.js";
 
 /**
  * Provenance for a {@link CcdaProfile}, the **real, cited public artifact** a
@@ -102,7 +102,7 @@ export interface QuirkMatch {
 
 /**
  * One expected deviation declared by a profile. `code` names an **existing,
- * non-safety-critical** {@link WarningCode} the profile expects; `rationale`
+ * non-safety-critical** {@link CcdaWarningCode} the profile expects; `rationale`
  * documents why (grounded in the profile's {@link ProfileProvenance}); optional
  * `match` narrows it to a structural location. `defineCcdaProfile` throws if
  * `code` is safety-critical or not a real warning code.
@@ -118,7 +118,7 @@ export interface QuirkMatch {
  */
 export interface QuirkTolerance {
   /** The existing, non-safety-critical warning code this profile expects. */
-  readonly code: WarningCode;
+  readonly code: CcdaWarningCode;
   /** Why the profile expects this deviation, grounded in its provenance. */
   readonly rationale: string;
   /** Optional structural narrowing (section code / template OID). */

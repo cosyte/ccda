@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseCcda, CcdaParseError, WARNING_CODES } from "../src/index.js";
+import { parseCcda, CcdaParseError, CCDA_WARNING_CODES } from "../src/index.js";
 
 /**
  * The behaviour matrix for the three diagnostics that were declared but not
@@ -229,7 +229,7 @@ describe("dead-diagnostics behaviour matrix", () => {
     const withFatal = ROWS.find((r) => r.name === "foreign root, with children");
     const withSafetyCritical = ROWS.find((r) => r.name === "foreign block + safety-critical code");
     expect(strict(withFatal?.xml ?? "")).toBe("CCDA_NOT_A_CLINICAL_DOCUMENT");
-    expect(strict(withSafetyCritical?.xml ?? "")).toBe(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
+    expect(strict(withSafetyCritical?.xml ?? "")).toBe(CCDA_WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
   });
 
   it("never lets the two stamp codes fire for the same templateId", () => {
@@ -238,8 +238,8 @@ describe("dead-diagnostics behaviour matrix", () => {
     // instead of left to be read out of the snapshot, which a later edit could
     // simply re-record.
     const stampCodes: readonly string[] = [
-      WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
-      WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+      CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
+      CCDA_WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
     ];
     for (const ext of [null, "2015-08-01", "2024-05-01", "1999-12-31", "Doe^Jane^1980"]) {
       const emitted = parseCcda(doc({ ext }), { profile: null }).warnings.filter((w) =>

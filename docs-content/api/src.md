@@ -773,7 +773,7 @@ position.
 
 ###### code
 
-[`FatalCode`](#fatalcode)
+[`CcdaFatalCode`](#ccdafatalcode)
 
 ###### message
 
@@ -795,7 +795,7 @@ position.
 
 ##### code
 
-> `readonly` **code**: [`FatalCode`](#fatalcode)
+> `readonly` **code**: [`CcdaFatalCode`](#ccdafatalcode)
 
 ##### position
 
@@ -807,7 +807,7 @@ position.
 
 Thrown by `defineCcdaProfile` when a profile definition is structurally
 invalid, a missing/empty `name`, an unknown option key, a `tolerate` entry
-whose `code` is not a real [WarningCode](#warningcode), a missing `rationale`, or,
+whose `code` is not a real [CcdaWarningCode](#ccdawarningcode-1), a missing `rationale`, or,
 the load-bearing safety rule, an attempt to tolerate a **safety-critical**
 warning code. Each refusal carries its own `code` from
 [CCDA\_PROFILE\_ERROR\_CODES](#ccda_profile_error_codes). Distinct from [CcdaParseError](#ccdaparseerror) (which
@@ -4014,7 +4014,7 @@ const w: CcdaWarning = {
 
 ##### code
 
-> `readonly` **code**: [`WarningCode`](#warningcode)
+> `readonly` **code**: [`CcdaWarningCode`](#ccdawarningcode-1)
 
 ##### expected?
 
@@ -4042,9 +4042,9 @@ The name of the [CcdaProfile](#ccdaprofile) that tolerated this warning, when `e
 
 ##### toleratedCode?
 
-> `readonly` `optional` **toleratedCode?**: [`WarningCode`](#warningcode)
+> `readonly` `optional` **toleratedCode?**: [`CcdaWarningCode`](#ccdawarningcode-1)
 
-When `code` is [WARNING\_CODES.CCDA\_PROFILE\_QUIRK\_APPLIED](#ccda_profile_quirk_applied), the original
+When `code` is [CCDA\_WARNING\_CODES.CCDA\_PROFILE\_QUIRK\_APPLIED](#ccda_profile_quirk_applied), the original
 warning code the profile tolerated, so the specific deviation
 (`CCDA_DEPRECATED_LOINC`, `CCDA_TEMPLATE_EXTENSION_ABSENT`, …) is never lost, only
 re-badged as expected.
@@ -4053,8 +4053,8 @@ re-badged as expected.
 
 > `readonly` `optional` **valueSet?**: `"2.16.840.1.113883.3.88.12.3221.7.4"` \| `"2.16.840.1.113762.1.4.1010.4"` \| `"2.16.840.1.113762.1.4.1010.1"` \| `"2.16.840.1.113883.3.88.12.3221.8.7"` \| `"2.16.840.1.113762.1.4.1010.6"`
 
-When `code` is [WARNING\_CODES.CCDA\_VALUE\_SET\_BINDING\_VIOLATED](#ccda_value_set_binding_violated) or
-[WARNING\_CODES.CCDA\_VALUE\_SET\_BINDING\_NOT\_EVALUATED](#ccda_value_set_binding_not_evaluated), the OID of the value
+When `code` is [CCDA\_WARNING\_CODES.CCDA\_VALUE\_SET\_BINDING\_VIOLATED](#ccda_value_set_binding_violated) or
+[CCDA\_WARNING\_CODES.CCDA\_VALUE\_SET\_BINDING\_NOT\_EVALUATED](#ccda_value_set_binding_not_evaluated), the OID of the value
 set the slot's C-CDA binding names.
 
 It is a member of BOUND\_VALUE\_SETS, a closed list this module owns,
@@ -4068,8 +4068,8 @@ a message comes whole from the frozen registry and interpolates nothing.
 
 > `readonly` `optional` **valueSetRelease?**: `string`
 
-When `code` is [WARNING\_CODES.CCDA\_VALUE\_SET\_BINDING\_VIOLATED](#ccda_value_set_binding_violated) or
-[WARNING\_CODES.CCDA\_VALUE\_SET\_BINDING\_NOT\_EVALUATED](#ccda_value_set_binding_not_evaluated), the release the
+When `code` is [CCDA\_WARNING\_CODES.CCDA\_VALUE\_SET\_BINDING\_VIOLATED](#ccda_value_set_binding_violated) or
+[CCDA\_WARNING\_CODES.CCDA\_VALUE\_SET\_BINDING\_NOT\_EVALUATED](#ccda_value_set_binding_not_evaluated), the release the
 supplying [ValueSetSource](#valuesetsource) declared for the package it answered from.
 
 C-CDA states that any valid expansion of a value set is conformant against a
@@ -5472,7 +5472,7 @@ by `CCDA_UNKNOWN_SECTION_CODE`, `CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK`,
 ### QuirkTolerance
 
 One expected deviation declared by a profile. `code` names an **existing,
-non-safety-critical** [WarningCode](#warningcode) the profile expects; `rationale`
+non-safety-critical** [CcdaWarningCode](#ccdawarningcode-1) the profile expects; `rationale`
 documents why (grounded in the profile's [ProfileProvenance](#profileprovenance)); optional
 `match` narrows it to a structural location. `defineCcdaProfile` throws if
 `code` is safety-critical or not a real warning code.
@@ -5491,7 +5491,7 @@ const t: QuirkTolerance = {
 
 ##### code
 
-> `readonly` **code**: [`WarningCode`](#warningcode)
+> `readonly` **code**: [`CcdaWarningCode`](#ccdawarningcode-1)
 
 The existing, non-safety-critical warning code this profile expects.
 
@@ -6788,6 +6788,43 @@ const code: CcdaEditErrorCode = "CCDA_EDIT_REQUIRED_SECTION_MISSING";
 
 ***
 
+### CcdaFatalCode
+
+> **CcdaFatalCode** = *typeof* [`CCDA_FATAL_CODES`](#ccda_fatal_codes)\[keyof *typeof* [`CCDA_FATAL_CODES`](#ccda_fatal_codes)\]
+
+Discriminant type for `CcdaParseError.code`. Narrowing a caught error by
+this code guarantees a typo-free comparison against the `CCDA_FATAL_CODES`
+registry. The set is open: a release may add a code, so a `switch` over it
+keeps a `default` branch.
+
+#### Example
+
+```ts
+import type { CcdaFatalCode } from "@cosyte/ccda";
+function describe(code: CcdaFatalCode): string {
+  switch (code) {
+    case "CCDA_XXE_OR_DTD_PRESENT":
+      return "document declared a DTD or external entity";
+    case "CCDA_ENTITY_EXPANSION_LIMIT":
+      return "too many entity expansions";
+    case "CCDA_INPUT_SIZE_LIMIT_EXCEEDED":
+      return "input too large";
+    case "CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED":
+      return "nesting too deep";
+    case "CCDA_NODE_COUNT_LIMIT_EXCEEDED":
+      return "too many elements";
+    case "CCDA_NOT_WELL_FORMED_XML":
+      return "XML did not parse";
+    case "CCDA_NOT_A_CLINICAL_DOCUMENT":
+      return "root element is not ClinicalDocument";
+    default:
+      return `fatal: ${String(code)}`;
+  }
+}
+```
+
+***
+
 ### CcdaProfileErrorCode
 
 > **CcdaProfileErrorCode** = *typeof* [`CCDA_PROFILE_ERROR_CODES`](#ccda_profile_error_codes)\[keyof *typeof* [`CCDA_PROFILE_ERROR_CODES`](#ccda_profile_error_codes)\]
@@ -6816,6 +6853,32 @@ in a warning message names a parser constant rather than document content.
 ```ts
 import type { CcdaRelease } from "@cosyte/ccda";
 const release: CcdaRelease = "R2.1";
+```
+
+***
+
+### CcdaWarningCode
+
+> **CcdaWarningCode** = *typeof* [`CCDA_WARNING_CODES`](#ccda_warning_codes)\[keyof *typeof* [`CCDA_WARNING_CODES`](#ccda_warning_codes)\]
+
+Discriminant type for `CcdaWarning.code`. Narrowing a warning by this code
+guarantees a typo-free comparison against the `CCDA_WARNING_CODES` registry. The
+set is open: a release may add a code, so a `switch` over it keeps a
+`default` branch.
+
+#### Example
+
+```ts
+import type { CcdaWarning, CcdaWarningCode } from "@cosyte/ccda";
+function describe(w: CcdaWarning): string {
+  const code: CcdaWarningCode = w.code;
+  switch (code) {
+    case "CCDA_UNKNOWN_DOCUMENT_TEMPLATE":
+      return "unrecognized document type";
+    default:
+      return `warning: ${code}`;
+  }
+}
 ```
 
 ***
@@ -6909,39 +6972,21 @@ const d: EventDisposition = "planned";
 
 ***
 
-### FatalCode
+### ~~FatalCode~~
 
-> **FatalCode** = *typeof* [`FATAL_CODES`](#fatal_codes)\[keyof *typeof* [`FATAL_CODES`](#fatal_codes)\]
+> **FatalCode** = [`CcdaFatalCode`](#ccdafatalcode)
 
-Discriminant type for `CcdaParseError.code`. Narrowing a caught error by
-this code guarantees a typo-free comparison against the `FATAL_CODES`
-registry. The set is open: a release may add a code, so a `switch` over it
-keeps a `default` branch.
+The old name of [CcdaFatalCode](#ccdafatalcode).
+
+#### Deprecated
+
+Use [CcdaFatalCode](#ccdafatalcode). Removed in the next minor release.
 
 #### Example
 
 ```ts
 import type { FatalCode } from "@cosyte/ccda";
-function describe(code: FatalCode): string {
-  switch (code) {
-    case "CCDA_XXE_OR_DTD_PRESENT":
-      return "document declared a DTD or external entity";
-    case "CCDA_ENTITY_EXPANSION_LIMIT":
-      return "too many entity expansions";
-    case "CCDA_INPUT_SIZE_LIMIT_EXCEEDED":
-      return "input too large";
-    case "CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED":
-      return "nesting too deep";
-    case "CCDA_NODE_COUNT_LIMIT_EXCEEDED":
-      return "too many elements";
-    case "CCDA_NOT_WELL_FORMED_XML":
-      return "XML did not parse";
-    case "CCDA_NOT_A_CLINICAL_DOCUMENT":
-      return "root element is not ClinicalDocument";
-    default:
-      return `fatal: ${String(code)}`;
-  }
-}
+const code: FatalCode = "CCDA_NOT_WELL_FORMED_XML";
 ```
 
 ***
@@ -7453,28 +7498,21 @@ const noExpansion: ValueSetMembership = { undetermined: true };
 
 ***
 
-### WarningCode
+### ~~WarningCode~~
 
-> **WarningCode** = *typeof* [`WARNING_CODES`](#warning_codes)\[keyof *typeof* [`WARNING_CODES`](#warning_codes)\]
+> **WarningCode** = [`CcdaWarningCode`](#ccdawarningcode-1)
 
-Discriminant type for `CcdaWarning.code`. Narrowing a warning by this code
-guarantees a typo-free comparison against the `WARNING_CODES` registry. The
-set is open: a release may add a code, so a `switch` over it keeps a
-`default` branch.
+The old name of [CcdaWarningCode](#ccdawarningcode-1).
+
+#### Deprecated
+
+Use [CcdaWarningCode](#ccdawarningcode-1). Removed in the next minor release.
 
 #### Example
 
 ```ts
-import type { CcdaWarning, WarningCode } from "@cosyte/ccda";
-function describe(w: CcdaWarning): string {
-  const code: WarningCode = w.code;
-  switch (code) {
-    case "CCDA_UNKNOWN_DOCUMENT_TEMPLATE":
-      return "unrecognized document type";
-    default:
-      return `warning: ${code}`;
-  }
-}
+import type { WarningCode } from "@cosyte/ccda";
+const code: WarningCode = "CCDA_MISSING_DOSE_QUANTITY";
 ```
 
 ## Variables
@@ -7622,6 +7660,61 @@ try {
 
 ***
 
+### CCDA\_FATAL\_CODES
+
+> `const` **CCDA\_FATAL\_CODES**: `object`
+
+Stable string codes for every Tier-3 fatal the parser may throw. Consumers
+narrow on `err.code` to react to specific structural or safety failures.
+Each code is its own value (`key === value`) so the set survives
+`Object.values(...)` into a snapshot tripwire. Renaming a code is a
+**breaking change**.
+
+#### Type Declaration
+
+##### CCDA\_ELEMENT\_DEPTH\_LIMIT\_EXCEEDED
+
+> `readonly` **CCDA\_ELEMENT\_DEPTH\_LIMIT\_EXCEEDED**: `"CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED"` = `"CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED"`
+
+##### CCDA\_ENTITY\_EXPANSION\_LIMIT
+
+> `readonly` **CCDA\_ENTITY\_EXPANSION\_LIMIT**: `"CCDA_ENTITY_EXPANSION_LIMIT"` = `"CCDA_ENTITY_EXPANSION_LIMIT"`
+
+##### CCDA\_INPUT\_SIZE\_LIMIT\_EXCEEDED
+
+> `readonly` **CCDA\_INPUT\_SIZE\_LIMIT\_EXCEEDED**: `"CCDA_INPUT_SIZE_LIMIT_EXCEEDED"` = `"CCDA_INPUT_SIZE_LIMIT_EXCEEDED"`
+
+##### CCDA\_NODE\_COUNT\_LIMIT\_EXCEEDED
+
+> `readonly` **CCDA\_NODE\_COUNT\_LIMIT\_EXCEEDED**: `"CCDA_NODE_COUNT_LIMIT_EXCEEDED"` = `"CCDA_NODE_COUNT_LIMIT_EXCEEDED"`
+
+##### CCDA\_NOT\_A\_CLINICAL\_DOCUMENT
+
+> `readonly` **CCDA\_NOT\_A\_CLINICAL\_DOCUMENT**: `"CCDA_NOT_A_CLINICAL_DOCUMENT"` = `"CCDA_NOT_A_CLINICAL_DOCUMENT"`
+
+##### CCDA\_NOT\_WELL\_FORMED\_XML
+
+> `readonly` **CCDA\_NOT\_WELL\_FORMED\_XML**: `"CCDA_NOT_WELL_FORMED_XML"` = `"CCDA_NOT_WELL_FORMED_XML"`
+
+##### CCDA\_XXE\_OR\_DTD\_PRESENT
+
+> `readonly` **CCDA\_XXE\_OR\_DTD\_PRESENT**: `"CCDA_XXE_OR_DTD_PRESENT"` = `"CCDA_XXE_OR_DTD_PRESENT"`
+
+#### Example
+
+```ts
+import { parseCcda, CCDA_FATAL_CODES, CcdaParseError } from "@cosyte/ccda";
+try {
+  parseCcda(hostileXml);
+} catch (err) {
+  if (err instanceof CcdaParseError && err.code === CCDA_FATAL_CODES.CCDA_XXE_OR_DTD_PRESENT) {
+    // reject the document, it declared a DTD / external entity
+  }
+}
+```
+
+***
+
 ### CCDA\_PROFILE\_ERROR\_CODES
 
 > `const` **CCDA\_PROFILE\_ERROR\_CODES**: `object`
@@ -7718,412 +7811,13 @@ CCDA_RELEASES.includes("R2.1"); // true
 
 ***
 
-### ccdaProfiles
+### CCDA\_WARNING\_CODES
 
-> `const` **ccdaProfiles**: `object`
-
-Namespace object exposing the built-in profiles: the conservative `default`
-baseline plus the two evidence-backed conformance profiles (`smartScorecard`,
-`legacyR11`), each authored via the public `defineCcdaProfile()` API and
-carrying its cited public provenance.
-
-#### Type Declaration
-
-##### default
-
-> `readonly` **default**: [`CcdaProfile`](#ccdaprofile)
-
-##### legacyR11
-
-> `readonly` **legacyR11**: [`CcdaProfile`](#ccdaprofile)
-
-##### smartScorecard
-
-> `readonly` **smartScorecard**: [`CcdaProfile`](#ccdaprofile)
-
-#### Example
-
-```ts
-import { parseCcda, ccdaProfiles } from "@cosyte/ccda";
-const doc = parseCcda(raw, { profile: ccdaProfiles.smartScorecard });
-console.log(doc.profile?.name); // "smartScorecard"
-```
-
-***
-
-### CDA\_DOCUMENT\_OID
-
-> `const` **CDA\_DOCUMENT\_OID**: `"2.16.840.1.113883.10.20.22.1.1"` = `"2.16.840.1.113883.10.20.22.1.1"`
-
-The US Realm Header `templateId` root, which every C-CDA R2.1 document carries beside its document-type template.
-
-***
-
-### CVX
-
-> `const` **CVX**: `"2.16.840.1.113883.12.292"` = `"2.16.840.1.113883.12.292"`
-
-CVX, CDC vaccine administered code system (immunizations).
-
-***
-
-### DEFAULT\_LIMITS
-
-> `const` **DEFAULT\_LIMITS**: [`ResolvedLimits`](#resolvedlimits)
-
-Library-default safety caps applied before DOM construction. Tuned to admit
-real C-CDA documents (which can embed sizeable base64 images) while still
-bounding hostile input. A caller may tighten any of them through
-`ParseCcdaOptions.limits` and can never raise one.
-
-#### Example
-
-```ts
-import { DEFAULT_LIMITS } from "@cosyte/ccda";
-console.log(DEFAULT_LIMITS.maxInputBytes); // 30000000
-```
-
-***
-
-### DOCUMENT\_TYPES
-
-> `const` **DOCUMENT\_TYPES**: readonly [`DocumentType`](#documenttype-4)[]
-
-Every recognized [DocumentType](#documenttype-4), in the recognition table's own order.
-The runtime enumeration behind the type union: a consumer can walk all
-thirteen without hand-writing the list (and without it going stale when
-another type is recognized).
-
-#### Example
-
-```ts
-import { DOCUMENT_TYPES } from "@cosyte/ccda";
-DOCUMENT_TYPES.length; // 13
-DOCUMENT_TYPES.includes("carePlan"); // true
-```
-
-***
-
-### FATAL\_CODES
-
-> `const` **FATAL\_CODES**: `object`
-
-Stable string codes for every Tier-3 fatal the parser may throw. Consumers
-narrow on `err.code` to react to specific structural or safety failures.
-Each code is its own value (`key === value`) so the set survives
-`Object.values(...)` into a snapshot tripwire. Renaming a code is a
-**breaking change**.
-
-#### Type Declaration
-
-##### CCDA\_ELEMENT\_DEPTH\_LIMIT\_EXCEEDED
-
-> `readonly` **CCDA\_ELEMENT\_DEPTH\_LIMIT\_EXCEEDED**: `"CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED"` = `"CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED"`
-
-##### CCDA\_ENTITY\_EXPANSION\_LIMIT
-
-> `readonly` **CCDA\_ENTITY\_EXPANSION\_LIMIT**: `"CCDA_ENTITY_EXPANSION_LIMIT"` = `"CCDA_ENTITY_EXPANSION_LIMIT"`
-
-##### CCDA\_INPUT\_SIZE\_LIMIT\_EXCEEDED
-
-> `readonly` **CCDA\_INPUT\_SIZE\_LIMIT\_EXCEEDED**: `"CCDA_INPUT_SIZE_LIMIT_EXCEEDED"` = `"CCDA_INPUT_SIZE_LIMIT_EXCEEDED"`
-
-##### CCDA\_NODE\_COUNT\_LIMIT\_EXCEEDED
-
-> `readonly` **CCDA\_NODE\_COUNT\_LIMIT\_EXCEEDED**: `"CCDA_NODE_COUNT_LIMIT_EXCEEDED"` = `"CCDA_NODE_COUNT_LIMIT_EXCEEDED"`
-
-##### CCDA\_NOT\_A\_CLINICAL\_DOCUMENT
-
-> `readonly` **CCDA\_NOT\_A\_CLINICAL\_DOCUMENT**: `"CCDA_NOT_A_CLINICAL_DOCUMENT"` = `"CCDA_NOT_A_CLINICAL_DOCUMENT"`
-
-##### CCDA\_NOT\_WELL\_FORMED\_XML
-
-> `readonly` **CCDA\_NOT\_WELL\_FORMED\_XML**: `"CCDA_NOT_WELL_FORMED_XML"` = `"CCDA_NOT_WELL_FORMED_XML"`
-
-##### CCDA\_XXE\_OR\_DTD\_PRESENT
-
-> `readonly` **CCDA\_XXE\_OR\_DTD\_PRESENT**: `"CCDA_XXE_OR_DTD_PRESENT"` = `"CCDA_XXE_OR_DTD_PRESENT"`
-
-#### Example
-
-```ts
-import { parseCcda, FATAL_CODES, CcdaParseError } from "@cosyte/ccda";
-try {
-  parseCcda(hostileXml);
-} catch (err) {
-  if (err instanceof CcdaParseError && err.code === FATAL_CODES.CCDA_XXE_OR_DTD_PRESENT) {
-    // reject the document, it declared a DTD / external entity
-  }
-}
-```
-
-***
-
-### ICD10\_CM
-
-> `const` **ICD10\_CM**: `"2.16.840.1.113883.6.90"` = `"2.16.840.1.113883.6.90"`
-
-ICD-10-CM, US diagnosis coding.
-
-***
-
-### ICD10\_PCS
-
-> `const` **ICD10\_PCS**: `"2.16.840.1.113883.6.4"` = `"2.16.840.1.113883.6.4"`
-
-ICD-10-PCS, US inpatient procedure coding.
-
-***
-
-### ICD9\_CM\_DX
-
-> `const` **ICD9\_CM\_DX**: `"2.16.840.1.113883.6.103"` = `"2.16.840.1.113883.6.103"`
-
-ICD-9-CM diagnosis, **deprecated** in US contexts (replaced by ICD-10-CM).
-
-***
-
-### ICD9\_CM\_PROC
-
-> `const` **ICD9\_CM\_PROC**: `"2.16.840.1.113883.6.104"` = `"2.16.840.1.113883.6.104"`
-
-ICD-9-CM procedure, **deprecated** (replaced by ICD-10-PCS).
-
-***
-
-### INTERPRETATION
-
-> `const` **INTERPRETATION**: `"2.16.840.1.113883.5.83"` = `"2.16.840.1.113883.5.83"`
-
-HL7 ObservationInterpretation, the `interpretationCode` value set source.
-
-***
-
-### LOINC
-
-> `const` **LOINC**: `"2.16.840.1.113883.6.1"` = `"2.16.840.1.113883.6.1"`
-
-LOINC, observations, lab tests, section/document codes.
-
-***
-
-### NCI\_ROUTE
-
-> `const` **NCI\_ROUTE**: `"2.16.840.1.113883.3.26.1.1"` = `"2.16.840.1.113883.3.26.1.1"`
-
-NCI Thesaurus, the C-CDA `routeCode` value set source.
-
-***
-
-### NDC
-
-> `const` **NDC**: `"2.16.840.1.113883.6.69"` = `"2.16.840.1.113883.6.69"`
-
-NDC, National Drug Code (packaged products).
-
-***
-
-### NULL\_FLAVORS
-
-> `const` **NULL\_FLAVORS**: readonly \[`"NI"`, `"INV"`, `"DER"`, `"OTH"`, `"NINF"`, `"PINF"`, `"UNC"`, `"MSK"`, `"NA"`, `"UNK"`, `"ASKU"`, `"NAV"`, `"NASK"`, `"NAVU"`, `"QS"`, `"TRC"`, `"NP"`\]
-
-The HL7 v3 NullFlavor code system (`2.16.840.1.113883.5.1008`), which CDA R2
-binds `@nullFlavor` to. All seventeen concepts, transcribed from the
-published HL7 Terminology `CodeSystem/v3-NullFlavor` (`content: complete`,
-`caseSensitive: true`, code-system version `4.0.0`, THO release 7.3.0):
-`NI`, `INV`, `DER`, `OTH`, `NINF`, `PINF`, `UNC`, `MSK`, `NA`, `UNK`, `ASKU`,
-`NAV`, `NASK`, `NAVU`, `QS`, `TRC`, `NP`.
-
-**It is the whole code system, deliberately, and it used to be eight of the
-seventeen.** A conforming `nullFlavor="PINF"` on a `PQ`, or the
-`nullFlavor="NP"` a real Plan of Treatment carries on a `<code>`, drew a false
-`CCDA_INVALID_NULL_FLAVOR` on the published `0.0.4`, because the list held only the
-eight tokens the header and the common datatypes use. Membership here is also
-the bound that decides whether a `templateId`'s or an `ED`'s `nullFlavor` is
-echoed or `<withheld>` (`./ii.ts`, `./ed.ts`), and widening does not weaken
-it: every entry is a fixed literal this package owns, so the bound is still
-"a member of a closed set", now the same closed set the standard defines.
-
-`NP` carries `status: retired` in THO. It is admitted anyway, because it **is**
-a concept of the code system and `CCDA_INVALID_NULL_FLAVOR` says a token is not:
-saying so about a real code is the false positive, and this package has no
-deprecation signal for `nullFlavor` to say anything narrower with.
-
-#### Example
-
-```ts
-import { NULL_FLAVORS } from "@cosyte/ccda";
-console.log(NULL_FLAVORS.includes("UNK")); // true
-```
-
-***
-
-### R21\_EXTENSION
-
-> `const` **R21\_EXTENSION**: `"2015-08-01"` = `"2015-08-01"`
-
-The C-CDA R2.1 version stamp carried in a recognized `templateId/@extension`.
-
-***
-
-### R30\_EXTENSION
-
-> `const` **R30\_EXTENSION**: `"2024-05-01"` = `"2024-05-01"`
-
-The document-template version stamp C-CDA introduced at Release 3.0.0, when
-"all document template ids received a new extension", and which Releases
-4.0.0 and 5.0.0 kept: the published guide's own US Realm Header and CCD
-StructureDefinitions both pattern `@extension` to this value on the roots this
-package recognizes.
-
-**Recognized, and read against 5.0.0's required sections.** This package's
-conformance tables are C-CDA R2.1 ([CCDA\_CONFORMANCE\_RELEASE](#ccda_conformance_release)) and this
-constant does not move them. A document whose document-type `templateId`
-carries this stamp, and no R2.1 stamp on the same root, reads `r30-stamped`
-([TemplateStampReading](#templatestampreading)), and its required sections are checked against
-the C-CDA 5.0.0 document profiles. Its sections and entries are still read
-with the R2.1 catalogs.
-
-#### Example
-
-```ts
-import { R30_EXTENSION } from "@cosyte/ccda";
-R30_EXTENSION; // "2024-05-01"
-```
-
-***
-
-### RXNORM
-
-> `const` **RXNORM**: `"2.16.840.1.113883.6.88"` = `"2.16.840.1.113883.6.88"`
-
-RxNorm, clinical drugs and ingredients.
-
-***
-
-### SAFETY\_CRITICAL\_CODES
-
-> `const` **SAFETY\_CRITICAL\_CODES**: `ReadonlySet`\<[`WarningCode`](#warningcode)\>
-
-Warning codes no profile may list in its `tolerate` set. Genuinely immutable:
-it exposes only the read half of the `Set` surface and is frozen, so a
-safety-critical code cannot be deleted at runtime to smuggle it past the
-gate. (`Object.freeze(new Set(...))` would **not** achieve this, `delete`
-mutates an internal slot a freeze does not reach.)
-
-#### Example
-
-```ts
-import { SAFETY_CRITICAL_CODES } from "@cosyte/ccda";
-console.log(SAFETY_CRITICAL_CODES.has("CCDA_MISSING_DOSE_QUANTITY")); // true
-```
-
-***
-
-### SDTC\_NS
-
-> `const` **SDTC\_NS**: `"urn:hl7-org:sdtc"` = `"urn:hl7-org:sdtc"`
-
-The HL7 standards-development-organization extension namespace (`sdtc`),
-used for attributes/elements the base CDA schema does not define but C-CDA
-permits (e.g. `sdtc:raceCode`, `sdtc:deceasedInd`).
-
-#### Example
-
-```ts
-import { SDTC_NS } from "@cosyte/ccda";
-console.log(SDTC_NS); // "urn:hl7-org:sdtc"
-```
-
-***
-
-### SNOMED\_CT
-
-> `const` **SNOMED\_CT**: `"2.16.840.1.113883.6.96"` = `"2.16.840.1.113883.6.96"`
-
-SNOMED CT, clinical findings, problems, allergen substances.
-
-***
-
-### SYNTHETIC\_SETID\_PREFIX
-
-> `const` **SYNTHETIC\_SETID\_PREFIX**: `"SYNTHETIC-SETID"` = `"SYNTHETIC-SETID"`
-
-The `@extension` prefix every `setId` [editCcda](#editccda) **mints** carries, so a
-minted version-series identifier is recognisable as one on sight and in code.
-
-A minted `setId` looks like `SYNTHETIC-SETID-e1` under the synthetic
-assigning-authority root `2.16.840.1.113883.19.5.99999` (an OID in HL7's own
-example arc, which is not an organisation's real namespace). Together those
-two are the whole scheme; [isSyntheticSetId](#issyntheticsetid) is the check.
-
-**A `setId` the source already carried, or one the caller supplied through
-`revision.setId`, is never relabelled.** The prefix marks what this library
-invented, and only that.
-
-**The residual, stated rather than implied: nothing forces a receiving system
-to read the label.** A receiver that ignores both the prefix and the root will
-treat a minted `setId` exactly as it treats a real one, and this library
-cannot make it do otherwise. Making it obvious is the whole of what a label
-can do; it does not make the identifier true. The alternative considered and
-rejected was to stop minting, which would emit a replacement whose `setId`
-does not match its own `parentDocument`'s, and CDA R2 requires that it does.
-
-#### Example
-
-```ts
-import { SYNTHETIC_SETID_PREFIX } from "@cosyte/ccda";
-console.log(SYNTHETIC_SETID_PREFIX); // "SYNTHETIC-SETID"
-```
-
-***
-
-### UNII
-
-> `const` **UNII**: `"2.16.840.1.113883.4.9"` = `"2.16.840.1.113883.4.9"`
-
-UNII, FDA Unique Ingredient Identifier (substances/allergens).
-
-***
-
-### V3\_NS
-
-> `const` **V3\_NS**: `"urn:hl7-org:v3"` = `"urn:hl7-org:v3"`
-
-The HL7 v3 / CDA R2 default namespace. Every structural C-CDA element
-(`ClinicalDocument`, `recordTarget`, `section`, …) lives here.
-
-#### Example
-
-```ts
-import { V3_NS } from "@cosyte/ccda";
-console.log(V3_NS); // "urn:hl7-org:v3"
-```
-
-***
-
-### VERSION
-
-> `const` **VERSION**: `string` = `"0.1.13"`
-
-Library version string, synced with `package.json#version` at build time.
-
-#### Example
-
-```ts
-import { VERSION } from "@cosyte/ccda";
-console.log(VERSION);
-```
-
-***
-
-### WARNING\_CODES
-
-> `const` **WARNING\_CODES**: `object`
+> `const` **CCDA\_WARNING\_CODES**: `object`
 
 Stable string codes for every Tier-2 warning the parser may emit. The
 registry is typed `as const` so TypeScript infers the exact string
-literal union for `WarningCode`, there is zero runtime cost and no
+literal union for `CcdaWarningCode`, there is zero runtime cost and no
 magic-string comparisons for consumers. Each code is its own value
 (`key === value`) so the set survives `Object.values(...)` into a snapshot
 tripwire. Renaming a code is a **breaking change**.
@@ -8349,11 +8043,553 @@ tripwire. Renaming a code is a **breaking change**.
 #### Example
 
 ```ts
-import { parseCcda, WARNING_CODES } from "@cosyte/ccda";
+import { parseCcda, CCDA_WARNING_CODES } from "@cosyte/ccda";
 const doc = parseCcda(raw);
-if (doc.warnings.some((w) => w.code === WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE)) {
+if (doc.warnings.some((w) => w.code === CCDA_WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE)) {
   // handle an unrecognized document type
 }
+```
+
+***
+
+### ccdaProfiles
+
+> `const` **ccdaProfiles**: `object`
+
+Namespace object exposing the built-in profiles: the conservative `default`
+baseline plus the two evidence-backed conformance profiles (`smartScorecard`,
+`legacyR11`), each authored via the public `defineCcdaProfile()` API and
+carrying its cited public provenance.
+
+#### Type Declaration
+
+##### default
+
+> `readonly` **default**: [`CcdaProfile`](#ccdaprofile)
+
+##### legacyR11
+
+> `readonly` **legacyR11**: [`CcdaProfile`](#ccdaprofile)
+
+##### smartScorecard
+
+> `readonly` **smartScorecard**: [`CcdaProfile`](#ccdaprofile)
+
+#### Example
+
+```ts
+import { parseCcda, ccdaProfiles } from "@cosyte/ccda";
+const doc = parseCcda(raw, { profile: ccdaProfiles.smartScorecard });
+console.log(doc.profile?.name); // "smartScorecard"
+```
+
+***
+
+### CDA\_DOCUMENT\_OID
+
+> `const` **CDA\_DOCUMENT\_OID**: `"2.16.840.1.113883.10.20.22.1.1"` = `"2.16.840.1.113883.10.20.22.1.1"`
+
+The US Realm Header `templateId` root, which every C-CDA R2.1 document carries beside its document-type template.
+
+***
+
+### ~~CVX~~
+
+> `const` **CVX**: `"2.16.840.1.113883.12.292"` = `CVX_OID`
+
+The old name of [CVX\_OID](#cvx_oid), holding the same OID.
+
+#### Deprecated
+
+Use [CVX\_OID](#cvx_oid), whose name says it holds an OID. Removed in the next
+minor release.
+
+***
+
+### CVX\_OID
+
+> `const` **CVX\_OID**: `"2.16.840.1.113883.12.292"` = `"2.16.840.1.113883.12.292"`
+
+CVX, CDC vaccine administered code system (immunizations).
+
+***
+
+### DEFAULT\_LIMITS
+
+> `const` **DEFAULT\_LIMITS**: [`ResolvedLimits`](#resolvedlimits)
+
+Library-default safety caps applied before DOM construction. Tuned to admit
+real C-CDA documents (which can embed sizeable base64 images) while still
+bounding hostile input. A caller may tighten any of them through
+`ParseCcdaOptions.limits` and can never raise one.
+
+#### Example
+
+```ts
+import { DEFAULT_LIMITS } from "@cosyte/ccda";
+console.log(DEFAULT_LIMITS.maxInputBytes); // 30000000
+```
+
+***
+
+### DOCUMENT\_TYPES
+
+> `const` **DOCUMENT\_TYPES**: readonly [`DocumentType`](#documenttype-4)[]
+
+Every recognized [DocumentType](#documenttype-4), in the recognition table's own order.
+The runtime enumeration behind the type union: a consumer can walk all
+thirteen without hand-writing the list (and without it going stale when
+another type is recognized).
+
+#### Example
+
+```ts
+import { DOCUMENT_TYPES } from "@cosyte/ccda";
+DOCUMENT_TYPES.length; // 13
+DOCUMENT_TYPES.includes("carePlan"); // true
+```
+
+***
+
+### ~~FATAL\_CODES~~
+
+> `const` **FATAL\_CODES**: `UnprefixedKeys`\<*typeof* [`CCDA_FATAL_CODES`](#ccda_fatal_codes)\>
+
+The fatal codes keyed by their names before the `CCDA_` prefix, each holding the current code:
+`FATAL_CODES.NOT_WELL_FORMED_XML` is `"CCDA_NOT_WELL_FORMED_XML"`.
+
+#### Deprecated
+
+Use [CCDA\_FATAL\_CODES](#ccda_fatal_codes), whose keys carry the prefix. Removed in the next minor
+release.
+
+#### Example
+
+```ts
+import { FATAL_CODES } from "@cosyte/ccda";
+FATAL_CODES.NOT_WELL_FORMED_XML; // "CCDA_NOT_WELL_FORMED_XML"
+```
+
+***
+
+### ~~ICD10\_CM~~
+
+> `const` **ICD10\_CM**: `"2.16.840.1.113883.6.90"` = `ICD10_CM_OID`
+
+The old name of [ICD10\_CM\_OID](#icd10_cm_oid), holding the same OID.
+
+#### Deprecated
+
+Use [ICD10\_CM\_OID](#icd10_cm_oid), whose name says it holds an OID. Removed in the next
+minor release.
+
+***
+
+### ICD10\_CM\_OID
+
+> `const` **ICD10\_CM\_OID**: `"2.16.840.1.113883.6.90"` = `"2.16.840.1.113883.6.90"`
+
+ICD-10-CM, US diagnosis coding.
+
+***
+
+### ~~ICD10\_PCS~~
+
+> `const` **ICD10\_PCS**: `"2.16.840.1.113883.6.4"` = `ICD10_PCS_OID`
+
+The old name of [ICD10\_PCS\_OID](#icd10_pcs_oid), holding the same OID.
+
+#### Deprecated
+
+Use [ICD10\_PCS\_OID](#icd10_pcs_oid), whose name says it holds an OID. Removed in the next
+minor release.
+
+***
+
+### ICD10\_PCS\_OID
+
+> `const` **ICD10\_PCS\_OID**: `"2.16.840.1.113883.6.4"` = `"2.16.840.1.113883.6.4"`
+
+ICD-10-PCS, US inpatient procedure coding.
+
+***
+
+### ~~ICD9\_CM\_DX~~
+
+> `const` **ICD9\_CM\_DX**: `"2.16.840.1.113883.6.103"` = `ICD9_CM_DX_OID`
+
+The old name of [ICD9\_CM\_DX\_OID](#icd9_cm_dx_oid), holding the same OID.
+
+#### Deprecated
+
+Use [ICD9\_CM\_DX\_OID](#icd9_cm_dx_oid), whose name says it holds an OID. Removed in the next
+minor release.
+
+***
+
+### ICD9\_CM\_DX\_OID
+
+> `const` **ICD9\_CM\_DX\_OID**: `"2.16.840.1.113883.6.103"` = `"2.16.840.1.113883.6.103"`
+
+ICD-9-CM diagnosis, **deprecated** in US contexts (replaced by ICD-10-CM).
+
+***
+
+### ~~ICD9\_CM\_PROC~~
+
+> `const` **ICD9\_CM\_PROC**: `"2.16.840.1.113883.6.104"` = `ICD9_CM_PROC_OID`
+
+The old name of [ICD9\_CM\_PROC\_OID](#icd9_cm_proc_oid), holding the same OID.
+
+#### Deprecated
+
+Use [ICD9\_CM\_PROC\_OID](#icd9_cm_proc_oid), whose name says it holds an OID. Removed in the next
+minor release.
+
+***
+
+### ICD9\_CM\_PROC\_OID
+
+> `const` **ICD9\_CM\_PROC\_OID**: `"2.16.840.1.113883.6.104"` = `"2.16.840.1.113883.6.104"`
+
+ICD-9-CM procedure, **deprecated** (replaced by ICD-10-PCS).
+
+***
+
+### ~~INTERPRETATION~~
+
+> `const` **INTERPRETATION**: `"2.16.840.1.113883.5.83"` = `INTERPRETATION_OID`
+
+The old name of [INTERPRETATION\_OID](#interpretation_oid), holding the same OID.
+
+#### Deprecated
+
+Use [INTERPRETATION\_OID](#interpretation_oid), whose name says it holds an OID. Removed in the next
+minor release.
+
+***
+
+### INTERPRETATION\_OID
+
+> `const` **INTERPRETATION\_OID**: `"2.16.840.1.113883.5.83"` = `"2.16.840.1.113883.5.83"`
+
+HL7 ObservationInterpretation, the `interpretationCode` value set source.
+
+***
+
+### ~~LOINC~~
+
+> `const` **LOINC**: `"2.16.840.1.113883.6.1"` = `LOINC_OID`
+
+The old name of [LOINC\_OID](#loinc_oid), holding the same OID.
+
+#### Deprecated
+
+Use [LOINC\_OID](#loinc_oid), whose name says it holds an OID. Removed in the next
+minor release.
+
+***
+
+### LOINC\_OID
+
+> `const` **LOINC\_OID**: `"2.16.840.1.113883.6.1"` = `"2.16.840.1.113883.6.1"`
+
+LOINC, observations, lab tests, section/document codes.
+
+***
+
+### ~~NCI\_ROUTE~~
+
+> `const` **NCI\_ROUTE**: `"2.16.840.1.113883.3.26.1.1"` = `NCI_ROUTE_OID`
+
+The old name of [NCI\_ROUTE\_OID](#nci_route_oid), holding the same OID.
+
+#### Deprecated
+
+Use [NCI\_ROUTE\_OID](#nci_route_oid), whose name says it holds an OID. Removed in the next
+minor release.
+
+***
+
+### NCI\_ROUTE\_OID
+
+> `const` **NCI\_ROUTE\_OID**: `"2.16.840.1.113883.3.26.1.1"` = `"2.16.840.1.113883.3.26.1.1"`
+
+NCI Thesaurus, the C-CDA `routeCode` value set source.
+
+***
+
+### ~~NDC~~
+
+> `const` **NDC**: `"2.16.840.1.113883.6.69"` = `NDC_OID`
+
+The old name of [NDC\_OID](#ndc_oid), holding the same OID.
+
+#### Deprecated
+
+Use [NDC\_OID](#ndc_oid), whose name says it holds an OID. Removed in the next
+minor release.
+
+***
+
+### NDC\_OID
+
+> `const` **NDC\_OID**: `"2.16.840.1.113883.6.69"` = `"2.16.840.1.113883.6.69"`
+
+NDC, National Drug Code (packaged products).
+
+***
+
+### NULL\_FLAVORS
+
+> `const` **NULL\_FLAVORS**: readonly \[`"NI"`, `"INV"`, `"DER"`, `"OTH"`, `"NINF"`, `"PINF"`, `"UNC"`, `"MSK"`, `"NA"`, `"UNK"`, `"ASKU"`, `"NAV"`, `"NASK"`, `"NAVU"`, `"QS"`, `"TRC"`, `"NP"`\]
+
+The HL7 v3 NullFlavor code system (`2.16.840.1.113883.5.1008`), which CDA R2
+binds `@nullFlavor` to. All seventeen concepts, transcribed from the
+published HL7 Terminology `CodeSystem/v3-NullFlavor` (`content: complete`,
+`caseSensitive: true`, code-system version `4.0.0`, THO release 7.3.0):
+`NI`, `INV`, `DER`, `OTH`, `NINF`, `PINF`, `UNC`, `MSK`, `NA`, `UNK`, `ASKU`,
+`NAV`, `NASK`, `NAVU`, `QS`, `TRC`, `NP`.
+
+**It is the whole code system, deliberately, and it used to be eight of the
+seventeen.** A conforming `nullFlavor="PINF"` on a `PQ`, or the
+`nullFlavor="NP"` a real Plan of Treatment carries on a `<code>`, drew a false
+`CCDA_INVALID_NULL_FLAVOR` on the published `0.0.4`, because the list held only the
+eight tokens the header and the common datatypes use. Membership here is also
+the bound that decides whether a `templateId`'s or an `ED`'s `nullFlavor` is
+echoed or `<withheld>` (`./ii.ts`, `./ed.ts`), and widening does not weaken
+it: every entry is a fixed literal this package owns, so the bound is still
+"a member of a closed set", now the same closed set the standard defines.
+
+`NP` carries `status: retired` in THO. It is admitted anyway, because it **is**
+a concept of the code system and `CCDA_INVALID_NULL_FLAVOR` says a token is not:
+saying so about a real code is the false positive, and this package has no
+deprecation signal for `nullFlavor` to say anything narrower with.
+
+#### Example
+
+```ts
+import { NULL_FLAVORS } from "@cosyte/ccda";
+console.log(NULL_FLAVORS.includes("UNK")); // true
+```
+
+***
+
+### R21\_EXTENSION
+
+> `const` **R21\_EXTENSION**: `"2015-08-01"` = `"2015-08-01"`
+
+The C-CDA R2.1 version stamp carried in a recognized `templateId/@extension`.
+
+***
+
+### R30\_EXTENSION
+
+> `const` **R30\_EXTENSION**: `"2024-05-01"` = `"2024-05-01"`
+
+The document-template version stamp C-CDA introduced at Release 3.0.0, when
+"all document template ids received a new extension", and which Releases
+4.0.0 and 5.0.0 kept: the published guide's own US Realm Header and CCD
+StructureDefinitions both pattern `@extension` to this value on the roots this
+package recognizes.
+
+**Recognized, and read against 5.0.0's required sections.** This package's
+conformance tables are C-CDA R2.1 ([CCDA\_CONFORMANCE\_RELEASE](#ccda_conformance_release)) and this
+constant does not move them. A document whose document-type `templateId`
+carries this stamp, and no R2.1 stamp on the same root, reads `r30-stamped`
+([TemplateStampReading](#templatestampreading)), and its required sections are checked against
+the C-CDA 5.0.0 document profiles. Its sections and entries are still read
+with the R2.1 catalogs.
+
+#### Example
+
+```ts
+import { R30_EXTENSION } from "@cosyte/ccda";
+R30_EXTENSION; // "2024-05-01"
+```
+
+***
+
+### ~~RXNORM~~
+
+> `const` **RXNORM**: `"2.16.840.1.113883.6.88"` = `RXNORM_OID`
+
+The old name of [RXNORM\_OID](#rxnorm_oid), holding the same OID.
+
+#### Deprecated
+
+Use [RXNORM\_OID](#rxnorm_oid), whose name says it holds an OID. Removed in the next
+minor release.
+
+***
+
+### RXNORM\_OID
+
+> `const` **RXNORM\_OID**: `"2.16.840.1.113883.6.88"` = `"2.16.840.1.113883.6.88"`
+
+RxNorm, clinical drugs and ingredients.
+
+***
+
+### SAFETY\_CRITICAL\_CODES
+
+> `const` **SAFETY\_CRITICAL\_CODES**: `ReadonlySet`\<[`CcdaWarningCode`](#ccdawarningcode-1)\>
+
+Warning codes no profile may list in its `tolerate` set. Genuinely immutable:
+it exposes only the read half of the `Set` surface and is frozen, so a
+safety-critical code cannot be deleted at runtime to smuggle it past the
+gate. (`Object.freeze(new Set(...))` would **not** achieve this, `delete`
+mutates an internal slot a freeze does not reach.)
+
+#### Example
+
+```ts
+import { SAFETY_CRITICAL_CODES } from "@cosyte/ccda";
+console.log(SAFETY_CRITICAL_CODES.has("CCDA_MISSING_DOSE_QUANTITY")); // true
+```
+
+***
+
+### SDTC\_NS
+
+> `const` **SDTC\_NS**: `"urn:hl7-org:sdtc"` = `"urn:hl7-org:sdtc"`
+
+The HL7 standards-development-organization extension namespace (`sdtc`),
+used for attributes/elements the base CDA schema does not define but C-CDA
+permits (e.g. `sdtc:raceCode`, `sdtc:deceasedInd`).
+
+#### Example
+
+```ts
+import { SDTC_NS } from "@cosyte/ccda";
+console.log(SDTC_NS); // "urn:hl7-org:sdtc"
+```
+
+***
+
+### ~~SNOMED\_CT~~
+
+> `const` **SNOMED\_CT**: `"2.16.840.1.113883.6.96"` = `SNOMED_CT_OID`
+
+The old name of [SNOMED\_CT\_OID](#snomed_ct_oid), holding the same OID.
+
+#### Deprecated
+
+Use [SNOMED\_CT\_OID](#snomed_ct_oid), whose name says it holds an OID. Removed in the next
+minor release.
+
+***
+
+### SNOMED\_CT\_OID
+
+> `const` **SNOMED\_CT\_OID**: `"2.16.840.1.113883.6.96"` = `"2.16.840.1.113883.6.96"`
+
+SNOMED CT, clinical findings, problems, allergen substances.
+
+***
+
+### SYNTHETIC\_SETID\_PREFIX
+
+> `const` **SYNTHETIC\_SETID\_PREFIX**: `"SYNTHETIC-SETID"` = `"SYNTHETIC-SETID"`
+
+The `@extension` prefix every `setId` [editCcda](#editccda) **mints** carries, so a
+minted version-series identifier is recognisable as one on sight and in code.
+
+A minted `setId` looks like `SYNTHETIC-SETID-e1` under the synthetic
+assigning-authority root `2.16.840.1.113883.19.5.99999` (an OID in HL7's own
+example arc, which is not an organisation's real namespace). Together those
+two are the whole scheme; [isSyntheticSetId](#issyntheticsetid) is the check.
+
+**A `setId` the source already carried, or one the caller supplied through
+`revision.setId`, is never relabelled.** The prefix marks what this library
+invented, and only that.
+
+**The residual, stated rather than implied: nothing forces a receiving system
+to read the label.** A receiver that ignores both the prefix and the root will
+treat a minted `setId` exactly as it treats a real one, and this library
+cannot make it do otherwise. Making it obvious is the whole of what a label
+can do; it does not make the identifier true. The alternative considered and
+rejected was to stop minting, which would emit a replacement whose `setId`
+does not match its own `parentDocument`'s, and CDA R2 requires that it does.
+
+#### Example
+
+```ts
+import { SYNTHETIC_SETID_PREFIX } from "@cosyte/ccda";
+console.log(SYNTHETIC_SETID_PREFIX); // "SYNTHETIC-SETID"
+```
+
+***
+
+### ~~UNII~~
+
+> `const` **UNII**: `"2.16.840.1.113883.4.9"` = `UNII_OID`
+
+The old name of [UNII\_OID](#unii_oid), holding the same OID.
+
+#### Deprecated
+
+Use [UNII\_OID](#unii_oid), whose name says it holds an OID. Removed in the next
+minor release.
+
+***
+
+### UNII\_OID
+
+> `const` **UNII\_OID**: `"2.16.840.1.113883.4.9"` = `"2.16.840.1.113883.4.9"`
+
+UNII, FDA Unique Ingredient Identifier (substances/allergens).
+
+***
+
+### V3\_NS
+
+> `const` **V3\_NS**: `"urn:hl7-org:v3"` = `"urn:hl7-org:v3"`
+
+The HL7 v3 / CDA R2 default namespace. Every structural C-CDA element
+(`ClinicalDocument`, `recordTarget`, `section`, …) lives here.
+
+#### Example
+
+```ts
+import { V3_NS } from "@cosyte/ccda";
+console.log(V3_NS); // "urn:hl7-org:v3"
+```
+
+***
+
+### VERSION
+
+> `const` **VERSION**: `string` = `"0.1.13"`
+
+Library version string, synced with `package.json#version` at build time.
+
+#### Example
+
+```ts
+import { VERSION } from "@cosyte/ccda";
+console.log(VERSION);
+```
+
+***
+
+### ~~WARNING\_CODES~~
+
+> `const` **WARNING\_CODES**: `UnprefixedKeys`\<*typeof* [`CCDA_WARNING_CODES`](#ccda_warning_codes)\>
+
+The warning codes keyed by their names before the `CCDA_` prefix, each holding the current code:
+`WARNING_CODES.MISSING_DOSE_QUANTITY` is `"CCDA_MISSING_DOSE_QUANTITY"`.
+
+#### Deprecated
+
+Use [CCDA\_WARNING\_CODES](#ccda_warning_codes), whose keys carry the prefix. Removed in the next
+minor release.
+
+#### Example
+
+```ts
+import { WARNING_CODES } from "@cosyte/ccda";
+WARNING_CODES.MISSING_DOSE_QUANTITY; // "CCDA_MISSING_DOSE_QUANTITY"
 ```
 
 ***
@@ -9774,7 +10010,7 @@ True when `code` is safety-critical and therefore forbidden in a profile's
 
 ##### code
 
-[`WarningCode`](#warningcode)
+[`CcdaWarningCode`](#ccdawarningcode-1)
 
 #### Returns
 
@@ -10070,7 +10306,7 @@ Parse a C-CDA XML payload into an immutable [CcdaDocument](#ccdadocument).
 **Lenient by default**, real-world, vendor-quirky documents parse rather
 than throw, accruing [CcdaWarning](#ccdawarning)s on `doc.warnings`. Only
 unrecoverable structural problems throw a [CcdaParseError](#ccdaparseerror) (a Tier-3
-[FatalCode](#fatalcode)): a declared DTD/external entity, a size/entity/depth limit
+[CcdaFatalCode](#ccdafatalcode)): a declared DTD/external entity, a size/entity/depth limit
 breach, malformed XML, or a root that is not `ClinicalDocument`. With
 `{ strict: true }`, every Tier-2 deviation is escalated to a thrown
 `CcdaParseError` instead of a warning.

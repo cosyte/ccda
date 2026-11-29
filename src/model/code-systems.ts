@@ -38,29 +38,114 @@ import {
 import type { CcdaPosition } from "../parser/types.js";
 
 /** SNOMED CT, clinical findings, problems, allergen substances. */
-export const SNOMED_CT = "2.16.840.1.113883.6.96";
+export const SNOMED_CT_OID = "2.16.840.1.113883.6.96";
 /** RxNorm, clinical drugs and ingredients. */
-export const RXNORM = "2.16.840.1.113883.6.88";
+export const RXNORM_OID = "2.16.840.1.113883.6.88";
 /** ICD-10-CM, US diagnosis coding. */
-export const ICD10_CM = "2.16.840.1.113883.6.90";
+export const ICD10_CM_OID = "2.16.840.1.113883.6.90";
 /** ICD-10-PCS, US inpatient procedure coding. */
-export const ICD10_PCS = "2.16.840.1.113883.6.4";
+export const ICD10_PCS_OID = "2.16.840.1.113883.6.4";
 /** ICD-9-CM diagnosis, **deprecated** in US contexts (replaced by ICD-10-CM). */
-export const ICD9_CM_DX = "2.16.840.1.113883.6.103";
+export const ICD9_CM_DX_OID = "2.16.840.1.113883.6.103";
 /** ICD-9-CM procedure, **deprecated** (replaced by ICD-10-PCS). */
-export const ICD9_CM_PROC = "2.16.840.1.113883.6.104";
+export const ICD9_CM_PROC_OID = "2.16.840.1.113883.6.104";
 /** LOINC, observations, lab tests, section/document codes. */
-export const LOINC = "2.16.840.1.113883.6.1";
+export const LOINC_OID = "2.16.840.1.113883.6.1";
 /** NDC, National Drug Code (packaged products). */
-export const NDC = "2.16.840.1.113883.6.69";
+export const NDC_OID = "2.16.840.1.113883.6.69";
 /** UNII, FDA Unique Ingredient Identifier (substances/allergens). */
-export const UNII = "2.16.840.1.113883.4.9";
+export const UNII_OID = "2.16.840.1.113883.4.9";
 /** NCI Thesaurus, the C-CDA `routeCode` value set source. */
-export const NCI_ROUTE = "2.16.840.1.113883.3.26.1.1";
+export const NCI_ROUTE_OID = "2.16.840.1.113883.3.26.1.1";
 /** CVX, CDC vaccine administered code system (immunizations). */
-export const CVX = "2.16.840.1.113883.12.292";
+export const CVX_OID = "2.16.840.1.113883.12.292";
 /** HL7 ObservationInterpretation, the `interpretationCode` value set source. */
-export const INTERPRETATION = "2.16.840.1.113883.5.83";
+export const INTERPRETATION_OID = "2.16.840.1.113883.5.83";
+
+/**
+ * The old name of {@link SNOMED_CT_OID}, holding the same OID.
+ *
+ * @deprecated Use {@link SNOMED_CT_OID}, whose name says it holds an OID. Removed in the next
+ * minor release.
+ */
+export const SNOMED_CT = SNOMED_CT_OID;
+/**
+ * The old name of {@link RXNORM_OID}, holding the same OID.
+ *
+ * @deprecated Use {@link RXNORM_OID}, whose name says it holds an OID. Removed in the next
+ * minor release.
+ */
+export const RXNORM = RXNORM_OID;
+/**
+ * The old name of {@link ICD10_CM_OID}, holding the same OID.
+ *
+ * @deprecated Use {@link ICD10_CM_OID}, whose name says it holds an OID. Removed in the next
+ * minor release.
+ */
+export const ICD10_CM = ICD10_CM_OID;
+/**
+ * The old name of {@link ICD10_PCS_OID}, holding the same OID.
+ *
+ * @deprecated Use {@link ICD10_PCS_OID}, whose name says it holds an OID. Removed in the next
+ * minor release.
+ */
+export const ICD10_PCS = ICD10_PCS_OID;
+/**
+ * The old name of {@link ICD9_CM_DX_OID}, holding the same OID.
+ *
+ * @deprecated Use {@link ICD9_CM_DX_OID}, whose name says it holds an OID. Removed in the next
+ * minor release.
+ */
+export const ICD9_CM_DX = ICD9_CM_DX_OID;
+/**
+ * The old name of {@link ICD9_CM_PROC_OID}, holding the same OID.
+ *
+ * @deprecated Use {@link ICD9_CM_PROC_OID}, whose name says it holds an OID. Removed in the next
+ * minor release.
+ */
+export const ICD9_CM_PROC = ICD9_CM_PROC_OID;
+/**
+ * The old name of {@link LOINC_OID}, holding the same OID.
+ *
+ * @deprecated Use {@link LOINC_OID}, whose name says it holds an OID. Removed in the next
+ * minor release.
+ */
+export const LOINC = LOINC_OID;
+/**
+ * The old name of {@link NDC_OID}, holding the same OID.
+ *
+ * @deprecated Use {@link NDC_OID}, whose name says it holds an OID. Removed in the next
+ * minor release.
+ */
+export const NDC = NDC_OID;
+/**
+ * The old name of {@link UNII_OID}, holding the same OID.
+ *
+ * @deprecated Use {@link UNII_OID}, whose name says it holds an OID. Removed in the next
+ * minor release.
+ */
+export const UNII = UNII_OID;
+/**
+ * The old name of {@link NCI_ROUTE_OID}, holding the same OID.
+ *
+ * @deprecated Use {@link NCI_ROUTE_OID}, whose name says it holds an OID. Removed in the next
+ * minor release.
+ */
+export const NCI_ROUTE = NCI_ROUTE_OID;
+/**
+ * The old name of {@link CVX_OID}, holding the same OID.
+ *
+ * @deprecated Use {@link CVX_OID}, whose name says it holds an OID. Removed in the next
+ * minor release.
+ */
+export const CVX = CVX_OID;
+/**
+ * The old name of {@link INTERPRETATION_OID}, holding the same OID.
+ *
+ * @deprecated Use {@link INTERPRETATION_OID}, whose name says it holds an OID. Removed in the next
+ * minor release.
+ */
+export const INTERPRETATION = INTERPRETATION_OID;
 
 /**
  * The coded slots whose terminology binding the parser checks. Each names a
@@ -83,11 +168,11 @@ interface SlotBinding {
 
 /** Expected + deprecated code systems per slot. @internal */
 const SLOT_BINDINGS: Readonly<Record<CodeSlot, SlotBinding>> = {
-  problem: { expected: [SNOMED_CT, ICD10_CM], deprecated: [ICD9_CM_DX] },
-  medication: { expected: [RXNORM, NDC], deprecated: [] },
-  allergen: { expected: [RXNORM, UNII, NDC, SNOMED_CT], deprecated: [] },
-  route: { expected: [NCI_ROUTE], deprecated: [] },
-  vaccine: { expected: [CVX], deprecated: [] },
+  problem: { expected: [SNOMED_CT_OID, ICD10_CM_OID], deprecated: [ICD9_CM_DX_OID] },
+  medication: { expected: [RXNORM_OID, NDC_OID], deprecated: [] },
+  allergen: { expected: [RXNORM_OID, UNII_OID, NDC_OID, SNOMED_CT_OID], deprecated: [] },
+  route: { expected: [NCI_ROUTE_OID], deprecated: [] },
+  vaccine: { expected: [CVX_OID], deprecated: [] },
 };
 
 /**
@@ -269,7 +354,7 @@ export function checkLoincDeprecation(
   ctx: ParseCtx,
 ): void {
   if (code?.code === undefined) return;
-  if (code.codeSystem !== undefined && code.codeSystem !== LOINC) return;
+  if (code.codeSystem !== undefined && code.codeSystem !== LOINC_OID) return;
   if (CCDA_DEPRECATED_LOINC.has(code.code)) {
     ctx.emit(deprecatedLoinc(position));
   }
