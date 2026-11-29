@@ -385,7 +385,7 @@ console.log(doc.getPastMedicalHistory()[0]?.value?.code);
 
 The first `recordTarget` patient, or `undefined` when the document carries
 none. A document with multiple record targets emits
-`MULTIPLE_RECORD_TARGETS` at parse time; this returns the first.
+`CCDA_MULTIPLE_RECORD_TARGETS` at parse time; this returns the first.
 
 ###### Returns
 
@@ -412,7 +412,7 @@ returns **seven** entry templates and the Plan of Treatment Section admits
 **eleven**: Instruction (`…22.4.20`), Handoff Communication Participants
 (`…22.4.141`), Nutrition Recommendation (`…22.4.130`) and Goal Observation
 (`…22.4.121`) are not acts planned for the patient and are not returned;
-each is reported with `PLAN_ENTRY_NOT_MODELED` instead (the first three where
+each is reported with `CCDA_PLAN_ENTRY_NOT_MODELED` instead (the first three where
 planned items are read, a Goal Observation wherever it is a section's direct
 entry). A Goal Observation is the clearest of the four: it is
 `moodCode="GOL"`, which this parser calls neither performed nor planned. And a planned entry is reached as a direct `<entry>` act or nested
@@ -585,7 +585,7 @@ A new document; this instance is unchanged.
 
 ```ts
 const annotated = doc.withWarnings([
-  { code: "SECTION_PLACEMENT_SUSPECT", message: "...", position: {} },
+  { code: "CCDA_SECTION_PLACEMENT_SUSPECT", message: "...", position: {} },
 ]);
 // doc.warnings is unchanged; annotated.warnings has the extra entry.
 ```
@@ -608,7 +608,7 @@ import { editCcda, CcdaEditError } from "@cosyte/ccda";
 try {
   editCcda(doc, { sections: [{ kind: "problems", mode: "add", content: [] }] });
 } catch (err) {
-  if (err instanceof CcdaEditError && err.code === "SECTION_ALREADY_PRESENT") {
+  if (err instanceof CcdaEditError && err.code === "CCDA_EDIT_SECTION_ALREADY_PRESENT") {
     // the document already has a Problems section, use "replace" or "upsert"
   }
 }
@@ -679,7 +679,7 @@ import { parseCcda, CcdaParseError } from "@cosyte/ccda";
 try {
   parseCcda(raw);
 } catch (err) {
-  if (err instanceof CcdaParseError && err.code === "NOT_A_CLINICAL_DOCUMENT") {
+  if (err instanceof CcdaParseError && err.code === "CCDA_NOT_A_CLINICAL_DOCUMENT") {
     // err.position, err.code available, no PHI in either
   }
 }
@@ -751,7 +751,7 @@ lenient parse path and carries no `CcdaPosition`.
 ```ts
 import { defineCcdaProfile, CcdaProfileDefinitionError } from "@cosyte/ccda";
 try {
-  defineCcdaProfile({ name: "bad", tolerate: [{ code: "MISSING_DOSE_QUANTITY", rationale: "x" }] });
+  defineCcdaProfile({ name: "bad", tolerate: [{ code: "CCDA_MISSING_DOSE_QUANTITY", rationale: "x" }] });
 } catch (err) {
   if (err instanceof CcdaProfileDefinitionError) {
     // a profile may never tolerate a safety-critical code
@@ -1495,7 +1495,7 @@ normative Schematron this repository pins. When none is supplied there is no
 conformant organizer to emit and none is fabricated, so the `findings` are
 emitted as standalone Functional Status Observations instead, which every
 reader of this section understands, and the built document carries
-`MISSING_SELF_CARE_ACTIVITY` saying the grouping was dropped and why. Supply
+`CCDA_MISSING_SELF_CARE_ACTIVITY` saying the grouping was dropped and why. Supply
 one activity and the organizer is emitted with its categorization and its
 `effectiveTime` intact.
 
@@ -1549,7 +1549,7 @@ non-empty**, the organizer SHALL contain at least one member.
 The Self-Care Activities (ADL and IADL) observations grouped by this
 organizer. The template SHALL contain at least one; with none supplied the
 organizer is not emitted and its findings are emitted standalone, reported
-as `MISSING_SELF_CARE_ACTIVITY`.
+as `CCDA_MISSING_SELF_CARE_ACTIVITY`.
 
 ***
 
@@ -1560,7 +1560,7 @@ coded product (CVX by default). `dose` and `route` are optional and **never
 guessed**, an omitted one is simply left absent. `refused: true` emits the
 administration with `negationInd="true"` (a *not-administered* / refused
 record), which the parser reads back as `refused` and flags
-`IMMUNIZATION_REFUSED`, the clinically load-bearing refusal is surfaced, never
+`CCDA_IMMUNIZATION_REFUSED`, the clinically load-bearing refusal is surfaced, never
 conflated with a `nullFlavor` "unknown". `effectiveTime` is the administration
 date; when omitted the SHALL slot is filled with `nullFlavor="UNK"`.
 
@@ -1598,7 +1598,7 @@ The administration date as an HL7 date string; `nullFlavor="UNK"` when omitted.
 
 > `readonly` `optional` **refused?**: `boolean`
 
-Emit a refused / not-administered record (`negationInd="true"`); parser flags `IMMUNIZATION_REFUSED`.
+Emit a refused / not-administered record (`negationInd="true"`); parser flags `CCDA_IMMUNIZATION_REFUSED`.
 
 ##### route?
 
@@ -1969,8 +1969,8 @@ other types the section is emitted only when this is non-empty.
 A Medication Activity for the Medications section. `drug` is the RxNorm coded
 product (RxNorm by default). `dose`, `route`, `frequency`, and `duration` are
 all optional and **never guessed**: an omitted `dose`/`route` is emitted as
-absent, which the parser then flags (`MISSING_DOSE_QUANTITY` /
-`MISSING_ROUTE_CODE`) rather than being defaulted to a confident-wrong value.
+absent, which the parser then flags (`CCDA_MISSING_DOSE_QUANTITY` /
+`CCDA_MISSING_ROUTE_CODE`) rather than being defaulted to a confident-wrong value.
 `frequency` is the periodic timing (a `PIVL_TS` period, e.g. every 8 hours);
 `duration` is the therapy window (an `IVL_TS` low/high), the two are emitted
 as distinct `effectiveTime` siblings, never conflated.
@@ -2165,7 +2165,7 @@ const opts: BuildCcdaOptions = { terminology: adapter };
 
 An optional consumer-supplied bring-your-own [TerminologyAdapter](#terminologyadapter). Two
 paths consume it: (1) its `validateCode` is forwarded to the internal re-parse
-so a built document surfaces `SEMANTIC_CODE_INVALID` for any coded value the
+so a built document surfaces `CCDA_SEMANTIC_CODE_INVALID` for any coded value the
 adapter rejects; (2) its optional `translate` is consulted at each clinical
 coded slot (problem value, allergen, medication drug + route, vaccine + route)
 to emit `<translation>` alternate codings **beside** the primary code. The
@@ -2300,7 +2300,7 @@ Planned Medication Activity short that SHALL element if you leave it out.
 BY `buildCcda`.** Making it required would be a breaking change to a
 published input type, so the decision taken was to keep the type as it is
 and have [buildCcda](#buildccda) raise
-`MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` on the returned document. The
+`CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` on the returned document. The
 document is still emitted, still short that element, and no date is ever
 fabricated to fill it.
 
@@ -2356,7 +2356,7 @@ types `effectiveTime` as optional for its `medicationActivity` arm, so
 `buildCcda` can emit a Planned Medication Activity short that SHALL element.
 Making the field required on `BuildCcdaPlannedOrder` would be a breaking
 change to a published type, so the field stands as it is and the omission is
-**reported** instead (`MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME`, raised by
+**reported** instead (`CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME`, raised by
 both writers on the document they emit, never by `parseCcda`).
 No such diagnostic exists for this template, and adding one would be dead
 code: omitting the field here does not compile.
@@ -2465,7 +2465,7 @@ Planned Medication Activity short that SHALL element if you leave it out.
 BY `buildCcda`.** Making it required would be a breaking change to a
 published input type, so the decision taken was to keep the type as it is
 and have [buildCcda](#buildccda) raise
-`MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` on the returned document. The
+`CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` on the returned document. The
 document is still emitted, still short that element, and no date is ever
 fabricated to fill it.
 
@@ -2557,7 +2557,7 @@ Planned Medication Activity short that SHALL element if you leave it out.
 BY `buildCcda`.** Making it required would be a breaking change to a
 published input type, so the decision taken was to keep the type as it is
 and have [buildCcda](#buildccda) raise
-`MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` on the returned document. The
+`CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` on the returned document. The
 document is still emitted, still short that element, and no date is ever
 fabricated to fill it.
 
@@ -2909,7 +2909,7 @@ smoker `449868002`).
 **Unknown is never defaulted to a status.** When `value` is omitted the
 observation's SHALL `value` is emitted as `nullFlavor="UNK"`, an *explicit*
 unknown that the parser reads back as `unknown: true` (and flags
-`SMOKING_STATUS_UNKNOWN`). The builder will **never** invent a "never smoker"
+`CCDA_SMOKING_STATUS_UNKNOWN`). The builder will **never** invent a "never smoker"
 (or any other) reading the caller did not supply: absent status ≠ non-smoker.
 `effectiveTime` is when the status was recorded; `nullFlavor="UNK"` when omitted.
 
@@ -3081,7 +3081,7 @@ A dimensioned quantity for the builder, a numeric `value` and a **UCUM** unit
 (the parser round-trips it as a `PQ`). The unit is emitted verbatim: it is the
 caller's responsibility that it be valid, case-correct UCUM (`"mg/dL"`,
 `"mm[Hg]"`, `"10*3/uL"`), because a non-UCUM or case-slipped unit is a real
-defect the parser is designed to flag (`NON_UCUM_UNIT` / `UCUM_CASE_SUSPECT`),
+defect the parser is designed to flag (`CCDA_NON_UCUM_UNIT` / `CCDA_UCUM_CASE_SUSPECT`),
 the builder never silently "corrects" a unit to a confident-wrong value.
 
 #### Example
@@ -3120,7 +3120,7 @@ never completed and never defaulted (`clinical-safety` C3).
 `unidentified` is `true` exactly when the participation carried neither arm of
 the choice, which the US Realm Header requires one of (CONF:1198-8456). Such
 an author is still surfaced and still conducts to nested levels, beside an
-`UNIDENTIFIED_AUTHOR` warning, rather than being dropped: "an author whose
+`CCDA_UNIDENTIFIED_AUTHOR` warning, rather than being dropped: "an author whose
 identity the document never states" and "no author" are different facts.
 
 #### Example
@@ -3353,7 +3353,7 @@ const init: CcdaDocumentInit = {
 The [CcdaProfile](#ccdaprofile) applied at parse time (its `name` + resolved
 `lineage`), or absent when no profile was active. Attribution only, the
 profile's effect is already reflected in `warnings` (tolerated deviations
-re-badged `PROFILE_QUIRK_APPLIED`, flagged `expected`).
+re-badged `CCDA_PROFILE_QUIRK_APPLIED`, flagged `expected`).
 
 ##### results
 
@@ -3462,7 +3462,7 @@ function isInherited(e: CcdaEntryAuthorship): boolean {
 
 The parsed US Realm Header. `documentId` + `code` + `title` + `effectiveTime`
 answer the document's identity; `recordTargets` are the patient(s) (usually
-exactly one, more than one emits `MULTIPLE_RECORD_TARGETS`). `setId` +
+exactly one, more than one emits `CCDA_MULTIPLE_RECORD_TARGETS`). `setId` +
 `versionNumber` + `relatedDocuments` carry the CDA R2 revision chain, a
 replacement document (see [editCcda](#editccda)) shares its predecessor's `setId`,
 bumps `versionNumber`, and names the prior version in a `RPLC`
@@ -3591,7 +3591,7 @@ const tight: CcdaParseLimits = { maxInputBytes: 1_000_000, maxDepth: 100 };
 
 > `readonly` `optional` **maxDepth?**: `number`
 
-Maximum element nesting depth. Exceeding it throws `ELEMENT_DEPTH_LIMIT_EXCEEDED`.
+Maximum element nesting depth. Exceeding it throws `CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED`.
 
 ##### maxEntityExpansions?
 
@@ -3603,13 +3603,13 @@ Maximum count of `&...;` entity references permitted in the raw input.
 
 > `readonly` `optional` **maxInputBytes?**: `number`
 
-Maximum decoded input size in bytes. Exceeding it throws `INPUT_SIZE_LIMIT_EXCEEDED`.
+Maximum decoded input size in bytes. Exceeding it throws `CCDA_INPUT_SIZE_LIMIT_EXCEEDED`.
 
 ##### maxNodeCount?
 
 > `readonly` `optional` **maxNodeCount?**: `number`
 
-Maximum total element-node count. Exceeding it throws `NODE_COUNT_LIMIT_EXCEEDED`.
+Maximum total element-node count. Exceeding it throws `CCDA_NODE_COUNT_LIMIT_EXCEEDED`.
 
 ***
 
@@ -3670,7 +3670,7 @@ deviation: no diagnostic message names anything the document said.
 `path` is an element local name, which a sender can make anything, so it is
 echoed only when it is a member of the CDA vocabulary this parser navigates
 and is `<withheld>` otherwise. `sectionCode` is echoed only when it has the
-shape of a LOINC part number, which matters because `UNKNOWN_SECTION_CODE`
+shape of a LOINC part number, which matters because `CCDA_UNKNOWN_SECTION_CODE`
 fires exactly when the code is unrecognized. `templateId` is echoed only when
 it has the shape of an HL7 v3 UID, for the same reason: it is a
 consumer-controlled `II.root`. See `./tokens.ts` for all three, and for why a
@@ -3678,25 +3678,25 @@ shape or membership test is used rather than a length cap. `line` and
 `column` are the XML locator and are never derived from content.
 
 **Which codes carry which field is narrow, and worth reading before you key a
-profile on one.** `sectionCode` is carried by `UNKNOWN_SECTION_CODE`,
-`SECTION_MATCHED_BY_LOINC_FALLBACK` and `SUBJECT_CONTEXT_OVERRIDE`, which
+profile on one.** `sectionCode` is carried by `CCDA_UNKNOWN_SECTION_CODE`,
+`CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK` and `CCDA_SUBJECT_CONTEXT_OVERRIDE`, which
 names the enclosing section's own `<code>` on its entry-level instances as
 well as its section-level one, because a withheld entry is located by which
 section it sat in. It is the bounded token or `<withheld>` like any other, and
 a section that carries no `<code>` at all contributes none, so a warning about
 an entry in an unrecognized section may carry no `sectionCode`.
 `templateId` is carried by the first two (the section's first rooted
-`<templateId>`) and by the two stamp codes, `TEMPLATE_EXTENSION_ABSENT` and
-`TEMPLATE_EXTENSION_UNMODELED_RELEASE` (the matched document-type root, which
+`<templateId>`) and by the two stamp codes, `CCDA_TEMPLATE_EXTENSION_ABSENT` and
+`CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE` (the matched document-type root, which
 is the one templateId either warning is about). No other code carries either,
 so a `QuirkMatch` keyed on one narrows those codes and matches nothing on the
-rest: an entry-level warning such as `DEPRECATED_LOINC` carries neither field
-today, and neither does `REQUIRED_SECTIONS_NOT_EVALUATED`, whose subject is
+rest: an entry-level warning such as `CCDA_DEPRECATED_LOINC` carries neither field
+today, and neither does `CCDA_REQUIRED_SECTIONS_NOT_EVALUATED`, whose subject is
 the document's whole obligation rather than one template.
 
 Two document-level codes carry no `templateId` **on purpose**, and it is a
-decision rather than an omission. `MISSING_TEMPLATE_ID` has no template to
-name. `UNKNOWN_DOCUMENT_TEMPLATE` has too many: its subject is the templateId
+decision rather than an omission. `CCDA_MISSING_TEMPLATE_ID` has no template to
+name. `CCDA_UNKNOWN_DOCUMENT_TEMPLATE` has too many: its subject is the templateId
 set naming no type, and the obvious pick, the first root in document order, is
 the US Realm Header stamp carried by essentially every real C-CDA, so keying a
 tolerance on it would read like narrowing while tolerating the code
@@ -3706,7 +3706,7 @@ The claim that stood here through `0.0.4`, that the fields were PHI-free "by
 construction" because a `path` carries element names and a `sectionCode` is a
 LOINC code, was an assumption about the sender rather than a property of the
 parser. For a top-level fatal like
-`INPUT_SIZE_LIMIT_EXCEEDED` no field need be populated.
+`CCDA_INPUT_SIZE_LIMIT_EXCEEDED` no field need be populated.
 
 #### Remarks
 
@@ -3925,7 +3925,7 @@ and passed to `onWarning` callbacks.
 ```ts
 import type { CcdaWarning } from "@cosyte/ccda";
 const w: CcdaWarning = {
-  code: "UNKNOWN_SECTION_CODE",
+  code: "CCDA_UNKNOWN_SECTION_CODE",
   message: "The section's LOINC code is not a recognized C-CDA section; retained as narrative-only.",
   position: { sectionCode: "99999-9" },
 };
@@ -3965,17 +3965,17 @@ The name of the [CcdaProfile](#ccdaprofile) that tolerated this warning, when `e
 
 > `readonly` `optional` **toleratedCode?**: [`WarningCode`](#warningcode)
 
-When `code` is [WARNING\_CODES.PROFILE\_QUIRK\_APPLIED](#profile_quirk_applied), the original
+When `code` is [WARNING\_CODES.CCDA\_PROFILE\_QUIRK\_APPLIED](#ccda_profile_quirk_applied), the original
 warning code the profile tolerated, so the specific deviation
-(`DEPRECATED_LOINC`, `TEMPLATE_EXTENSION_ABSENT`, …) is never lost, only
+(`CCDA_DEPRECATED_LOINC`, `CCDA_TEMPLATE_EXTENSION_ABSENT`, …) is never lost, only
 re-badged as expected.
 
 ##### valueSet?
 
 > `readonly` `optional` **valueSet?**: `"2.16.840.1.113883.3.88.12.3221.7.4"` \| `"2.16.840.1.113762.1.4.1010.4"` \| `"2.16.840.1.113762.1.4.1010.1"` \| `"2.16.840.1.113883.3.88.12.3221.8.7"` \| `"2.16.840.1.113762.1.4.1010.6"`
 
-When `code` is [WARNING\_CODES.VALUE\_SET\_BINDING\_VIOLATED](#value_set_binding_violated) or
-[WARNING\_CODES.VALUE\_SET\_BINDING\_NOT\_EVALUATED](#value_set_binding_not_evaluated), the OID of the value
+When `code` is [WARNING\_CODES.CCDA\_VALUE\_SET\_BINDING\_VIOLATED](#ccda_value_set_binding_violated) or
+[WARNING\_CODES.CCDA\_VALUE\_SET\_BINDING\_NOT\_EVALUATED](#ccda_value_set_binding_not_evaluated), the OID of the value
 set the slot's C-CDA binding names.
 
 It is a member of BOUND\_VALUE\_SETS, a closed list this module owns,
@@ -3989,8 +3989,8 @@ a message comes whole from the frozen registry and interpolates nothing.
 
 > `readonly` `optional` **valueSetRelease?**: `string`
 
-When `code` is [WARNING\_CODES.VALUE\_SET\_BINDING\_VIOLATED](#value_set_binding_violated) or
-[WARNING\_CODES.VALUE\_SET\_BINDING\_NOT\_EVALUATED](#value_set_binding_not_evaluated), the release the
+When `code` is [WARNING\_CODES.CCDA\_VALUE\_SET\_BINDING\_VIOLATED](#ccda_value_set_binding_violated) or
+[WARNING\_CODES.CCDA\_VALUE\_SET\_BINDING\_NOT\_EVALUATED](#ccda_value_set_binding_not_evaluated), the release the
 supplying [ValueSetSource](#valuesetsource) declared for the package it answered from.
 
 C-CDA states that any valid expansion of a value set is conformant against a
@@ -4281,7 +4281,7 @@ import { defineCcdaProfile, type DefineCcdaProfileOptions } from "@cosyte/ccda";
 const opts: DefineCcdaProfileOptions = {
   name: "my-site",
   extends: ccdaProfiles.smartScorecard,
-  tolerate: [{ code: "UNKNOWN_SECTION_CODE", rationale: "site-local sections" }],
+  tolerate: [{ code: "CCDA_UNKNOWN_SECTION_CODE", rationale: "site-local sections" }],
 };
 const p = defineCcdaProfile(opts);
 ```
@@ -4404,7 +4404,7 @@ const opts: EditCcdaOptions = {
 
 An optional consumer-supplied bring-your-own [TerminologyAdapter](#terminologyadapter),
 forwarded to the final re-parse of the edited document so it surfaces
-`SEMANTIC_CODE_INVALID` for any coded value the adapter rejects, the same
+`CCDA_SEMANTIC_CODE_INVALID` for any coded value the adapter rejects, the same
 semantic-validation tier `parseCcda` and `buildCcda` already offer, now
 reaching the edited output. `editCcda` never coerces a code to satisfy the
 adapter (it emits every value verbatim, byte-faithful on untouched sections
@@ -4952,7 +4952,7 @@ Inline callback fired for each Tier-2 warning, in emission order (see [OnWarning
 > `readonly` `optional` **profile?**: [`CcdaProfile`](#ccdaprofile) \| `null`
 
 The vendor/conformance [CcdaProfile](#ccdaprofile) to apply. A profile downgrades the
-**non-safety-critical** deviations it expects to `PROFILE_QUIRK_APPLIED`
+**non-safety-critical** deviations it expects to `CCDA_PROFILE_QUIRK_APPLIED`
 (flagged `expected`), it never changes an extracted value and can never
 tolerate a safety-critical warning. Omit to consult the process-scoped
 default ([setDefaultCcdaProfile](#setdefaultccdaprofile)); pass `null` to opt out of that
@@ -4971,7 +4971,7 @@ When `true`, escalate every Tier-2 deviation to a thrown error instead of a warn
 An optional consumer-supplied bring-your-own [TerminologyAdapter](#terminologyadapter). When
 present, the parser semantically validates each recognized coded value (a
 problem, medication, allergen, route, or vaccine code) against it and emits
-`SEMANTIC_CODE_INVALID` on a negative verdict, the code preserved verbatim,
+`CCDA_SEMANTIC_CODE_INVALID` on a negative verdict, the code preserved verbatim,
 never coerced. Omit it for the default recognize-only behavior. `@cosyte/ccda`
 never imports a terminology library; you supply the adapter.
 
@@ -4982,9 +4982,9 @@ never imports a terminology library; you supply the adapter.
 An optional consumer-supplied bring-your-own [ValueSetSource](#valuesetsource). When
 present, the parser asks it whether each coded value at a recognized slot is
 a member of the value set C-CDA R2.1 binds that slot to, and emits
-`VALUE_SET_BINDING_VIOLATED` where a **Required** binding's value set does
+`CCDA_VALUE_SET_BINDING_VIOLATED` where a **Required** binding's value set does
 not contain the code (a SHALL violation) or
-`VALUE_SET_BINDING_NOT_EVALUATED` where the source holds no expansion for
+`CCDA_VALUE_SET_BINDING_NOT_EVALUATED` where the source holds no expansion for
 it. Omit it and nothing is asked: a parse with no source is exactly the
 parse this library has always produced, and no membership is ever inferred
 from the code system alone.
@@ -4999,7 +4999,7 @@ pass that and still sit outside the VALUE SET its template binds.
 ### ParseCtx
 
 Parse context threaded into every datatype parser so it can surface a Tier-2
-warning (e.g. `INVALID_NULL_FLAVOR`, `MALFORMED_DATETIME`) in discovery
+warning (e.g. `CCDA_INVALID_NULL_FLAVOR`, `CCDA_MALFORMED_DATETIME`) in discovery
 order. Datatypes that have nothing to warn about simply never call `emit`.
 
 #### Example
@@ -5072,23 +5072,23 @@ it round-trips through `doc.toString()`.
 
 **Absence has three shapes there and only two of them are `undefined`, so do
 not test this field for truthiness and stop.** It is `undefined` when no arm
-carries a `<code>` at all (beside `MISSING_PRODUCT_CODE`) and when the arms
-name different drugs (beside `MEDICATION_PRODUCT_ARM_CONFLICT`). But an arm
+carries a `<code>` at all (beside `CCDA_MISSING_PRODUCT_CODE`) and when the arms
+name different drugs (beside `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT`). But an arm
 whose `<code>` asserts neither a symbol nor a `nullFlavor` yields a **truthy
 but empty `CD`**, and a `nullFlavor`-only one yields a `CD` carrying just that
-marking. Neither is `MISSING_PRODUCT_CODE`, an arm did carry a `<code>`. Read
+marking. Neither is `CCDA_MISSING_PRODUCT_CODE`, an arm did carry a `<code>`. Read
 `code?.code`, not `code`.
 
 On the two `substanceAdministration` variants that empty shape is **no longer
 silent**: the field is slot-checked exactly as its performed twin's product
-is, so it draws `MISSING_CODE_VALUE`. `medicationActivity` is checked at the
+is, so it draws `CCDA_MISSING_CODE_VALUE`. `medicationActivity` is checked at the
 `medication` binding (RxNorm/NDC, as a performed Medication Activity's `drug`
 is) and `immunizationActivity` at the `vaccine` binding (**CVX only**, as an
 Immunization Activity's `vaccine` is), so a product code carrying no
-`@codeSystem` or one outside its binding draws `MISSING_CODE_SYSTEM` or
-`UNEXPECTED_CODE_SYSTEM`. The two bindings differ: **NDC is expected on a drug
+`@codeSystem` or one outside its binding draws `CCDA_MISSING_CODE_SYSTEM` or
+`CCDA_UNEXPECTED_CODE_SYSTEM`. The two bindings differ: **NDC is expected on a drug
 and unexpected on a vaccine**, so an NDC-coded planned vaccine draws
-`UNEXPECTED_CODE_SYSTEM` where an NDC-coded planned drug does not, matching
+`CCDA_UNEXPECTED_CODE_SYSTEM` where an NDC-coded planned drug does not, matching
 each variant's performed twin rather than each other. A `nullFlavor`-only `CD`
 is a complete statement and stays silent, as it does everywhere else. The
 other five variants are **not** slot-checked: their `code` is the planned act,
@@ -5423,19 +5423,19 @@ construction.
 **Read which codes carry which field before keying on one.** A position field
 a warning does not carry can never equal the value you match on, so the
 tolerance is inert rather than broad. `sectionCode` is carried by
-`UNKNOWN_SECTION_CODE`, `SECTION_MATCHED_BY_LOINC_FALLBACK` and
-`SUBJECT_CONTEXT_OVERRIDE` (the enclosing section's own `<code>`, bounded
+`CCDA_UNKNOWN_SECTION_CODE`, `CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK` and
+`CCDA_SUBJECT_CONTEXT_OVERRIDE` (the enclosing section's own `<code>`, bounded
 on the LOINC shape or replaced by the withheld placeholder, and absent from the
 position when that section carries no `<code>` at all, as an unrecognized
 section routinely does); `templateId` is carried by the first two plus the two
-document-level stamp codes, `TEMPLATE_EXTENSION_ABSENT` and
-`TEMPLATE_EXTENSION_UNMODELED_RELEASE`.
+document-level stamp codes, `CCDA_TEMPLATE_EXTENSION_ABSENT` and
+`CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE`.
 Those five are the deviations a structural identifier can locate today, and
-`SUBJECT_CONTEXT_OVERRIDE` is in `SAFETY_CRITICAL_CODES`, so narrowing it is
+`CCDA_SUBJECT_CONTEXT_OVERRIDE` is in `SAFETY_CRITICAL_CODES`, so narrowing it is
 refused at definition time however precise the `match` is.
-Entry-level codes (`DEPRECATED_LOINC`, `UNEXPECTED_CODE_SYSTEM`, the
-medication-product codes) carry neither, and so do `MISSING_TEMPLATE_ID` and
-`UNKNOWN_DOCUMENT_TEMPLATE`, so narrowing any of those to a section or a
+Entry-level codes (`CCDA_DEPRECATED_LOINC`, `CCDA_UNEXPECTED_CODE_SYSTEM`, the
+medication-product codes) carry neither, and so do `CCDA_MISSING_TEMPLATE_ID` and
+`CCDA_UNKNOWN_DOCUMENT_TEMPLATE`, so narrowing any of those to a section or a
 template matches nothing at all. Omit `match` to tolerate a code wherever it
 fires, which is what every profile shipped in `ccdaProfiles` does.
 
@@ -5454,16 +5454,16 @@ const ccdRootOnly: QuirkMatch = { templateId: "2.16.840.1.113883.10.20.22.1.2" }
 > `readonly` `optional` **sectionCode?**: `string`
 
 Match only warnings carrying this section LOINC code in their position.
-Carried by `UNKNOWN_SECTION_CODE`, `SECTION_MATCHED_BY_LOINC_FALLBACK` and
-`SUBJECT_CONTEXT_OVERRIDE` (which no profile may tolerate).
+Carried by `CCDA_UNKNOWN_SECTION_CODE`, `CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK` and
+`CCDA_SUBJECT_CONTEXT_OVERRIDE` (which no profile may tolerate).
 
 ##### templateId?
 
 > `readonly` `optional` **templateId?**: `string`
 
 Match only warnings carrying this template OID in their position. Carried
-by `UNKNOWN_SECTION_CODE`, `SECTION_MATCHED_BY_LOINC_FALLBACK`,
-`TEMPLATE_EXTENSION_ABSENT` and `TEMPLATE_EXTENSION_UNMODELED_RELEASE`.
+by `CCDA_UNKNOWN_SECTION_CODE`, `CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK`,
+`CCDA_TEMPLATE_EXTENSION_ABSENT` and `CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE`.
 
 ***
 
@@ -5480,7 +5480,7 @@ documents why (grounded in the profile's [ProfileProvenance](#profileprovenance)
 ```ts
 import type { QuirkTolerance } from "@cosyte/ccda";
 const t: QuirkTolerance = {
-  code: "DEPRECATED_LOINC",
+  code: "CCDA_DEPRECATED_LOINC",
   rationale: "Scorecard-documented deprecated BMI LOINC 41909-3 in real docs.",
 };
 ```
@@ -5511,7 +5511,7 @@ Why the profile expects this deviation, grounded in its provenance.
 
 A result's reference range. `low`/`high` are the structured numeric bounds (an
 `IVL_PQ`); `text` is the free-text form (preserved when present). A range with
-no structured bounds emits `FREE_TEXT_REFERENCE_RANGE`, it cannot be compared
+no structured bounds emits `CCDA_FREE_TEXT_REFERENCE_RANGE`, it cannot be compared
 numerically against the result value.
 
 #### Example
@@ -5588,7 +5588,7 @@ strictly more specific.
 Whether the document carries the R2.1 `@extension="2015-08-01"` stamp on its
 document-level `templateId`. Defaults to `true`, because these tables are
 written against C-CDA R2.1. Pass `false` for an R1.1-origin document (the
-condition that raises `TEMPLATE_EXTENSION_ABSENT`) to drop the SHALL keys
+condition that raises `CCDA_TEMPLATE_EXTENSION_ABSENT`) to drop the SHALL keys
 whose normative constraint is scoped to the R2.1 stamp.
 
 **It cannot describe a document from a later release**, which is what
@@ -6087,7 +6087,7 @@ carries both a `code` and a `system`.
 
 **`validateCode` is the one method the parser consumes.** For each recognized
 coded slot (problem, medication, allergen, route, vaccine), the parser calls
-`validateCode` and, on a `result: false`, emits `SEMANTIC_CODE_INVALID` with
+`validateCode` and, on a `result: false`, emits `CCDA_SEMANTIC_CODE_INVALID` with
 the code **preserved verbatim**, it never rewrites the value. Returning
 `undefined` means the adapter has no opinion (e.g. the system is outside its
 coverage); the parser then stays silent and falls back to recognize-only, so an
@@ -6111,7 +6111,7 @@ const adapter: TerminologyAdapter = {
 };
 
 const doc = parseCcda(xml, { terminology: adapter });
-// A structurally-valid but non-member SNOMED code now carries SEMANTIC_CODE_INVALID.
+// A structurally-valid but non-member SNOMED code now carries CCDA_SEMANTIC_CODE_INVALID.
 ```
 
 #### Properties
@@ -6440,10 +6440,10 @@ states, and the third is the reason this is not a boolean.
 
 - `member`: the code is in the expansion the source holds. Silent.
 - `not-a-member`: it is not. Against a Required binding this is a SHALL
-  violation and raises `VALUE_SET_BINDING_VIOLATED`.
+  violation and raises `CCDA_VALUE_SET_BINDING_VIOLATED`.
 - `no-expansion`: the source holds no expansion for that value set, so it did
   not evaluate the binding at all. This raises
-  `VALUE_SET_BINDING_NOT_EVALUATED` rather than nothing, because a package
+  `CCDA_VALUE_SET_BINDING_NOT_EVALUATED` rather than nothing, because a package
   that quietly skips a value set it does not hold reads exactly like one that
   checked and found the code fine.
 
@@ -6732,16 +6732,16 @@ const plannedColonoscopy: BuildCcdaPlannedItem = {
 
 ### CcdaEditErrorCode
 
-> **CcdaEditErrorCode** = `"NO_SOURCE_DOCUMENT"` \| `"NO_STRUCTURED_BODY"` \| `"SECTION_ALREADY_PRESENT"` \| `"SECTION_ABSENT"` \| `"REQUIRED_SECTION_MISSING"` \| `"SOURCE_MISSING_ID"`
+> **CcdaEditErrorCode** = *typeof* [`CCDA_EDIT_ERROR_CODES`](#ccda_edit_error_codes)\[keyof *typeof* [`CCDA_EDIT_ERROR_CODES`](#ccda_edit_error_codes)\]
 
-Stable string codes for every failure [editCcda](#editccda) raises. Consumers
-narrow on `err.code`.
+The code a [CcdaEditError](#ccdaediterror) carries: the union of the values of
+[CCDA\_EDIT\_ERROR\_CODES](#ccda_edit_error_codes).
 
 #### Example
 
 ```ts
 import type { CcdaEditErrorCode } from "@cosyte/ccda";
-const code: CcdaEditErrorCode = "REQUIRED_SECTION_MISSING";
+const code: CcdaEditErrorCode = "CCDA_EDIT_REQUIRED_SECTION_MISSING";
 ```
 
 ***
@@ -6866,19 +6866,19 @@ keeps a `default` branch.
 import type { FatalCode } from "@cosyte/ccda";
 function describe(code: FatalCode): string {
   switch (code) {
-    case "XXE_OR_DTD_PRESENT":
+    case "CCDA_XXE_OR_DTD_PRESENT":
       return "document declared a DTD or external entity";
-    case "ENTITY_EXPANSION_LIMIT":
+    case "CCDA_ENTITY_EXPANSION_LIMIT":
       return "too many entity expansions";
-    case "INPUT_SIZE_LIMIT_EXCEEDED":
+    case "CCDA_INPUT_SIZE_LIMIT_EXCEEDED":
       return "input too large";
-    case "ELEMENT_DEPTH_LIMIT_EXCEEDED":
+    case "CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED":
       return "nesting too deep";
-    case "NODE_COUNT_LIMIT_EXCEEDED":
+    case "CCDA_NODE_COUNT_LIMIT_EXCEEDED":
       return "too many elements";
-    case "NOT_WELL_FORMED_XML":
+    case "CCDA_NOT_WELL_FORMED_XML":
       return "XML did not parse";
-    case "NOT_A_CLINICAL_DOCUMENT":
+    case "CCDA_NOT_A_CLINICAL_DOCUMENT":
       return "root element is not ClinicalDocument";
     default:
       return `fatal: ${String(code)}`;
@@ -6894,7 +6894,7 @@ function describe(code: FatalCode): string {
 
 A valid HL7 v3 NullFlavor token. Datatype `nullFlavor` fields are typed as
 `string` (a non-conforming value is preserved verbatim and flagged with
-`INVALID_NULL_FLAVOR`); this union documents the conforming set, which is the
+`CCDA_INVALID_NULL_FLAVOR`); this union documents the conforming set, which is the
 whole code system rather than a working subset of it.
 
 #### Example
@@ -6917,7 +6917,7 @@ an assessment-scale score, units are not allowed on an `INT`); `real` a
 unitless decimal number (`xsi:type="REAL"`); `range` an [IVL\_PQ](#ivl_pq).
 `unsupported` marks an `xsi:type` the model does not specialize: it keeps the
 type name and any text content, and is always reported with
-`RESULT_VALUE_TYPE_UNHANDLED`. `integer` and `real` keep `value` and
+`CCDA_RESULT_VALUE_TYPE_UNHANDLED`. `integer` and `real` keep `value` and
 `nullFlavor` distinct, a scored `INT` never collapses into an unknown one,
 and vice versa.
 
@@ -6950,10 +6950,10 @@ Always fires BEFORE the warning is appended to `CcdaDocument.warnings` so
 consumers observe warnings in the same order the parser emitted them.
 
 That is emission order, and for one code it is deliberately not discovery
-order: `UNKNOWN_NAMESPACE_PREFIX` is found during the pre-parse DOM walk and
+order: `CCDA_UNKNOWN_NAMESPACE_PREFIX` is found during the pre-parse DOM walk and
 replayed **last**, after the model is built. It is a statement about the whole
 document, and emitting it where it is found would let it take the place of the
-`NOT_A_CLINICAL_DOCUMENT` fatal, or of the first safety-critical per-element
+`CCDA_NOT_A_CLINICAL_DOCUMENT` fatal, or of the first safety-critical per-element
 warning, under `{ strict: true }`, where the first warning is the one that
 throws. Nothing else is reordered.
 
@@ -7200,8 +7200,8 @@ const addAProblem: SectionEdit = {
 
 How a [SectionEdit](#sectionedit) reconciles with the section already in the document:
 `"add"` requires the section be **absent** (else [CcdaEditError](#ccdaediterror)
-`SECTION_ALREADY_PRESENT`), `"replace"` requires it be **present** (else
-`SECTION_ABSENT`), and `"upsert"` (the default) replaces it when present and
+`CCDA_EDIT_SECTION_ALREADY_PRESENT`), `"replace"` requires it be **present** (else
+`CCDA_EDIT_SECTION_ABSENT`), and `"upsert"` (the default) replaces it when present and
 adds it when absent.
 
 #### Example
@@ -7285,7 +7285,7 @@ a judgement call; the third is a decision, and says so:
   documents.
 - `assertion-would-tighten-parse`: the parser recognizes the section when a
   document carries it, and the source requires it unconditionally, but
-  asserting it would newly report `REQUIRED_SECTION_MISSING` on documents this
+  asserting it would newly report `CCDA_REQUIRED_SECTION_MISSING` on documents this
   parser reads without that warning today (and, under `strict: true`, refuse
   them). Making the parser stricter is its own change with its own blast
   radius, so it is not taken as a side effect of recognizing a section. Four
@@ -7314,7 +7314,7 @@ SHOULD or MAY binding is `preferred`.
 
 The distinction is the difference between a conformance failure and a
 suggestion, which is why it is declared data here rather than assumed: only a
-`required` row can produce `VALUE_SET_BINDING_VIOLATED`.
+`required` row can produce `CCDA_VALUE_SET_BINDING_VIOLATED`.
 
 #### Example
 
@@ -7342,7 +7342,7 @@ import type { CcdaWarning, WarningCode } from "@cosyte/ccda";
 function describe(w: CcdaWarning): string {
   const code: WarningCode = w.code;
   switch (code) {
-    case "UNKNOWN_DOCUMENT_TEMPLATE":
+    case "CCDA_UNKNOWN_DOCUMENT_TEMPLATE":
       return "unrecognized document type";
     default:
       return `warning: ${code}`;
@@ -7371,6 +7371,56 @@ correctly against that guide.
 ```ts
 import { CCDA_CONFORMANCE_RELEASE } from "@cosyte/ccda";
 CCDA_CONFORMANCE_RELEASE; // "R2.1"
+```
+
+***
+
+### CCDA\_EDIT\_ERROR\_CODES
+
+> `const` **CCDA\_EDIT\_ERROR\_CODES**: `object`
+
+Stable string codes for every failure [editCcda](#editccda) raises, one entry per
+code with the key equal to the value, so `Object.values` lists the whole set.
+Consumers narrow on `err.code`. The set is open: a release may add a code, so
+a `switch` over it keeps a `default` branch.
+
+#### Type Declaration
+
+##### CCDA\_EDIT\_NO\_SOURCE\_DOCUMENT
+
+> `readonly` **CCDA\_EDIT\_NO\_SOURCE\_DOCUMENT**: `"CCDA_EDIT_NO_SOURCE_DOCUMENT"` = `"CCDA_EDIT_NO_SOURCE_DOCUMENT"`
+
+##### CCDA\_EDIT\_NO\_STRUCTURED\_BODY
+
+> `readonly` **CCDA\_EDIT\_NO\_STRUCTURED\_BODY**: `"CCDA_EDIT_NO_STRUCTURED_BODY"` = `"CCDA_EDIT_NO_STRUCTURED_BODY"`
+
+##### CCDA\_EDIT\_REQUIRED\_SECTION\_MISSING
+
+> `readonly` **CCDA\_EDIT\_REQUIRED\_SECTION\_MISSING**: `"CCDA_EDIT_REQUIRED_SECTION_MISSING"` = `"CCDA_EDIT_REQUIRED_SECTION_MISSING"`
+
+##### CCDA\_EDIT\_SECTION\_ABSENT
+
+> `readonly` **CCDA\_EDIT\_SECTION\_ABSENT**: `"CCDA_EDIT_SECTION_ABSENT"` = `"CCDA_EDIT_SECTION_ABSENT"`
+
+##### CCDA\_EDIT\_SECTION\_ALREADY\_PRESENT
+
+> `readonly` **CCDA\_EDIT\_SECTION\_ALREADY\_PRESENT**: `"CCDA_EDIT_SECTION_ALREADY_PRESENT"` = `"CCDA_EDIT_SECTION_ALREADY_PRESENT"`
+
+##### CCDA\_EDIT\_SOURCE\_MISSING\_ID
+
+> `readonly` **CCDA\_EDIT\_SOURCE\_MISSING\_ID**: `"CCDA_EDIT_SOURCE_MISSING_ID"` = `"CCDA_EDIT_SOURCE_MISSING_ID"`
+
+#### Example
+
+```ts
+import { editCcda, CcdaEditError, CCDA_EDIT_ERROR_CODES } from "@cosyte/ccda";
+try {
+  editCcda(doc, { sections: [] });
+} catch (err) {
+  if (err instanceof CcdaEditError && err.code === CCDA_EDIT_ERROR_CODES.CCDA_EDIT_SECTION_ABSENT) {
+    // the section to replace is not there
+  }
+}
 ```
 
 ***
@@ -7519,33 +7569,33 @@ Each code is its own value (`key === value`) so the set survives
 
 #### Type Declaration
 
-##### ELEMENT\_DEPTH\_LIMIT\_EXCEEDED
+##### CCDA\_ELEMENT\_DEPTH\_LIMIT\_EXCEEDED
 
-> `readonly` **ELEMENT\_DEPTH\_LIMIT\_EXCEEDED**: `"ELEMENT_DEPTH_LIMIT_EXCEEDED"` = `"ELEMENT_DEPTH_LIMIT_EXCEEDED"`
+> `readonly` **CCDA\_ELEMENT\_DEPTH\_LIMIT\_EXCEEDED**: `"CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED"` = `"CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED"`
 
-##### ENTITY\_EXPANSION\_LIMIT
+##### CCDA\_ENTITY\_EXPANSION\_LIMIT
 
-> `readonly` **ENTITY\_EXPANSION\_LIMIT**: `"ENTITY_EXPANSION_LIMIT"` = `"ENTITY_EXPANSION_LIMIT"`
+> `readonly` **CCDA\_ENTITY\_EXPANSION\_LIMIT**: `"CCDA_ENTITY_EXPANSION_LIMIT"` = `"CCDA_ENTITY_EXPANSION_LIMIT"`
 
-##### INPUT\_SIZE\_LIMIT\_EXCEEDED
+##### CCDA\_INPUT\_SIZE\_LIMIT\_EXCEEDED
 
-> `readonly` **INPUT\_SIZE\_LIMIT\_EXCEEDED**: `"INPUT_SIZE_LIMIT_EXCEEDED"` = `"INPUT_SIZE_LIMIT_EXCEEDED"`
+> `readonly` **CCDA\_INPUT\_SIZE\_LIMIT\_EXCEEDED**: `"CCDA_INPUT_SIZE_LIMIT_EXCEEDED"` = `"CCDA_INPUT_SIZE_LIMIT_EXCEEDED"`
 
-##### NODE\_COUNT\_LIMIT\_EXCEEDED
+##### CCDA\_NODE\_COUNT\_LIMIT\_EXCEEDED
 
-> `readonly` **NODE\_COUNT\_LIMIT\_EXCEEDED**: `"NODE_COUNT_LIMIT_EXCEEDED"` = `"NODE_COUNT_LIMIT_EXCEEDED"`
+> `readonly` **CCDA\_NODE\_COUNT\_LIMIT\_EXCEEDED**: `"CCDA_NODE_COUNT_LIMIT_EXCEEDED"` = `"CCDA_NODE_COUNT_LIMIT_EXCEEDED"`
 
-##### NOT\_A\_CLINICAL\_DOCUMENT
+##### CCDA\_NOT\_A\_CLINICAL\_DOCUMENT
 
-> `readonly` **NOT\_A\_CLINICAL\_DOCUMENT**: `"NOT_A_CLINICAL_DOCUMENT"` = `"NOT_A_CLINICAL_DOCUMENT"`
+> `readonly` **CCDA\_NOT\_A\_CLINICAL\_DOCUMENT**: `"CCDA_NOT_A_CLINICAL_DOCUMENT"` = `"CCDA_NOT_A_CLINICAL_DOCUMENT"`
 
-##### NOT\_WELL\_FORMED\_XML
+##### CCDA\_NOT\_WELL\_FORMED\_XML
 
-> `readonly` **NOT\_WELL\_FORMED\_XML**: `"NOT_WELL_FORMED_XML"` = `"NOT_WELL_FORMED_XML"`
+> `readonly` **CCDA\_NOT\_WELL\_FORMED\_XML**: `"CCDA_NOT_WELL_FORMED_XML"` = `"CCDA_NOT_WELL_FORMED_XML"`
 
-##### XXE\_OR\_DTD\_PRESENT
+##### CCDA\_XXE\_OR\_DTD\_PRESENT
 
-> `readonly` **XXE\_OR\_DTD\_PRESENT**: `"XXE_OR_DTD_PRESENT"` = `"XXE_OR_DTD_PRESENT"`
+> `readonly` **CCDA\_XXE\_OR\_DTD\_PRESENT**: `"CCDA_XXE_OR_DTD_PRESENT"` = `"CCDA_XXE_OR_DTD_PRESENT"`
 
 #### Example
 
@@ -7554,7 +7604,7 @@ import { parseCcda, FATAL_CODES, CcdaParseError } from "@cosyte/ccda";
 try {
   parseCcda(hostileXml);
 } catch (err) {
-  if (err instanceof CcdaParseError && err.code === FATAL_CODES.XXE_OR_DTD_PRESENT) {
+  if (err instanceof CcdaParseError && err.code === FATAL_CODES.CCDA_XXE_OR_DTD_PRESENT) {
     // reject the document, it declared a DTD / external entity
   }
 }
@@ -7640,7 +7690,7 @@ published HL7 Terminology `CodeSystem/v3-NullFlavor` (`content: complete`,
 **It is the whole code system, deliberately, and it used to be eight of the
 seventeen.** A conforming `nullFlavor="PINF"` on a `PQ`, or the
 `nullFlavor="NP"` a real Plan of Treatment carries on a `<code>`, drew a false
-`INVALID_NULL_FLAVOR` on the published `0.0.4`, because the list held only the
+`CCDA_INVALID_NULL_FLAVOR` on the published `0.0.4`, because the list held only the
 eight tokens the header and the common datatypes use. Membership here is also
 the bound that decides whether a `templateId`'s or an `ED`'s `nullFlavor` is
 echoed or `<withheld>` (`./ii.ts`, `./ed.ts`), and widening does not weaken
@@ -7648,7 +7698,7 @@ it: every entry is a fixed literal this package owns, so the bound is still
 "a member of a closed set", now the same closed set the standard defines.
 
 `NP` carries `status: retired` in THO. It is admitted anyway, because it **is**
-a concept of the code system and `INVALID_NULL_FLAVOR` says a token is not:
+a concept of the code system and `CCDA_INVALID_NULL_FLAVOR` says a token is not:
 saying so about a real code is the false positive, and this package has no
 deprecation signal for `nullFlavor` to say anything narrower with.
 
@@ -7718,7 +7768,7 @@ mutates an internal slot a freeze does not reach.)
 
 ```ts
 import { SAFETY_CRITICAL_CODES } from "@cosyte/ccda";
-console.log(SAFETY_CRITICAL_CODES.has("MISSING_DOSE_QUANTITY")); // true
+console.log(SAFETY_CRITICAL_CODES.has("CCDA_MISSING_DOSE_QUANTITY")); // true
 ```
 
 ***
@@ -7833,228 +7883,228 @@ tripwire. Renaming a code is a **breaking change**.
 
 #### Type Declaration
 
-##### ALLERGEN\_GRANULARITY\_SUSPECT
+##### CCDA\_ALLERGEN\_GRANULARITY\_SUSPECT
 
-> `readonly` **ALLERGEN\_GRANULARITY\_SUSPECT**: `"ALLERGEN_GRANULARITY_SUSPECT"` = `"ALLERGEN_GRANULARITY_SUSPECT"`
+> `readonly` **CCDA\_ALLERGEN\_GRANULARITY\_SUSPECT**: `"CCDA_ALLERGEN_GRANULARITY_SUSPECT"` = `"CCDA_ALLERGEN_GRANULARITY_SUSPECT"`
 
-##### CODE\_NARRATIVE\_MISMATCH
+##### CCDA\_CODE\_NARRATIVE\_MISMATCH
 
-> `readonly` **CODE\_NARRATIVE\_MISMATCH**: `"CODE_NARRATIVE_MISMATCH"` = `"CODE_NARRATIVE_MISMATCH"`
+> `readonly` **CCDA\_CODE\_NARRATIVE\_MISMATCH**: `"CCDA_CODE_NARRATIVE_MISMATCH"` = `"CCDA_CODE_NARRATIVE_MISMATCH"`
 
-##### CONTRADICTORY\_NULL\_FLAVOR
+##### CCDA\_CONTRADICTORY\_NULL\_FLAVOR
 
-> `readonly` **CONTRADICTORY\_NULL\_FLAVOR**: `"CONTRADICTORY_NULL_FLAVOR"` = `"CONTRADICTORY_NULL_FLAVOR"`
+> `readonly` **CCDA\_CONTRADICTORY\_NULL\_FLAVOR**: `"CCDA_CONTRADICTORY_NULL_FLAVOR"` = `"CCDA_CONTRADICTORY_NULL_FLAVOR"`
 
-##### DEPRECATED\_CODE\_SYSTEM
+##### CCDA\_DEPRECATED\_CODE\_SYSTEM
 
-> `readonly` **DEPRECATED\_CODE\_SYSTEM**: `"DEPRECATED_CODE_SYSTEM"` = `"DEPRECATED_CODE_SYSTEM"`
+> `readonly` **CCDA\_DEPRECATED\_CODE\_SYSTEM**: `"CCDA_DEPRECATED_CODE_SYSTEM"` = `"CCDA_DEPRECATED_CODE_SYSTEM"`
 
-##### DEPRECATED\_LOINC
+##### CCDA\_DEPRECATED\_LOINC
 
-> `readonly` **DEPRECATED\_LOINC**: `"DEPRECATED_LOINC"` = `"DEPRECATED_LOINC"`
+> `readonly` **CCDA\_DEPRECATED\_LOINC**: `"CCDA_DEPRECATED_LOINC"` = `"CCDA_DEPRECATED_LOINC"`
 
-##### ENCODING\_BOM\_STRIPPED
+##### CCDA\_ENCODING\_BOM\_STRIPPED
 
-> `readonly` **ENCODING\_BOM\_STRIPPED**: `"ENCODING_BOM_STRIPPED"` = `"ENCODING_BOM_STRIPPED"`
+> `readonly` **CCDA\_ENCODING\_BOM\_STRIPPED**: `"CCDA_ENCODING_BOM_STRIPPED"` = `"CCDA_ENCODING_BOM_STRIPPED"`
 
-##### FREE\_TEXT\_REFERENCE\_RANGE
+##### CCDA\_FREE\_TEXT\_REFERENCE\_RANGE
 
-> `readonly` **FREE\_TEXT\_REFERENCE\_RANGE**: `"FREE_TEXT_REFERENCE_RANGE"` = `"FREE_TEXT_REFERENCE_RANGE"`
+> `readonly` **CCDA\_FREE\_TEXT\_REFERENCE\_RANGE**: `"CCDA_FREE_TEXT_REFERENCE_RANGE"` = `"CCDA_FREE_TEXT_REFERENCE_RANGE"`
 
-##### IMMUNIZATION\_REFUSED
+##### CCDA\_IMMUNIZATION\_REFUSED
 
-> `readonly` **IMMUNIZATION\_REFUSED**: `"IMMUNIZATION_REFUSED"` = `"IMMUNIZATION_REFUSED"`
+> `readonly` **CCDA\_IMMUNIZATION\_REFUSED**: `"CCDA_IMMUNIZATION_REFUSED"` = `"CCDA_IMMUNIZATION_REFUSED"`
 
-##### INVALID\_NULL\_FLAVOR
+##### CCDA\_INVALID\_NULL\_FLAVOR
 
-> `readonly` **INVALID\_NULL\_FLAVOR**: `"INVALID_NULL_FLAVOR"` = `"INVALID_NULL_FLAVOR"`
+> `readonly` **CCDA\_INVALID\_NULL\_FLAVOR**: `"CCDA_INVALID_NULL_FLAVOR"` = `"CCDA_INVALID_NULL_FLAVOR"`
 
-##### MALFORMED\_DATETIME
+##### CCDA\_MALFORMED\_DATETIME
 
-> `readonly` **MALFORMED\_DATETIME**: `"MALFORMED_DATETIME"` = `"MALFORMED_DATETIME"`
+> `readonly` **CCDA\_MALFORMED\_DATETIME**: `"CCDA_MALFORMED_DATETIME"` = `"CCDA_MALFORMED_DATETIME"`
 
-##### MEDICATION\_PRODUCT\_ARM\_CONFLICT
+##### CCDA\_MEDICATION\_PRODUCT\_ARM\_CONFLICT
 
-> `readonly` **MEDICATION\_PRODUCT\_ARM\_CONFLICT**: `"MEDICATION_PRODUCT_ARM_CONFLICT"` = `"MEDICATION_PRODUCT_ARM_CONFLICT"`
+> `readonly` **CCDA\_MEDICATION\_PRODUCT\_ARM\_CONFLICT**: `"CCDA_MEDICATION_PRODUCT_ARM_CONFLICT"` = `"CCDA_MEDICATION_PRODUCT_ARM_CONFLICT"`
 
-##### MEDICATION\_PRODUCT\_ARM\_REPEATED
+##### CCDA\_MEDICATION\_PRODUCT\_ARM\_REPEATED
 
-> `readonly` **MEDICATION\_PRODUCT\_ARM\_REPEATED**: `"MEDICATION_PRODUCT_ARM_REPEATED"` = `"MEDICATION_PRODUCT_ARM_REPEATED"`
+> `readonly` **CCDA\_MEDICATION\_PRODUCT\_ARM\_REPEATED**: `"CCDA_MEDICATION_PRODUCT_ARM_REPEATED"` = `"CCDA_MEDICATION_PRODUCT_ARM_REPEATED"`
 
-##### MEDICATION\_PRODUCT\_ARM\_UNEXPECTED
+##### CCDA\_MEDICATION\_PRODUCT\_ARM\_UNEXPECTED
 
-> `readonly` **MEDICATION\_PRODUCT\_ARM\_UNEXPECTED**: `"MEDICATION_PRODUCT_ARM_UNEXPECTED"` = `"MEDICATION_PRODUCT_ARM_UNEXPECTED"`
+> `readonly` **CCDA\_MEDICATION\_PRODUCT\_ARM\_UNEXPECTED**: `"CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED"` = `"CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED"`
 
-##### MEDICATION\_PRODUCT\_CODE\_REPEATED
+##### CCDA\_MEDICATION\_PRODUCT\_CODE\_REPEATED
 
-> `readonly` **MEDICATION\_PRODUCT\_CODE\_REPEATED**: `"MEDICATION_PRODUCT_CODE_REPEATED"` = `"MEDICATION_PRODUCT_CODE_REPEATED"`
+> `readonly` **CCDA\_MEDICATION\_PRODUCT\_CODE\_REPEATED**: `"CCDA_MEDICATION_PRODUCT_CODE_REPEATED"` = `"CCDA_MEDICATION_PRODUCT_CODE_REPEATED"`
 
-##### MEDICATION\_PRODUCT\_CODE\_TRANSLATION\_ONLY
+##### CCDA\_MEDICATION\_PRODUCT\_CODE\_TRANSLATION\_ONLY
 
-> `readonly` **MEDICATION\_PRODUCT\_CODE\_TRANSLATION\_ONLY**: `"MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY"` = `"MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY"`
+> `readonly` **CCDA\_MEDICATION\_PRODUCT\_CODE\_TRANSLATION\_ONLY**: `"CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY"` = `"CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY"`
 
-##### MISSING\_ASSIGNING\_AUTHORITY
+##### CCDA\_MISSING\_ASSIGNING\_AUTHORITY
 
-> `readonly` **MISSING\_ASSIGNING\_AUTHORITY**: `"MISSING_ASSIGNING_AUTHORITY"` = `"MISSING_ASSIGNING_AUTHORITY"`
+> `readonly` **CCDA\_MISSING\_ASSIGNING\_AUTHORITY**: `"CCDA_MISSING_ASSIGNING_AUTHORITY"` = `"CCDA_MISSING_ASSIGNING_AUTHORITY"`
 
-##### MISSING\_CODE\_SYSTEM
+##### CCDA\_MISSING\_CODE\_SYSTEM
 
-> `readonly` **MISSING\_CODE\_SYSTEM**: `"MISSING_CODE_SYSTEM"` = `"MISSING_CODE_SYSTEM"`
+> `readonly` **CCDA\_MISSING\_CODE\_SYSTEM**: `"CCDA_MISSING_CODE_SYSTEM"` = `"CCDA_MISSING_CODE_SYSTEM"`
 
-##### MISSING\_CODE\_VALUE
+##### CCDA\_MISSING\_CODE\_VALUE
 
-> `readonly` **MISSING\_CODE\_VALUE**: `"MISSING_CODE_VALUE"` = `"MISSING_CODE_VALUE"`
+> `readonly` **CCDA\_MISSING\_CODE\_VALUE**: `"CCDA_MISSING_CODE_VALUE"` = `"CCDA_MISSING_CODE_VALUE"`
 
-##### MISSING\_DOSE\_QUANTITY
+##### CCDA\_MISSING\_DOSE\_QUANTITY
 
-> `readonly` **MISSING\_DOSE\_QUANTITY**: `"MISSING_DOSE_QUANTITY"` = `"MISSING_DOSE_QUANTITY"`
+> `readonly` **CCDA\_MISSING\_DOSE\_QUANTITY**: `"CCDA_MISSING_DOSE_QUANTITY"` = `"CCDA_MISSING_DOSE_QUANTITY"`
 
-##### MISSING\_PLANNED\_MEDICATION\_EFFECTIVE\_TIME
+##### CCDA\_MISSING\_PLANNED\_MEDICATION\_EFFECTIVE\_TIME
 
-> `readonly` **MISSING\_PLANNED\_MEDICATION\_EFFECTIVE\_TIME**: `"MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME"` = `"MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME"`
+> `readonly` **CCDA\_MISSING\_PLANNED\_MEDICATION\_EFFECTIVE\_TIME**: `"CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME"` = `"CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME"`
 
-##### MISSING\_PRODUCT\_CODE
+##### CCDA\_MISSING\_PRODUCT\_CODE
 
-> `readonly` **MISSING\_PRODUCT\_CODE**: `"MISSING_PRODUCT_CODE"` = `"MISSING_PRODUCT_CODE"`
+> `readonly` **CCDA\_MISSING\_PRODUCT\_CODE**: `"CCDA_MISSING_PRODUCT_CODE"` = `"CCDA_MISSING_PRODUCT_CODE"`
 
-##### MISSING\_ROUTE\_CODE
+##### CCDA\_MISSING\_ROUTE\_CODE
 
-> `readonly` **MISSING\_ROUTE\_CODE**: `"MISSING_ROUTE_CODE"` = `"MISSING_ROUTE_CODE"`
+> `readonly` **CCDA\_MISSING\_ROUTE\_CODE**: `"CCDA_MISSING_ROUTE_CODE"` = `"CCDA_MISSING_ROUTE_CODE"`
 
-##### MISSING\_SELF\_CARE\_ACTIVITY
+##### CCDA\_MISSING\_SELF\_CARE\_ACTIVITY
 
-> `readonly` **MISSING\_SELF\_CARE\_ACTIVITY**: `"MISSING_SELF_CARE_ACTIVITY"` = `"MISSING_SELF_CARE_ACTIVITY"`
+> `readonly` **CCDA\_MISSING\_SELF\_CARE\_ACTIVITY**: `"CCDA_MISSING_SELF_CARE_ACTIVITY"` = `"CCDA_MISSING_SELF_CARE_ACTIVITY"`
 
-##### MISSING\_TEMPLATE\_ID
+##### CCDA\_MISSING\_TEMPLATE\_ID
 
-> `readonly` **MISSING\_TEMPLATE\_ID**: `"MISSING_TEMPLATE_ID"` = `"MISSING_TEMPLATE_ID"`
+> `readonly` **CCDA\_MISSING\_TEMPLATE\_ID**: `"CCDA_MISSING_TEMPLATE_ID"` = `"CCDA_MISSING_TEMPLATE_ID"`
 
-##### MISSING\_UNIT\_ON\_PQ
+##### CCDA\_MISSING\_UNIT\_ON\_PQ
 
-> `readonly` **MISSING\_UNIT\_ON\_PQ**: `"MISSING_UNIT_ON_PQ"` = `"MISSING_UNIT_ON_PQ"`
+> `readonly` **CCDA\_MISSING\_UNIT\_ON\_PQ**: `"CCDA_MISSING_UNIT_ON_PQ"` = `"CCDA_MISSING_UNIT_ON_PQ"`
 
-##### MULTIPLE\_EFFECTIVE\_TIMES\_UNRESOLVED
+##### CCDA\_MULTIPLE\_EFFECTIVE\_TIMES\_UNRESOLVED
 
-> `readonly` **MULTIPLE\_EFFECTIVE\_TIMES\_UNRESOLVED**: `"MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED"` = `"MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED"`
+> `readonly` **CCDA\_MULTIPLE\_EFFECTIVE\_TIMES\_UNRESOLVED**: `"CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED"` = `"CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED"`
 
-##### MULTIPLE\_RECORD\_TARGETS
+##### CCDA\_MULTIPLE\_RECORD\_TARGETS
 
-> `readonly` **MULTIPLE\_RECORD\_TARGETS**: `"MULTIPLE_RECORD_TARGETS"` = `"MULTIPLE_RECORD_TARGETS"`
+> `readonly` **CCDA\_MULTIPLE\_RECORD\_TARGETS**: `"CCDA_MULTIPLE_RECORD_TARGETS"` = `"CCDA_MULTIPLE_RECORD_TARGETS"`
 
-##### NARRATIVE\_REFERENCE\_BROKEN
+##### CCDA\_NARRATIVE\_REFERENCE\_BROKEN
 
-> `readonly` **NARRATIVE\_REFERENCE\_BROKEN**: `"NARRATIVE_REFERENCE_BROKEN"` = `"NARRATIVE_REFERENCE_BROKEN"`
+> `readonly` **CCDA\_NARRATIVE\_REFERENCE\_BROKEN**: `"CCDA_NARRATIVE_REFERENCE_BROKEN"` = `"CCDA_NARRATIVE_REFERENCE_BROKEN"`
 
-##### NEGATION\_VS\_NULLFLAVOR\_AMBIGUOUS
+##### CCDA\_NEGATION\_VS\_NULLFLAVOR\_AMBIGUOUS
 
-> `readonly` **NEGATION\_VS\_NULLFLAVOR\_AMBIGUOUS**: `"NEGATION_VS_NULLFLAVOR_AMBIGUOUS"` = `"NEGATION_VS_NULLFLAVOR_AMBIGUOUS"`
+> `readonly` **CCDA\_NEGATION\_VS\_NULLFLAVOR\_AMBIGUOUS**: `"CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS"` = `"CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS"`
 
-##### NON\_UCUM\_UNIT
+##### CCDA\_NON\_UCUM\_UNIT
 
-> `readonly` **NON\_UCUM\_UNIT**: `"NON_UCUM_UNIT"` = `"NON_UCUM_UNIT"`
+> `readonly` **CCDA\_NON\_UCUM\_UNIT**: `"CCDA_NON_UCUM_UNIT"` = `"CCDA_NON_UCUM_UNIT"`
 
-##### PLAN\_ENTRY\_NOT\_MODELED
+##### CCDA\_PLAN\_ENTRY\_NOT\_MODELED
 
-> `readonly` **PLAN\_ENTRY\_NOT\_MODELED**: `"PLAN_ENTRY_NOT_MODELED"` = `"PLAN_ENTRY_NOT_MODELED"`
+> `readonly` **CCDA\_PLAN\_ENTRY\_NOT\_MODELED**: `"CCDA_PLAN_ENTRY_NOT_MODELED"` = `"CCDA_PLAN_ENTRY_NOT_MODELED"`
 
-##### PLANNED\_VS\_PERFORMED\_AMBIGUOUS
+##### CCDA\_PLANNED\_VS\_PERFORMED\_AMBIGUOUS
 
-> `readonly` **PLANNED\_VS\_PERFORMED\_AMBIGUOUS**: `"PLANNED_VS_PERFORMED_AMBIGUOUS"` = `"PLANNED_VS_PERFORMED_AMBIGUOUS"`
+> `readonly` **CCDA\_PLANNED\_VS\_PERFORMED\_AMBIGUOUS**: `"CCDA_PLANNED_VS_PERFORMED_AMBIGUOUS"` = `"CCDA_PLANNED_VS_PERFORMED_AMBIGUOUS"`
 
-##### PROBLEM\_STATUS\_INDETERMINATE
+##### CCDA\_PROBLEM\_STATUS\_INDETERMINATE
 
-> `readonly` **PROBLEM\_STATUS\_INDETERMINATE**: `"PROBLEM_STATUS_INDETERMINATE"` = `"PROBLEM_STATUS_INDETERMINATE"`
+> `readonly` **CCDA\_PROBLEM\_STATUS\_INDETERMINATE**: `"CCDA_PROBLEM_STATUS_INDETERMINATE"` = `"CCDA_PROBLEM_STATUS_INDETERMINATE"`
 
-##### PROCEDURE\_MOOD\_UNEXPECTED
+##### CCDA\_PROCEDURE\_MOOD\_UNEXPECTED
 
-> `readonly` **PROCEDURE\_MOOD\_UNEXPECTED**: `"PROCEDURE_MOOD_UNEXPECTED"` = `"PROCEDURE_MOOD_UNEXPECTED"`
+> `readonly` **CCDA\_PROCEDURE\_MOOD\_UNEXPECTED**: `"CCDA_PROCEDURE_MOOD_UNEXPECTED"` = `"CCDA_PROCEDURE_MOOD_UNEXPECTED"`
 
-##### PROFILE\_QUIRK\_APPLIED
+##### CCDA\_PROFILE\_QUIRK\_APPLIED
 
-> `readonly` **PROFILE\_QUIRK\_APPLIED**: `"PROFILE_QUIRK_APPLIED"` = `"PROFILE_QUIRK_APPLIED"`
+> `readonly` **CCDA\_PROFILE\_QUIRK\_APPLIED**: `"CCDA_PROFILE_QUIRK_APPLIED"` = `"CCDA_PROFILE_QUIRK_APPLIED"`
 
-##### REQUIRED\_SECTION\_MISSING
+##### CCDA\_REQUIRED\_SECTION\_MISSING
 
-> `readonly` **REQUIRED\_SECTION\_MISSING**: `"REQUIRED_SECTION_MISSING"` = `"REQUIRED_SECTION_MISSING"`
+> `readonly` **CCDA\_REQUIRED\_SECTION\_MISSING**: `"CCDA_REQUIRED_SECTION_MISSING"` = `"CCDA_REQUIRED_SECTION_MISSING"`
 
-##### REQUIRED\_SECTIONS\_NOT\_EVALUATED
+##### CCDA\_REQUIRED\_SECTIONS\_NOT\_EVALUATED
 
-> `readonly` **REQUIRED\_SECTIONS\_NOT\_EVALUATED**: `"REQUIRED_SECTIONS_NOT_EVALUATED"` = `"REQUIRED_SECTIONS_NOT_EVALUATED"`
+> `readonly` **CCDA\_REQUIRED\_SECTIONS\_NOT\_EVALUATED**: `"CCDA_REQUIRED_SECTIONS_NOT_EVALUATED"` = `"CCDA_REQUIRED_SECTIONS_NOT_EVALUATED"`
 
-##### RESULT\_VALUE\_TYPE\_UNHANDLED
+##### CCDA\_RESULT\_VALUE\_TYPE\_UNHANDLED
 
-> `readonly` **RESULT\_VALUE\_TYPE\_UNHANDLED**: `"RESULT_VALUE_TYPE_UNHANDLED"` = `"RESULT_VALUE_TYPE_UNHANDLED"`
+> `readonly` **CCDA\_RESULT\_VALUE\_TYPE\_UNHANDLED**: `"CCDA_RESULT_VALUE_TYPE_UNHANDLED"` = `"CCDA_RESULT_VALUE_TYPE_UNHANDLED"`
 
-##### SECTION\_MATCHED\_BY\_LOINC\_FALLBACK
+##### CCDA\_SECTION\_MATCHED\_BY\_LOINC\_FALLBACK
 
-> `readonly` **SECTION\_MATCHED\_BY\_LOINC\_FALLBACK**: `"SECTION_MATCHED_BY_LOINC_FALLBACK"` = `"SECTION_MATCHED_BY_LOINC_FALLBACK"`
+> `readonly` **CCDA\_SECTION\_MATCHED\_BY\_LOINC\_FALLBACK**: `"CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK"` = `"CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK"`
 
-##### SECTION\_PLACEMENT\_SUSPECT
+##### CCDA\_SECTION\_PLACEMENT\_SUSPECT
 
-> `readonly` **SECTION\_PLACEMENT\_SUSPECT**: `"SECTION_PLACEMENT_SUSPECT"` = `"SECTION_PLACEMENT_SUSPECT"`
+> `readonly` **CCDA\_SECTION\_PLACEMENT\_SUSPECT**: `"CCDA_SECTION_PLACEMENT_SUSPECT"` = `"CCDA_SECTION_PLACEMENT_SUSPECT"`
 
-##### SEMANTIC\_CODE\_INVALID
+##### CCDA\_SEMANTIC\_CODE\_INVALID
 
-> `readonly` **SEMANTIC\_CODE\_INVALID**: `"SEMANTIC_CODE_INVALID"` = `"SEMANTIC_CODE_INVALID"`
+> `readonly` **CCDA\_SEMANTIC\_CODE\_INVALID**: `"CCDA_SEMANTIC_CODE_INVALID"` = `"CCDA_SEMANTIC_CODE_INVALID"`
 
-##### SMOKING\_STATUS\_CODE\_UNRECOGNIZED
+##### CCDA\_SMOKING\_STATUS\_CODE\_UNRECOGNIZED
 
-> `readonly` **SMOKING\_STATUS\_CODE\_UNRECOGNIZED**: `"SMOKING_STATUS_CODE_UNRECOGNIZED"` = `"SMOKING_STATUS_CODE_UNRECOGNIZED"`
+> `readonly` **CCDA\_SMOKING\_STATUS\_CODE\_UNRECOGNIZED**: `"CCDA_SMOKING_STATUS_CODE_UNRECOGNIZED"` = `"CCDA_SMOKING_STATUS_CODE_UNRECOGNIZED"`
 
-##### SMOKING\_STATUS\_UNKNOWN
+##### CCDA\_SMOKING\_STATUS\_UNKNOWN
 
-> `readonly` **SMOKING\_STATUS\_UNKNOWN**: `"SMOKING_STATUS_UNKNOWN"` = `"SMOKING_STATUS_UNKNOWN"`
+> `readonly` **CCDA\_SMOKING\_STATUS\_UNKNOWN**: `"CCDA_SMOKING_STATUS_UNKNOWN"` = `"CCDA_SMOKING_STATUS_UNKNOWN"`
 
-##### SUBJECT\_CONTEXT\_OVERRIDE
+##### CCDA\_SUBJECT\_CONTEXT\_OVERRIDE
 
-> `readonly` **SUBJECT\_CONTEXT\_OVERRIDE**: `"SUBJECT_CONTEXT_OVERRIDE"` = `"SUBJECT_CONTEXT_OVERRIDE"`
+> `readonly` **CCDA\_SUBJECT\_CONTEXT\_OVERRIDE**: `"CCDA_SUBJECT_CONTEXT_OVERRIDE"` = `"CCDA_SUBJECT_CONTEXT_OVERRIDE"`
 
-##### TEMPLATE\_EXTENSION\_ABSENT
+##### CCDA\_TEMPLATE\_EXTENSION\_ABSENT
 
-> `readonly` **TEMPLATE\_EXTENSION\_ABSENT**: `"TEMPLATE_EXTENSION_ABSENT"` = `"TEMPLATE_EXTENSION_ABSENT"`
+> `readonly` **CCDA\_TEMPLATE\_EXTENSION\_ABSENT**: `"CCDA_TEMPLATE_EXTENSION_ABSENT"` = `"CCDA_TEMPLATE_EXTENSION_ABSENT"`
 
-##### TEMPLATE\_EXTENSION\_UNMODELED\_RELEASE
+##### CCDA\_TEMPLATE\_EXTENSION\_UNMODELED\_RELEASE
 
-> `readonly` **TEMPLATE\_EXTENSION\_UNMODELED\_RELEASE**: `"TEMPLATE_EXTENSION_UNMODELED_RELEASE"` = `"TEMPLATE_EXTENSION_UNMODELED_RELEASE"`
+> `readonly` **CCDA\_TEMPLATE\_EXTENSION\_UNMODELED\_RELEASE**: `"CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE"` = `"CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE"`
 
-##### UCUM\_CASE\_SUSPECT
+##### CCDA\_UCUM\_CASE\_SUSPECT
 
-> `readonly` **UCUM\_CASE\_SUSPECT**: `"UCUM_CASE_SUSPECT"` = `"UCUM_CASE_SUSPECT"`
+> `readonly` **CCDA\_UCUM\_CASE\_SUSPECT**: `"CCDA_UCUM_CASE_SUSPECT"` = `"CCDA_UCUM_CASE_SUSPECT"`
 
-##### UNEXPECTED\_CODE\_SYSTEM
+##### CCDA\_UNEXPECTED\_CODE\_SYSTEM
 
-> `readonly` **UNEXPECTED\_CODE\_SYSTEM**: `"UNEXPECTED_CODE_SYSTEM"` = `"UNEXPECTED_CODE_SYSTEM"`
+> `readonly` **CCDA\_UNEXPECTED\_CODE\_SYSTEM**: `"CCDA_UNEXPECTED_CODE_SYSTEM"` = `"CCDA_UNEXPECTED_CODE_SYSTEM"`
 
-##### UNIDENTIFIED\_AUTHOR
+##### CCDA\_UNIDENTIFIED\_AUTHOR
 
-> `readonly` **UNIDENTIFIED\_AUTHOR**: `"UNIDENTIFIED_AUTHOR"` = `"UNIDENTIFIED_AUTHOR"`
+> `readonly` **CCDA\_UNIDENTIFIED\_AUTHOR**: `"CCDA_UNIDENTIFIED_AUTHOR"` = `"CCDA_UNIDENTIFIED_AUTHOR"`
 
-##### UNKNOWN\_DOCUMENT\_TEMPLATE
+##### CCDA\_UNKNOWN\_DOCUMENT\_TEMPLATE
 
-> `readonly` **UNKNOWN\_DOCUMENT\_TEMPLATE**: `"UNKNOWN_DOCUMENT_TEMPLATE"` = `"UNKNOWN_DOCUMENT_TEMPLATE"`
+> `readonly` **CCDA\_UNKNOWN\_DOCUMENT\_TEMPLATE**: `"CCDA_UNKNOWN_DOCUMENT_TEMPLATE"` = `"CCDA_UNKNOWN_DOCUMENT_TEMPLATE"`
 
-##### UNKNOWN\_NAMESPACE\_PREFIX
+##### CCDA\_UNKNOWN\_NAMESPACE\_PREFIX
 
-> `readonly` **UNKNOWN\_NAMESPACE\_PREFIX**: `"UNKNOWN_NAMESPACE_PREFIX"` = `"UNKNOWN_NAMESPACE_PREFIX"`
+> `readonly` **CCDA\_UNKNOWN\_NAMESPACE\_PREFIX**: `"CCDA_UNKNOWN_NAMESPACE_PREFIX"` = `"CCDA_UNKNOWN_NAMESPACE_PREFIX"`
 
-##### UNKNOWN\_SECTION\_CODE
+##### CCDA\_UNKNOWN\_SECTION\_CODE
 
-> `readonly` **UNKNOWN\_SECTION\_CODE**: `"UNKNOWN_SECTION_CODE"` = `"UNKNOWN_SECTION_CODE"`
+> `readonly` **CCDA\_UNKNOWN\_SECTION\_CODE**: `"CCDA_UNKNOWN_SECTION_CODE"` = `"CCDA_UNKNOWN_SECTION_CODE"`
 
-##### VALUE\_SET\_BINDING\_NOT\_EVALUATED
+##### CCDA\_VALUE\_SET\_BINDING\_NOT\_EVALUATED
 
-> `readonly` **VALUE\_SET\_BINDING\_NOT\_EVALUATED**: `"VALUE_SET_BINDING_NOT_EVALUATED"` = `"VALUE_SET_BINDING_NOT_EVALUATED"`
+> `readonly` **CCDA\_VALUE\_SET\_BINDING\_NOT\_EVALUATED**: `"CCDA_VALUE_SET_BINDING_NOT_EVALUATED"` = `"CCDA_VALUE_SET_BINDING_NOT_EVALUATED"`
 
-##### VALUE\_SET\_BINDING\_VIOLATED
+##### CCDA\_VALUE\_SET\_BINDING\_VIOLATED
 
-> `readonly` **VALUE\_SET\_BINDING\_VIOLATED**: `"VALUE_SET_BINDING_VIOLATED"` = `"VALUE_SET_BINDING_VIOLATED"`
+> `readonly` **CCDA\_VALUE\_SET\_BINDING\_VIOLATED**: `"CCDA_VALUE_SET_BINDING_VIOLATED"` = `"CCDA_VALUE_SET_BINDING_VIOLATED"`
 
 #### Example
 
 ```ts
 import { parseCcda, WARNING_CODES } from "@cosyte/ccda";
 const doc = parseCcda(raw);
-if (doc.warnings.some((w) => w.code === WARNING_CODES.UNKNOWN_DOCUMENT_TEMPLATE)) {
+if (doc.warnings.some((w) => w.code === WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE)) {
   // handle an unrecognized document type
 }
 ```
@@ -8083,7 +8133,7 @@ console.log(XSI_NS); // "http://www.w3.org/2001/XMLSchema-instance"
 > **applyProfile**(`profile`, `warning`): [`CcdaWarning`](#ccdawarning)
 
 Apply a profile to a single warning. Returns a downgraded
-`PROFILE_QUIRK_APPLIED` warning when the profile expects this deviation;
+`CCDA_PROFILE_QUIRK_APPLIED` warning when the profile expects this deviation;
 otherwise returns the original warning unchanged (referential identity
 preserved, so an un-tolerated warning is never reallocated). A warning that
 is already `expected` (e.g. re-processed) is passed through untouched.
@@ -8108,8 +8158,8 @@ is already `expected` (e.g. re-processed) is passed through untouched.
 import { applyProfile, ccdaProfiles, parseCcda } from "@cosyte/ccda";
 const w = parseCcda(raw).warnings[0]!;
 const out = applyProfile(ccdaProfiles.smartScorecard, w);
-console.log(out.code); // "PROFILE_QUIRK_APPLIED"
-console.log(out.toleratedCode); // "DEPRECATED_LOINC"
+console.log(out.code); // "CCDA_PROFILE_QUIRK_APPLIED"
+console.log(out.toleratedCode); // "CCDA_DEPRECATED_LOINC"
 ```
 
 ***
@@ -8174,7 +8224,7 @@ The document content; see [BuildCcdaInit](#buildccdainit). `patient` is required
 
 Optional [BuildCcdaOptions](#buildccdaoptions); pass a bring-your-own
   `terminology` adapter to have the returned document flag adapter-rejected
-  codes (`SEMANTIC_CODE_INVALID`) and to emit `<translation>` alternate codings
+  codes (`CCDA_SEMANTIC_CODE_INVALID`) and to emit `<translation>` alternate codings
   from its optional `translate`. The builder never coerces a code to satisfy the
   adapter, every primary value is emitted verbatim and a `<translation>` is only
   ever an additional alternate coding.
@@ -8185,8 +8235,8 @@ Optional [BuildCcdaOptions](#buildccdaoptions); pass a bring-your-own
 
 The parsed document, the parse of the spec-clean XML just emitted,
   carrying the re-parse's warnings plus any build-time diagnostic about the
-  input (today: `MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` and
-  `MISSING_SELF_CARE_ACTIVITY`, appended last).
+  input (today: `CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` and
+  `CCDA_MISSING_SELF_CARE_ACTIVITY`, appended last).
 
 #### Throws
 
@@ -8261,8 +8311,8 @@ const doc = new CcdaDocument({ ...parts, warnings: [] });
 
 Extract the [CcdaHeader](#ccdaheader) from a `ClinicalDocument` root element. Never
 throws; omits any field the document does not carry. Emits
-`MULTIPLE_RECORD_TARGETS` when more than one `recordTarget` is present, and
-`UNIDENTIFIED_AUTHOR` once per `author` participation carrying neither arm of
+`CCDA_MULTIPLE_RECORD_TARGETS` when more than one `recordTarget` is present, and
+`CCDA_UNIDENTIFIED_AUTHOR` once per `author` participation carrying neither arm of
 the `assignedAuthor` choice.
 
 More than one `author` at the document level is read as more than one author,
@@ -8331,8 +8381,8 @@ console.log(index.get("problem1"));
 
 Frame a `<section>` element into a [CcdaSection](#ccdasection). Recognizes the section
 by `templateId` root (primary) or LOINC `code` (fallback, emitting
-`SECTION_MATCHED_BY_LOINC_FALLBACK`); an unrecognized coded section emits
-`UNKNOWN_SECTION_CODE` and is retained as narrative-only. Recurses into
+`CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK`); an unrecognized coded section emits
+`CCDA_UNKNOWN_SECTION_CODE` and is retained as narrative-only. Recurses into
 nested `<component><section>` subsections. Never throws.
 
 `enclosing` is the author reading of the level this section sits inside (the
@@ -8375,17 +8425,17 @@ console.log(section.key, section.subsections.length);
 > **checkCodeSlot**(`code`, `slot`, `position`, `ctx`): `void`
 
 Validate a coded value's `@codeSystem` against the terminologies expected for
-its [CodeSlot](#codeslot). Emits `DEPRECATED_CODE_SYSTEM` for a known-deprecated
-system (ICD-9) and `UNEXPECTED_CODE_SYSTEM` for any other unexpected OID.
+its [CodeSlot](#codeslot). Emits `CCDA_DEPRECATED_CODE_SYSTEM` for a known-deprecated
+system (ICD-9) and `CCDA_UNEXPECTED_CODE_SYSTEM` for any other unexpected OID.
 
 A `CD` that asserts a `@code` with **no** `@codeSystem` emits
-`MISSING_CODE_SYSTEM`: the symbol names no terminology, so it can be neither
+`CCDA_MISSING_CODE_SYSTEM`: the symbol names no terminology, so it can be neither
 read nor checked. No system is ever inferred for it (not from the slot's
 expected list, not from a `@codeSystemName` label), and it is therefore never
 handed to a [TerminologyAdapter](#terminologyadapter), which validates a `system` + `code`
 pair.
 
-The mirror shape emits `MISSING_CODE_VALUE`: a `CD` that is **present** but
+The mirror shape emits `CCDA_MISSING_CODE_VALUE`: a `CD` that is **present** but
 asserts no usable `@code` (absent, empty, or whitespace) **and** declares no
 `@nullFlavor`, e.g. a system-only `<value codeSystem="…6.96"/>`. A code
 system without a symbol identifies a concept no better than a symbol without
@@ -8444,7 +8494,7 @@ checkCodeSlot(problemValue, "problem", { path: "value" }, ctx);
 > **checkLoincDeprecation**(`code`, `position`, `ctx`): `void`
 
 Flag a result/vital observation `code` that is a known-deprecated LOINC. Emits
-`DEPRECATED_LOINC` (code preserved) only when the value is in the LOINC code
+`CCDA_DEPRECATED_LOINC` (code preserved) only when the value is in the LOINC code
 system and a recognized-deprecated code; otherwise silent. A value with no
 `code` or a non-LOINC system is left unchecked.
 
@@ -8480,9 +8530,9 @@ checkLoincDeprecation(observationCode, { path: "code" }, ctx);
 > **checkUcumUnit**(`quantity`, `position`, `ctx`): `void`
 
 Validate a [PQ](#pq)'s `@unit` with the computable UCUM grammar, emitting the
-appropriate Tier-2 warning: `MISSING_UNIT_ON_PQ` (numeric value, no unit),
-`UCUM_CASE_SUSPECT` (a letter-case slip of a canonical unit), or
-`NON_UCUM_UNIT` (not well-formed UCUM). The quantity itself is never mutated,
+appropriate Tier-2 warning: `CCDA_MISSING_UNIT_ON_PQ` (numeric value, no unit),
+`CCDA_UCUM_CASE_SUSPECT` (a letter-case slip of a canonical unit), or
+`CCDA_NON_UCUM_UNIT` (not well-formed UCUM). The quantity itself is never mutated,
 the raw unit is always preserved.
 
 #### Parameters
@@ -8642,7 +8692,7 @@ const site = defineCcdaProfile({
   name: "acme-hospital",
   description: "Acme's inbound-CCD tolerances",
   tolerate: [
-    { code: "TEMPLATE_EXTENSION_ABSENT", rationale: "receives R1.1-origin CCDs" },
+    { code: "CCDA_TEMPLATE_EXTENSION_ABSENT", rationale: "receives R1.1-origin CCDs" },
   ],
   provenance: { source: "Acme integration corpus", reference: "internal-2026" },
 });
@@ -8696,7 +8746,7 @@ contract.
 
 A document produced by [parseCcda](#parseccda) or `buildCcda`
   (it must retain its source XML: a hand-constructed document, or a value that
-  is not a `CcdaDocument` at all, throws `NO_SOURCE_DOCUMENT`).
+  is not a `CcdaDocument` at all, throws `CCDA_EDIT_NO_SOURCE_DOCUMENT`).
 
 ##### options?
 
@@ -8704,7 +8754,7 @@ A document produced by [parseCcda](#parseccda) or `buildCcda`
 
 The section edits to apply, the revision behavior, and an
   optional bring-your-own `terminology` adapter forwarded to the final re-parse
-  so the edited document flags adapter-rejected codes (`SEMANTIC_CODE_INVALID`).
+  so the edited document flags adapter-rejected codes (`CCDA_SEMANTIC_CODE_INVALID`).
 
 #### Returns
 
@@ -8712,7 +8762,7 @@ The section edits to apply, the revision behavior, and an
 
 A new [CcdaDocument](#ccdadocument), the re-parse of the edited XML, plus any
   emit-time diagnostic about what this call grafted (today only
-  `MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME`, appended last). The `source` is
+  `CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME`, appended last). The `source` is
   never mutated.
 
 #### Throws
@@ -8722,7 +8772,7 @@ when the source is not a `CcdaDocument` or has
   `structuredBody` to edit, violates an add/replace precondition, would drop a
   SHALL required section, or (when stamping a revision) has no usable
   `ClinicalDocument.id` for the RPLC link to name, absent or `nullFlavor`-marked
-  (`SOURCE_MISSING_ID`).
+  (`CCDA_EDIT_SOURCE_MISSING_ID`).
 
 #### Throws
 
@@ -8941,7 +8991,7 @@ const findings = extractFunctionalStatus(sectionEl, section.narrativeById, ctx);
 Extract every Immunization Activity from an Immunizations `<section>` element.
 Each `<entry>` whose `substanceAdministration` carries the Immunization
 Activity template becomes an [Immunization](#immunization). A `negationInd` record is
-flagged `IMMUNIZATION_REFUSED`. Never throws.
+flagged `CCDA_IMMUNIZATION_REFUSED`. Never throws.
 
 #### Parameters
 
@@ -9119,7 +9169,7 @@ the performed ones (`MedicationActivity`, `ImmunizationActivity`,
 is planned and none of which carries a planned root), and the same three
 non-item templates the section itself admits (Instruction `…22.4.20`, Handoff
 Communication Participants `…22.4.141`, Nutrition Recommendation `…22.4.130`).
-**Those three are now REPORTED at both levels** (`PLAN_ENTRY_NOT_MODELED`),
+**Those three are now REPORTED at both levels** (`CCDA_PLAN_ENTRY_NOT_MODELED`),
 still not returned. The performed acts are not, and must not be: they are
 modelled elsewhere and reached by their own extractors, so a "not modelled"
 report on one would be false.
@@ -9487,8 +9537,8 @@ True when `code` is safety-critical and therefore forbidden in a profile's
 
 ```ts
 import { isSafetyCriticalCode } from "@cosyte/ccda";
-console.log(isSafetyCriticalCode("DEPRECATED_LOINC")); // false
-console.log(isSafetyCriticalCode("CODE_NARRATIVE_MISMATCH")); // true
+console.log(isSafetyCriticalCode("CCDA_DEPRECATED_LOINC")); // false
+console.log(isSafetyCriticalCode("CCDA_CODE_NARRATIVE_MISMATCH")); // true
 ```
 
 ***
@@ -9542,8 +9592,8 @@ if (isSyntheticSetId(doc.header.setId)) {
 
 Detect the case-confusion trap: a unit that is **not** a canonical clinical
 spelling but whose case-folded form is one, `Mg`/`MG` for `mg`, `ML` for
-`mL`, `mEq` for `meq`. These are reported as `UCUM_CASE_SUSPECT` (more
-actionable than `NON_UCUM_UNIT`) because the likely fix is a single
+`mL`, `mEq` for `meq`. These are reported as `CCDA_UCUM_CASE_SUSPECT` (more
+actionable than `CCDA_NON_UCUM_UNIT`) because the likely fix is a single
 letter-case change. A unit already spelled canonically returns `false`.
 
 #### Parameters
@@ -9624,7 +9674,7 @@ console.log(listCcdaProfiles()); // ["default", "smartScorecard", "legacyR11"]
 
 Heuristic: does an RxNorm `displayName` look like a product/branded concept
 (carries a dose form or strength) rather than a bare ingredient? Used only to
-flag `ALLERGEN_GRANULARITY_SUSPECT`, a best-effort signal, never a hard
+flag `CCDA_ALLERGEN_GRANULARITY_SUSPECT`, a best-effort signal, never a hard
 rule. Returns `false` when there is no display text to inspect.
 
 #### Parameters
@@ -9654,7 +9704,7 @@ looksProductLevel("amoxicillin");                     // false
 The SHALL section keys a [DocumentType](#documenttype-4) requires that are **absent** from
 `presentKeys`, preserving the type's declared order. The parser passes the set
 of recognized section keys it framed; each returned key becomes one
-`REQUIRED_SECTION_MISSING` warning. Returns an empty array when every required
+`CCDA_REQUIRED_SECTION_MISSING` warning. Returns an empty array when every required
 section is present (or the type asserts none).
 
 #### Parameters
@@ -9704,7 +9754,7 @@ Parse a `BL` element (one carrying a `@value`) into a typed [BL](#bl).
 Returns `undefined` when the element is absent. Never throws.
 
 A `@nullFlavor` declared beside a `@value` emits
-`CONTRADICTORY_NULL_FLAVOR`. The parsed boolean is **kept**: `BL` retains no
+`CCDA_CONTRADICTORY_NULL_FLAVOR`. The parsed boolean is **kept**: `BL` retains no
 verbatim copy of its token, so withholding `value` would delete the
 assertion rather than decline to embellish it (see [parsePq](#parsepq)).
 
@@ -9824,7 +9874,7 @@ and parses each `<translation>` recursively (translations of a translation
 are ignored, C-CDA does not nest them). Never throws.
 
 A `@nullFlavor` declared beside a populated `@code` emits
-`CONTRADICTORY_NULL_FLAVOR`: the element says both "this concept is unknown"
+`CCDA_CONTRADICTORY_NULL_FLAVOR`: the element says both "this concept is unknown"
 and "this concept is X". Only `@code` counts as the contradicting assertion.
 A `nullFlavor` beside `originalText`, a `<translation>`, a `displayName` or a
 bare `@codeSystem` is the documented C-CDA idiom for "not codable in the
@@ -9869,7 +9919,7 @@ element is absent. Captures inline content verbatim (base64 is not decoded)
 and resolves a child `<reference>`'s `@value`. Never throws.
 
 A `@nullFlavor` declared beside inline content or a `<reference>` emits
-`CONTRADICTORY_NULL_FLAVOR`; a `@mediaType` or `@representation` alone
+`CCDA_CONTRADICTORY_NULL_FLAVOR`; a `@mediaType` or `@representation` alone
 describes a null value rather than contradicting it and stays silent. Content
 and reference are **kept** verbatim (see [parsePq](#parsepq)).
 
@@ -9906,7 +9956,7 @@ element itself is absent. Never throws; omits any field the element does not
 carry.
 
 A `@nullFlavor` declared beside an `@extension` emits
-`CONTRADICTORY_NULL_FLAVOR`: the element says both "this identifier is
+`CCDA_CONTRADICTORY_NULL_FLAVOR`: the element says both "this identifier is
 unknown" and "this identifier is 12345". Only `@extension` counts as the
 contradicted assertion; a `@root` alone is a namespace without a local
 identifier, so no identifier value is produced and the shape stays silent.
@@ -9937,9 +9987,9 @@ section-type recognition *does* derive a reading from `templateId.@root`, so
 type and its required-section SHALL set. That is left alone on purpose: a
 `templateId` is a conformance assertion about the *document's shape*, not an
 identifier for a person or a record, so a mis-read costs a spurious or
-missing `REQUIRED_SECTION_MISSING` rather than a misattributed clinical fact.
+missing `CCDA_REQUIRED_SECTION_MISSING` rather than a misattributed clinical fact.
 Declining to recognize would also make the parser less informative, not
-safer, replacing a working document type with `UNKNOWN_DOCUMENT_TEMPLATE`.
+safer, replacing a working document type with `CCDA_UNKNOWN_DOCUMENT_TEMPLATE`.
 Note too that the shape stays silent here by the rule above: `@root` is not
 the contradicted assertion, only `@extension` is.
 
@@ -9976,7 +10026,7 @@ when the element is absent. Never throws; omits any bound the element lacks.
 
 A `@nullFlavor` on the **interval itself** beside bounds that carry values is
 the same contradiction [parsePq](#parsepq) resolves one level down, and gets the
-same treatment: `CONTRADICTORY_NULL_FLAVOR` is emitted once for the interval,
+same treatment: `CCDA_CONTRADICTORY_NULL_FLAVOR` is emitted once for the interval,
 every bound is preserved verbatim, and the derived `value` number is withheld
 from each of them. Without this a dose *range* declared unknown would still
 hand `doseRange.low.value` back to a caller, which is the scalar-dose harm by
@@ -10015,7 +10065,7 @@ when the element is absent. Handles both the `<low>`/`<high>` bound form and
 the degenerate `@value` point form. Never throws.
 
 A `@nullFlavor` on the interval beside its own `@value` or a bound that
-carries one is a contradiction: `CONTRADICTORY_NULL_FLAVOR` is emitted once,
+carries one is a contradiction: `CCDA_CONTRADICTORY_NULL_FLAVOR` is emitted once,
 every `raw` is preserved, and the derived `date` is withheld from the point
 value and from each bound. See [parsePq](#parsepq) for the rule and its limits.
 
@@ -10054,7 +10104,7 @@ omitted. Never throws.
 **A `@nullFlavor` beside a populated `@value` is a contradiction, and the
 parser resolves it against the number.** `<doseQuantity nullFlavor="UNK"
 value="10" unit="mg"/>` asserts both "this quantity is unknown" and "this
-quantity is 10 mg". The parser emits `CONTRADICTORY_NULL_FLAVOR`, preserves
+quantity is 10 mg". The parser emits `CCDA_CONTRADICTORY_NULL_FLAVOR`, preserves
 `raw` (`"10"`), `unit` (`"mg"`) and `nullFlavor` (`"UNK"`) verbatim, and
 **omits `value`**, so `med.dose.value` is `undefined` rather than `10`.
 
@@ -10068,7 +10118,7 @@ document's bytes, it is a `number` **this parser manufactured** by
 interpreting `raw`, and `raw` is still right there. So nothing the document
 said is lost, and the type now forces a caller to look at what it said.
 
-That is also exactly what `MALFORMED_DATETIME` already does one datatype
+That is also exactly what `CCDA_MALFORMED_DATETIME` already does one datatype
 over, `TS` keeps `raw` and drops the parsed `date`, so this is the existing
 rule applied to a second reason for not trusting an interpretation, not a new
 one.
@@ -10081,11 +10131,11 @@ the element's content), with no second copy, so withholding it would delete
 what the document said rather than decline to embellish it. Those datatypes
 therefore warn and keep the field: a naive consumer reading
 `allergy.allergen.code` still gets the code, with `nullFlavor` on the same
-object and `CONTRADICTORY_NULL_FLAVOR` in `warnings`.
+object and `CCDA_CONTRADICTORY_NULL_FLAVOR` in `warnings`.
 
 One consequence worth naming: a contradictory PQ no longer reaches
-`MISSING_UNIT_ON_PQ` (which keys off a defined `value`). That is not a new
-silence, the stronger `CONTRADICTORY_NULL_FLAVOR` fires in its place, and a
+`CCDA_MISSING_UNIT_ON_PQ` (which keys off a defined `value`). That is not a new
+silence, the stronger `CCDA_CONTRADICTORY_NULL_FLAVOR` fires in its place, and a
 missing unit on a value the document declared null is moot.
 
 #### Parameters
@@ -10120,19 +10170,19 @@ Strip a leading UTF-8 BOM and run the pre-parse safety gauntlet (size,
 DTD/DOCTYPE, entity-reference cap), then build a DOM with a hardened
 `@xmldom/xmldom` `DOMParser`, then enforce the depth / node-count caps on
 the constructed tree. Returns the root `Document`. Emits
-`ENCODING_BOM_STRIPPED` via `emit` when a BOM was removed.
+`CCDA_ENCODING_BOM_STRIPPED` via `emit` when a BOM was removed.
 
 Throws a [CcdaParseError](#ccdaparseerror) carrying a PHI-free [CcdaPosition](#ccdaposition) for
 any safety violation or malformed XML, never returns a partially-built
 document.
 
-`UNKNOWN_NAMESPACE_PREFIX` goes to `reportForeignNamespace` rather than to
+`CCDA_UNKNOWN_NAMESPACE_PREFIX` goes to `reportForeignNamespace` rather than to
 `emit`, and that separation is load-bearing rather than tidy. This function
 runs before `parseCcda`'s root gate and before any clinical parsing, and in
 strict mode the emitter escalates the **first** warning it is handed. Routing
 a whole-document observation through `emit` here would therefore let it
-preempt `NOT_A_CLINICAL_DOCUMENT` on a document that is not a C-CDA at all,
-and preempt a safety-critical per-element code such as `MISSING_CODE_SYSTEM`
+preempt `CCDA_NOT_A_CLINICAL_DOCUMENT` on a document that is not a C-CDA at all,
+and preempt a safety-critical per-element code such as `CCDA_MISSING_CODE_SYSTEM`
 on one that is. `parseCcda` passes a collector and replays it **after** the
 model is built, so those keep their precedence. The parameter defaults to
 `emit` for a caller using this function on its own, where there is no later
@@ -10178,7 +10228,7 @@ Parse an `ST` element into a typed [ST](#st). Returns `undefined` when the
 element is absent. Never throws.
 
 A `@nullFlavor` declared beside non-empty text emits
-`CONTRADICTORY_NULL_FLAVOR`. The text is **kept**: it is the document's own
+`CCDA_CONTRADICTORY_NULL_FLAVOR`. The text is **kept**: it is the document's own
 content with no verbatim copy elsewhere, so withholding it would delete what
 the document said (see [parsePq](#parsepq)).
 
@@ -10211,13 +10261,13 @@ console.log(title?.value);
 > **parseTs**(`el`, `ctx`): [`TS`](#ts) \| `undefined`
 
 Parse a `TS` element into a typed [TS](#ts). Returns `undefined` when the
-element is absent. Emits `MALFORMED_DATETIME` (and omits `date`) when a
+element is absent. Emits `CCDA_MALFORMED_DATETIME` (and omits `date`) when a
 non-empty `@value` does not parse. Never throws.
 
 A `@nullFlavor` declared beside a populated `@value` is a contradiction:
-`CONTRADICTORY_NULL_FLAVOR` is emitted, `raw` and `nullFlavor` are preserved
+`CCDA_CONTRADICTORY_NULL_FLAVOR` is emitted, `raw` and `nullFlavor` are preserved
 verbatim, and the derived `date` is withheld. That is the same treatment
-`MALFORMED_DATETIME` already gives an unparseable value, and the same rule
+`CCDA_MALFORMED_DATETIME` already gives an unparseable value, and the same rule
 [parsePq](#parsepq) applies to `value`: the parser declines to manufacture a
 computable reading it has been told is not the document's value, while never
 dropping the document's own bytes.
@@ -10297,7 +10347,7 @@ assigning authority, not a patient), or when it carries a `nullFlavor`.
 `nullFlavor` is a property of `ANY`: it marks an *exceptional* value, one
 with no proper value. An `<id nullFlavor="UNK" extension="X"/>` therefore
 says both "this identifier is unknown" and "this identifier is X", and
-`parseIi` already flags that contradiction as `CONTRADICTORY_NULL_FLAVOR`
+`parseIi` already flags that contradiction as `CCDA_CONTRADICTORY_NULL_FLAVOR`
 (safety-critical). Reading `X` out of it anyway is how a record gets filed
 against the wrong patient, which is silent, persistent, and contaminates
 everything downstream, so it sits alongside a wrong dose and a wrong code
@@ -10405,10 +10455,10 @@ const pos = positionOf(sectionEl); // { path: "section", line: 42, ... }
 
 > **profileQuirkApplied**(`original`, `profileName`): [`CcdaWarning`](#ccdawarning)
 
-Build a `PROFILE_QUIRK_APPLIED` warning, the downgraded form an active
+Build a `CCDA_PROFILE_QUIRK_APPLIED` warning, the downgraded form an active
 [CcdaProfile](#ccdaprofile) produces from a deviation it *expects*. The original
 warning is **not dropped**: its code moves to `toleratedCode`, the deviation
-is re-badged `PROFILE_QUIRK_APPLIED`, `expected` is set, and the tolerating
+is re-badged `CCDA_PROFILE_QUIRK_APPLIED`, `expected` is set, and the tolerating
 profile is named, so a consumer can filter known, grounded noise while the
 fact of the deviation, and where it was, survive. A profile can only ever
 reach this path for a **non-safety-critical** code (enforced at profile-
@@ -10425,7 +10475,7 @@ survive the re-badge. The tolerated code's own message is not reachable from
 the returned warning, because WARNING\_MESSAGES is internal and is not
 on the package entry point. And where the original carried a per-closed-key
 variant, the key is not recoverable from `toleratedCode` alone: a tolerated
-`UNEXPECTED_CODE_SYSTEM` no longer says which [CodeSlot](#codeslot) it was about.
+`CCDA_UNEXPECTED_CODE_SYSTEM` no longer says which [CodeSlot](#codeslot) it was about.
 The trade is deliberate, and narrow because a profile may only ever tolerate a
 **non**-safety-critical code, but it is a trade.
 
@@ -10461,7 +10511,7 @@ Read a polymorphic observation `<value>` into an [ObservationValue](#observation
 branching on `xsi:type`. A `PQ` is UCUM-checked; an untyped value with a
 `@code`/`@value` is treated leniently as coded/quantity; an unrecognized
 `xsi:type` is preserved as `unsupported` and flagged with
-`RESULT_VALUE_TYPE_UNHANDLED`. Returns `undefined` when the element is absent.
+`CCDA_RESULT_VALUE_TYPE_UNHANDLED`. Returns `undefined` when the element is absent.
 
 #### Parameters
 
@@ -10492,7 +10542,7 @@ const v = readObservationValue(child(obs, "value"), ctx);
 
 Read a result's reference range from a Result Observation. Prefers the
 structured `observationRange/value xsi:type="IVL_PQ"` bounds; falls back to
-the free-text form (emitting `FREE_TEXT_REFERENCE_RANGE`). Returns `undefined`
+the free-text form (emitting `CCDA_FREE_TEXT_REFERENCE_RANGE`). Returns `undefined`
 when the observation carries no `referenceRange`.
 
 #### Parameters
@@ -10783,7 +10833,7 @@ sectionForTemplateRoot("2.16.840.1.113883.10.20.22.2.6.1")?.key; // "allergies"
 
 > **semanticCodeInvalid**(`position`, `slot`): [`CcdaWarning`](#ccdawarning)
 
-Build a `SEMANTIC_CODE_INVALID` warning. Emitted only when a consumer-supplied
+Build a `CCDA_SEMANTIC_CODE_INVALID` warning. Emitted only when a consumer-supplied
 bring-your-own [TerminologyAdapter](#terminologyadapter) reports (via `validateCode`) that a
 coded value is **not** a valid, active member of its code system, the semantic
 validation tier structural recognition cannot reach without a licensed
@@ -11087,7 +11137,7 @@ valueSetBinding("problem").strength; // "preferred"
 
 > **valueSetBindingNotEvaluated**(`position`, `slot`, `valueSet`, `release`): [`CcdaWarning`](#ccdawarning)
 
-Build a `VALUE_SET_BINDING_NOT_EVALUATED` warning. Emitted when a
+Build a `CCDA_VALUE_SET_BINDING_NOT_EVALUATED` warning. Emitted when a
 consumer-supplied `ValueSetSource` answers that it holds **no expansion** for
 the value set a slot's Required binding names: the binding was not evaluated,
 so no non-membership is reported and the absence of a violation says nothing.
@@ -11160,7 +11210,7 @@ valueSetBindings().filter((b) => b.strength === "required").length; // 4
 
 > **valueSetBindingViolated**(`position`, `slot`, `valueSet`, `release`): [`CcdaWarning`](#ccdawarning)
 
-Build a `VALUE_SET_BINDING_VIOLATED` warning. Emitted only when a
+Build a `CCDA_VALUE_SET_BINDING_VIOLATED` warning. Emitted only when a
 consumer-supplied `ValueSetSource` reports that a coded value is **not** a
 member of the value set C-CDA R2.1 binds its slot to with a **Required**
 binding, which the standard states as a SHALL. The code is preserved verbatim

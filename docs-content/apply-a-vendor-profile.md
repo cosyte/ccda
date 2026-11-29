@@ -39,7 +39,7 @@ import {
 // `listCcdaProfiles` returns registry NAMES; `getCcdaProfile` resolves one to the profile.
 listCcdaProfiles(); // => ["default", "smartScorecard", "legacyR11"]
 getCcdaProfile("legacyR11")?.name; // => "legacyR11"
-ccdaProfiles.smartScorecard.tolerate.map((t) => t.code); // => ["DEPRECATED_LOINC", "DEPRECATED_CODE_SYSTEM", "INVALID_NULL_FLAVOR"]
+ccdaProfiles.smartScorecard.tolerate.map((t) => t.code); // => ["CCDA_DEPRECATED_LOINC", "CCDA_DEPRECATED_CODE_SYSTEM", "CCDA_INVALID_NULL_FLAVOR"]
 
 // Extend one for a single sender. `tolerate` is additive over the parent.
 const siteProfile = defineCcdaProfile({
@@ -48,25 +48,25 @@ const siteProfile = defineCcdaProfile({
   extends: ccdaProfiles.smartScorecard,
   tolerate: [
     {
-      code: "UNKNOWN_SECTION_CODE",
+      code: "CCDA_UNKNOWN_SECTION_CODE",
       rationale: "This sender carries two site-local sections we have reviewed and accept.",
     },
   ],
 });
 
 siteProfile.lineage; // => ["smartScorecard", "example-site"]
-siteProfile.tolerate.map((t) => t.code); // => ["DEPRECATED_LOINC", "DEPRECATED_CODE_SYSTEM", "INVALID_NULL_FLAVOR", "UNKNOWN_SECTION_CODE"]
+siteProfile.tolerate.map((t) => t.code); // => ["CCDA_DEPRECATED_LOINC", "CCDA_DEPRECATED_CODE_SYSTEM", "CCDA_INVALID_NULL_FLAVOR", "CCDA_UNKNOWN_SECTION_CODE"]
 typeof siteProfile.describe; // => "function"
 
 // The safety gate refuses at definition time, not at parse time.
-isSafetyCriticalCode("SUBJECT_CONTEXT_OVERRIDE"); // => true
-isSafetyCriticalCode("DEPRECATED_LOINC"); // => false
+isSafetyCriticalCode("CCDA_SUBJECT_CONTEXT_OVERRIDE"); // => true
+isSafetyCriticalCode("CCDA_DEPRECATED_LOINC"); // => false
 
 let refused = false;
 try {
   defineCcdaProfile({
     name: "over-tolerant",
-    tolerate: [{ code: "SUBJECT_CONTEXT_OVERRIDE", rationale: "we would rather not see it" }],
+    tolerate: [{ code: "CCDA_SUBJECT_CONTEXT_OVERRIDE", rationale: "we would rather not see it" }],
   });
 } catch (err) {
   refused = err instanceof CcdaProfileDefinitionError;

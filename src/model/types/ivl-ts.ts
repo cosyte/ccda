@@ -41,7 +41,7 @@ export interface IVL_TS {
  * the degenerate `@value` point form. Never throws.
  *
  * A `@nullFlavor` on the interval beside its own `@value` or a bound that
- * carries one is a contradiction: `CONTRADICTORY_NULL_FLAVOR` is emitted once,
+ * carries one is a contradiction: `CCDA_CONTRADICTORY_NULL_FLAVOR` is emitted once,
  * every `raw` is preserved, and the derived `date` is withheld from the point
  * value and from each bound. See {@link parsePq} for the rule and its limits.
  *

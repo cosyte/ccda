@@ -73,7 +73,7 @@ naming the prior version, inserted at their CDA R2 XSD sequence positions, and s
 parsed header (`setId` / `versionNumber` / `relatedDocuments`). Pass `revision: false` to edit in place.
 A source with no `ClinicalDocument.id` cannot be revised: the RPLC link's `parentDocument.id` is a CDA
 R2 SHALL (1..\*) and there is no prior-version id to name, so `editCcda` throws
-`CcdaEditError` (`SOURCE_MISSING_ID`) rather than fabricate one; use `revision: false` to edit it in place.
+`CcdaEditError` (`CCDA_EDIT_SOURCE_MISSING_ID`) rather than fabricate one; use `revision: false` to edit it in place.
 
 ## A minted `setId` is labeled as synthetic
 
@@ -94,7 +94,7 @@ id is real, only that this library did not mint it under this scheme.
 
 An edit reports what it wrote, over the sections it actually grafted. A grafted Plan of Treatment
 can carry a Planned Medication Activity short the `effectiveTime` its template SHALLs, so the returned
-document raises `MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME`, appended after the re-parse's warnings,
+document raises `CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME`, appended after the re-parse's warnings,
 with the emitted XML unchanged. The scope is deliberately narrow in **both** directions and neither
 half is an optimization. It reads what **survived** into the emitted document, so an offending edit
 that a later edit in the same call discarded says nothing (`sections` is an ordered list, and reading

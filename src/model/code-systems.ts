@@ -92,17 +92,17 @@ const SLOT_BINDINGS: Readonly<Record<CodeSlot, SlotBinding>> = {
 
 /**
  * Validate a coded value's `@codeSystem` against the terminologies expected for
- * its {@link CodeSlot}. Emits `DEPRECATED_CODE_SYSTEM` for a known-deprecated
- * system (ICD-9) and `UNEXPECTED_CODE_SYSTEM` for any other unexpected OID.
+ * its {@link CodeSlot}. Emits `CCDA_DEPRECATED_CODE_SYSTEM` for a known-deprecated
+ * system (ICD-9) and `CCDA_UNEXPECTED_CODE_SYSTEM` for any other unexpected OID.
  *
  * A `CD` that asserts a `@code` with **no** `@codeSystem` emits
- * `MISSING_CODE_SYSTEM`: the symbol names no terminology, so it can be neither
+ * `CCDA_MISSING_CODE_SYSTEM`: the symbol names no terminology, so it can be neither
  * read nor checked. No system is ever inferred for it (not from the slot's
  * expected list, not from a `@codeSystemName` label), and it is therefore never
  * handed to a {@link TerminologyAdapter}, which validates a `system` + `code`
  * pair.
  *
- * The mirror shape emits `MISSING_CODE_VALUE`: a `CD` that is **present** but
+ * The mirror shape emits `CCDA_MISSING_CODE_VALUE`: a `CD` that is **present** but
  * asserts no usable `@code` (absent, empty, or whitespace) **and** declares no
  * `@nullFlavor`, e.g. a system-only `<value codeSystem="…6.96"/>`. A code
  * system without a symbol identifies a concept no better than a symbol without
@@ -143,9 +143,9 @@ export function checkCodeSlot(
     // `@nullFlavor` alongside a `@code` does not buy silence: the symbol is
     // still asserted, still unreadable, and an exceptional-value marker must not
     // become the escape hatch that re-hides it. (The contradiction itself is
-    // flagged upstream by the datatype layer, `CONTRADICTORY_NULL_FLAVOR`.) With
+    // flagged upstream by the datatype layer, `CCDA_CONTRADICTORY_NULL_FLAVOR`.) With
     // no symbol either, there is no half of a concept to complain about: the
-    // slot is empty, which `MISSING_CODE_VALUE` above has already judged.
+    // slot is empty, which `CCDA_MISSING_CODE_VALUE` above has already judged.
     if (namesConcept) ctx.emit(missingCodeSystem(position, slot));
     return;
   }
@@ -179,7 +179,7 @@ export function checkCodeSlot(
 
 /**
  * When `ctx` carries a {@link TerminologyAdapter}, semantically validate a coded
- * value against it and emit `SEMANTIC_CODE_INVALID` on a negative verdict, the
+ * value against it and emit `CCDA_SEMANTIC_CODE_INVALID` on a negative verdict, the
  * code preserved verbatim, never coerced. A no-adapter parse, an adapter that
  * declines (`undefined`), or a `code` with no concrete symbol is a silent no-op.
  *
@@ -219,7 +219,7 @@ function validateCodeSemantically(
 /**
  * Heuristic: does an RxNorm `displayName` look like a product/branded concept
  * (carries a dose form or strength) rather than a bare ingredient? Used only to
- * flag `ALLERGEN_GRANULARITY_SUSPECT`, a best-effort signal, never a hard
+ * flag `CCDA_ALLERGEN_GRANULARITY_SUSPECT`, a best-effort signal, never a hard
  * rule. Returns `false` when there is no display text to inspect.
  *
  * @example
@@ -245,7 +245,7 @@ export function looksProductLevel(displayName: string | undefined): boolean {
  * deprecation status is licensed *data* the suite does not bundle. The classic
  * clinical example is BMI `41909-3` (deprecated → `39156-5`). @internal
  */
-const DEPRECATED_LOINC: ReadonlySet<string> = new Set([
+const CCDA_DEPRECATED_LOINC: ReadonlySet<string> = new Set([
   "41909-3", // Body mass index, deprecated, use 39156-5
   "8478-0", // Mean blood pressure, deprecated
   "8357-6", // Blood pressure method, deprecated
@@ -253,7 +253,7 @@ const DEPRECATED_LOINC: ReadonlySet<string> = new Set([
 
 /**
  * Flag a result/vital observation `code` that is a known-deprecated LOINC. Emits
- * `DEPRECATED_LOINC` (code preserved) only when the value is in the LOINC code
+ * `CCDA_DEPRECATED_LOINC` (code preserved) only when the value is in the LOINC code
  * system and a recognized-deprecated code; otherwise silent. A value with no
  * `code` or a non-LOINC system is left unchecked.
  *
@@ -270,7 +270,7 @@ export function checkLoincDeprecation(
 ): void {
   if (code?.code === undefined) return;
   if (code.codeSystem !== undefined && code.codeSystem !== LOINC) return;
-  if (DEPRECATED_LOINC.has(code.code)) {
+  if (CCDA_DEPRECATED_LOINC.has(code.code)) {
     ctx.emit(deprecatedLoinc(position));
   }
 }

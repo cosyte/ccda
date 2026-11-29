@@ -18,14 +18,14 @@
  * failure.** The returned document's `warnings` are the re-parse's warnings plus
  * any diagnostic the builder raises about the *document it just wrote*: today
  * that is two codes, appended after the parse warnings.
- * `MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` reports that a Planned Medication
+ * `CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` reports that a Planned Medication
  * Activity was emitted without the `effectiveTime` its template makes a SHALL,
- * which the published input type still permits, and `MISSING_SELF_CARE_ACTIVITY`
+ * which the published input type still permits, and `CCDA_MISSING_SELF_CARE_ACTIVITY`
  * reports a Functional Status Organizer written as standalone findings because
  * it was given no self-care activity (see
  * {@link BuildCcdaFunctionalStatusOrganizer}). A build carrying no such gap is
  * warning-free exactly as before. **`parseCcda` never raises it**, deliberately,
- * nor `MISSING_SELF_CARE_ACTIVITY`, so neither can appear on a third-party
+ * nor `CCDA_MISSING_SELF_CARE_ACTIVITY`, so neither can appear on a third-party
  * document that was merely read.
  * **`editCcda` DOES raise it**, on the sections that edit grafted, through the
  * same shared check; see {@link BuildCcdaPlannedItemBase.effectiveTime}.
@@ -80,7 +80,7 @@
  * value set. **Unknown is never defaulted to a status:** when the caller supplies
  * no `value` the SHALL `value` is emitted as `nullFlavor="UNK"`, an explicit
  * unknown the parser reads back as `unknown: true` and flags
- * `SMOKING_STATUS_UNKNOWN`, never invented as a "never smoker" (absent status ≠
+ * `CCDA_SMOKING_STATUS_UNKNOWN`, never invented as a "never smoker" (absent status ≠
  * non-smoker, the single safety rule this section turns on). For a document type
  * whose SHALL set does not include it (a Referral Note, a Discharge Summary),
  * Social History is emitted only when populated, so an empty one is never
@@ -282,7 +282,7 @@
  *, a small, dependency-free interface a consumer implements to plug in their own
  * licensed terminology service (`@cosyte/ccda` imports none). When supplied, each
  * recognized coded value is semantically validated: a code the adapter rejects is
- * surfaced **verbatim** and flagged `SEMANTIC_CODE_INVALID`, never coerced to a
+ * surfaced **verbatim** and flagged `CCDA_SEMANTIC_CODE_INVALID`, never coerced to a
  * guessed value. The builder emits every code verbatim regardless; the adapter can
  * only add a flag, never change a safety-critical code.
  *
@@ -949,7 +949,7 @@ export interface BuildCcdaAllergy {
  * (the parser round-trips it as a `PQ`). The unit is emitted verbatim: it is the
  * caller's responsibility that it be valid, case-correct UCUM (`"mg/dL"`,
  * `"mm[Hg]"`, `"10*3/uL"`), because a non-UCUM or case-slipped unit is a real
- * defect the parser is designed to flag (`NON_UCUM_UNIT` / `UCUM_CASE_SUSPECT`),
+ * defect the parser is designed to flag (`CCDA_NON_UCUM_UNIT` / `CCDA_UCUM_CASE_SUSPECT`),
  * the builder never silently "corrects" a unit to a confident-wrong value.
  *
  * @example
@@ -969,8 +969,8 @@ export interface BuildQuantity {
  * A Medication Activity for the Medications section. `drug` is the RxNorm coded
  * product (RxNorm by default). `dose`, `route`, `frequency`, and `duration` are
  * all optional and **never guessed**: an omitted `dose`/`route` is emitted as
- * absent, which the parser then flags (`MISSING_DOSE_QUANTITY` /
- * `MISSING_ROUTE_CODE`) rather than being defaulted to a confident-wrong value.
+ * absent, which the parser then flags (`CCDA_MISSING_DOSE_QUANTITY` /
+ * `CCDA_MISSING_ROUTE_CODE`) rather than being defaulted to a confident-wrong value.
  * `frequency` is the periodic timing (a `PIVL_TS` period, e.g. every 8 hours);
  * `duration` is the therapy window (an `IVL_TS` low/high), the two are emitted
  * as distinct `effectiveTime` siblings, never conflated.
@@ -1127,7 +1127,7 @@ export interface BuildCcdaVitalsPanel {
  * guessed**, an omitted one is simply left absent. `refused: true` emits the
  * administration with `negationInd="true"` (a *not-administered* / refused
  * record), which the parser reads back as `refused` and flags
- * `IMMUNIZATION_REFUSED`, the clinically load-bearing refusal is surfaced, never
+ * `CCDA_IMMUNIZATION_REFUSED`, the clinically load-bearing refusal is surfaced, never
  * conflated with a `nullFlavor` "unknown". `effectiveTime` is the administration
  * date; when omitted the SHALL slot is filled with `nullFlavor="UNK"`.
  *
@@ -1155,7 +1155,7 @@ export interface BuildCcdaImmunization {
   readonly route?: BuildCode;
   /** The administration date as an HL7 date string; `nullFlavor="UNK"` when omitted. */
   readonly effectiveTime?: string;
-  /** Emit a refused / not-administered record (`negationInd="true"`); parser flags `IMMUNIZATION_REFUSED`. */
+  /** Emit a refused / not-administered record (`negationInd="true"`); parser flags `CCDA_IMMUNIZATION_REFUSED`. */
   readonly refused?: boolean;
   /** The `statusCode`; defaults to `"completed"`. */
   readonly status?: string;
@@ -1307,7 +1307,7 @@ export interface BuildCcdaEncompassingEncounter {
  * **Unknown is never defaulted to a status.** When `value` is omitted the
  * observation's SHALL `value` is emitted as `nullFlavor="UNK"`, an *explicit*
  * unknown that the parser reads back as `unknown: true` (and flags
- * `SMOKING_STATUS_UNKNOWN`). The builder will **never** invent a "never smoker"
+ * `CCDA_SMOKING_STATUS_UNKNOWN`). The builder will **never** invent a "never smoker"
  * (or any other) reading the caller did not supply: absent status ≠ non-smoker.
  * `effectiveTime` is when the status was recorded; `nullFlavor="UNK"` when omitted.
  *
@@ -1484,7 +1484,7 @@ export interface BuildCcdaMentalStatus {
  * conformant organizer to emit and none is fabricated, so the `findings` are
  * emitted as standalone Functional Status Observations instead, which every
  * reader of this section understands, and the built document carries
- * `MISSING_SELF_CARE_ACTIVITY` saying the grouping was dropped and why. Supply
+ * `CCDA_MISSING_SELF_CARE_ACTIVITY` saying the grouping was dropped and why. Supply
  * one activity and the organizer is emitted with its categorization and its
  * `effectiveTime` intact.
  *
@@ -1525,7 +1525,7 @@ export interface BuildCcdaFunctionalStatusOrganizer {
    * The Self-Care Activities (ADL and IADL) observations grouped by this
    * organizer. The template SHALL contain at least one; with none supplied the
    * organizer is not emitted and its findings are emitted standalone, reported
-   * as `MISSING_SELF_CARE_ACTIVITY`.
+   * as `CCDA_MISSING_SELF_CARE_ACTIVITY`.
    */
   readonly selfCareActivities?: readonly BuildCcdaSelfCareActivity[];
 }
@@ -1813,7 +1813,7 @@ interface BuildCcdaPlannedItemBase {
    * BY `buildCcda`.** Making it required would be a breaking change to a
    * published input type, so the decision taken was to keep the type as it is
    * and have {@link buildCcda} raise
-   * `MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` on the returned document. The
+   * `CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` on the returned document. The
    * document is still emitted, still short that element, and no date is ever
    * fabricated to fill it.
    *
@@ -1899,7 +1899,7 @@ export interface BuildCcdaPlannedOrder extends BuildCcdaPlannedItemBase {
  * `buildCcda` can emit a Planned Medication Activity short that SHALL element.
  * Making the field required on `BuildCcdaPlannedOrder` would be a breaking
  * change to a published type, so the field stands as it is and the omission is
- * **reported** instead (`MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME`, raised by
+ * **reported** instead (`CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME`, raised by
  * both writers on the document they emit, never by `parseCcda`).
  * No such diagnostic exists for this template, and adding one would be dead
  * code: omitting the field here does not compile.
@@ -2914,7 +2914,7 @@ export interface BuildCcdaOptions {
   /**
    * An optional consumer-supplied bring-your-own {@link TerminologyAdapter}. Two
    * paths consume it: (1) its `validateCode` is forwarded to the internal re-parse
-   * so a built document surfaces `SEMANTIC_CODE_INVALID` for any coded value the
+   * so a built document surfaces `CCDA_SEMANTIC_CODE_INVALID` for any coded value the
    * adapter rejects; (2) its optional `translate` is consulted at each clinical
    * coded slot (problem value, allergen, medication drug + route, vaccine + route)
    * to emit `<translation>` alternate codings **beside** the primary code. The
@@ -2940,14 +2940,14 @@ export interface BuildCcdaOptions {
  * @param init - The document content; see {@link BuildCcdaInit}. `patient` is required.
  * @param options - Optional {@link BuildCcdaOptions}; pass a bring-your-own
  *   `terminology` adapter to have the returned document flag adapter-rejected
- *   codes (`SEMANTIC_CODE_INVALID`) and to emit `<translation>` alternate codings
+ *   codes (`CCDA_SEMANTIC_CODE_INVALID`) and to emit `<translation>` alternate codings
  *   from its optional `translate`. The builder never coerces a code to satisfy the
  *   adapter, every primary value is emitted verbatim and a `<translation>` is only
  *   ever an additional alternate coding.
  * @returns The parsed document, the parse of the spec-clean XML just emitted,
  *   carrying the re-parse's warnings plus any build-time diagnostic about the
- *   input (today: `MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` and
- *   `MISSING_SELF_CARE_ACTIVITY`, appended last).
+ *   input (today: `CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` and
+ *   `CCDA_MISSING_SELF_CARE_ACTIVITY`, appended last).
  * @throws {TypeError} When `documentType` is anything other than a
  *   {@link BuildableDocumentType} (the six types this builder supports; only an
  *   omitted, `undefined` one defaults to a CCD, and `null` or a non-string is
@@ -3150,7 +3150,7 @@ export function buildCcda(init: BuildCcdaInit, options: BuildCcdaOptions = {}): 
 
   // Re-parse the spec-clean XML we just emitted. When the caller supplied a
   // terminology adapter, forward it so the returned document surfaces
-  // `SEMANTIC_CODE_INVALID` for any coded value the adapter rejects, validation
+  // `CCDA_SEMANTIC_CODE_INVALID` for any coded value the adapter rejects, validation
   // *on build*. The builder still emits every code **verbatim** (it never coerces
   // a value to satisfy an adapter); the adapter can only ever add a flag.
   const parsed =
@@ -3171,7 +3171,7 @@ export function buildCcda(init: BuildCcdaInit, options: BuildCcdaOptions = {}): 
 }
 
 /**
- * One `MISSING_SELF_CARE_ACTIVITY` per Functional Status Organizer this call was
+ * One `CCDA_MISSING_SELF_CARE_ACTIVITY` per Functional Status Organizer this call was
  * asked for and did not write, because its template SHALL contain a Self-Care
  * Activities (ADL and IADL) observation and the caller supplied none. See
  * {@link missingSelfCareActivity} for why it reads the input rather than the
@@ -4392,7 +4392,7 @@ function medicationEntry(
     );
   }
   // Route + dose are safety-critical and never defaulted: an omitted one is left
-  // absent so the parser flags it (MISSING_ROUTE_CODE / MISSING_DOSE_QUANTITY),
+  // absent so the parser flags it (CCDA_MISSING_ROUTE_CODE / CCDA_MISSING_DOSE_QUANTITY),
   // rather than being invented into a confident-wrong value.
   if (m.route !== undefined) {
     sbadm.appendChild(
@@ -4754,7 +4754,7 @@ function immunizationEntry(
   translate?: Translate,
 ): Element {
   // A refused / not-administered shot is `negationInd="true"`, the parser reads
-  // it back as `refused` and flags IMMUNIZATION_REFUSED; it is NEVER conflated
+  // it back as `refused` and flags CCDA_IMMUNIZATION_REFUSED; it is NEVER conflated
   // with a `nullFlavor` "unknown" (opposite clinical meaning).
   // CONF:1198-8985: the Immunization Activity SHALL carry @negationInd, on both
   // arms. `false` is not a default standing in for an unknown; it is the entry's
@@ -5120,7 +5120,7 @@ function smokingStatusEntry(
   obs.appendChild(pointEffectiveTime(doc, s.effectiveTime, "smokingStatus.effectiveTime"));
   // SHALL value [1..1] (SNOMED CT, Current Smoking Status value set). An omitted
   // status is an EXPLICIT nullFlavor="UNK", read back as `unknown: true` and
-  // flagged SMOKING_STATUS_UNKNOWN, NEVER defaulted to a real reading such as
+  // flagged CCDA_SMOKING_STATUS_UNKNOWN, NEVER defaulted to a real reading such as
   // "never smoker" (absent status ≠ non-smoker; the single safety rule here).
   obs.appendChild(
     !isSupplied(s.value)
@@ -5339,7 +5339,7 @@ function selfCareActivityObservation(
  * which is the emit-side quirk `standards-conformance` S1 forbids. What is left
  * is to emit the findings as standalone Functional Status Observations, which is
  * conformant, loses no finding, reads back through the same extractor, and is
- * reported rather than done in silence (`MISSING_SELF_CARE_ACTIVITY`).
+ * reported rather than done in silence (`CCDA_MISSING_SELF_CARE_ACTIVITY`).
  *
  * Element order inside the organizer follows the CDA organizer schema:
  * templateId, id, code, statusCode, effectiveTime, component+. @internal
@@ -6184,7 +6184,7 @@ function plannedItemEntry(
   // still emitted short that SHALL element, because closing it means a breaking
   // change to a published input type. What changed is that the omission is no
   // longer silent: `plannedMedicationDiagnostics` reads the emitted DOM back and
-  // raises `MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` for both writers. The
+  // raises `CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME` for both writers. The
   // emitted XML is byte-identical to what it was; do not "fix" this by
   // fabricating a date or a nullFlavor here.
   if (p.effectiveTime !== undefined) {

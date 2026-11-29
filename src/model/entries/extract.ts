@@ -6,10 +6,10 @@
  * **silent**, `buildSection` already emitted the section-level
  * warnings (LOINC fallback, unknown code), so re-emitting them would
  * double-count. The section-level signals raised here are about a section's
- * direct entries: `SECTION_PLACEMENT_SUSPECT` (an entry whose home section
- * differs from the section it was found in), `MISSING_TEMPLATE_ID` (an entry
+ * direct entries: `CCDA_SECTION_PLACEMENT_SUSPECT` (an entry whose home section
+ * differs from the section it was found in), `CCDA_MISSING_TEMPLATE_ID` (an entry
  * statement with no `templateId`, which no extractor can route) and
- * `PLAN_ENTRY_NOT_MODELED` for a Goal Observation (recognized, not modelled).
+ * `CCDA_PLAN_ENTRY_NOT_MODELED` for a Goal Observation (recognized, not modelled).
  */
 
 import { child, children, positionOf } from "../dom.js";
@@ -183,7 +183,7 @@ function narrativeIndexOf(sectionEl: Element): ReadonlyMap<string, string> {
   return textEl === undefined ? new Map() : buildNarrativeIndex(textEl);
 }
 
-/** Emit `SECTION_PLACEMENT_SUSPECT` for a triad entry sitting in the wrong section. @internal */
+/** Emit `CCDA_SECTION_PLACEMENT_SUSPECT` for a triad entry sitting in the wrong section. @internal */
 function flagMisplacedEntries(
   sectionEl: Element,
   sectionKey: string | undefined,
@@ -208,16 +208,16 @@ function flagMisplacedEntries(
  * Report a section's direct entry that no extractor reads, at the statement that
  * holds it, so its content is never dropped in silence:
  *
- * - a statement with **no `templateId`** draws `MISSING_TEMPLATE_ID`. Every
+ * - a statement with **no `templateId`** draws `CCDA_MISSING_TEMPLATE_ID`. Every
  *   entry family is routed by `templateId` root alone, so such an entry reaches
  *   no model field whatever section it sits in;
- * - a **Goal Observation** draws `PLAN_ENTRY_NOT_MODELED`. Goals are recognized
+ * - a **Goal Observation** draws `CCDA_PLAN_ENTRY_NOT_MODELED`. Goals are recognized
  *   and not modelled.
  *
  * Every direct entry is checked, in every section, recognized or not, the way
  * {@link flagMisplacedEntries} walks them. An entry an overriding `<subject>`
  * governs is checked too: it is withheld and reported as such
- * (`SUBJECT_CONTEXT_OVERRIDE`), and these reports say a different true thing
+ * (`CCDA_SUBJECT_CONTEXT_OVERRIDE`), and these reports say a different true thing
  * about it. A statement nested inside an entry is not checked here. @internal
  */
 function reportUnreadEntries(sectionEl: Element, ctx: ParseCtx): void {

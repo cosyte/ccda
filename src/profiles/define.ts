@@ -41,7 +41,7 @@ import { validateOptionKeys, validateProfileName, validateTolerations } from "./
  *   name: "acme-hospital",
  *   description: "Acme's inbound-CCD tolerances",
  *   tolerate: [
- *     { code: "TEMPLATE_EXTENSION_ABSENT", rationale: "receives R1.1-origin CCDs" },
+ *     { code: "CCDA_TEMPLATE_EXTENSION_ABSENT", rationale: "receives R1.1-origin CCDs" },
  *   ],
  *   provenance: { source: "Acme integration corpus", reference: "internal-2026" },
  * });

@@ -7,9 +7,9 @@
  *
  * "Unknown" is modeled explicitly: a `nullFlavor` value, or one of the SNOMED
  * "unknown if ever smoked" / "current status unknown" concepts, sets
- * `unknown: true` and emits `SMOKING_STATUS_UNKNOWN`, never silently dropped
+ * `unknown: true` and emits `CCDA_SMOKING_STATUS_UNKNOWN`, never silently dropped
  * or read as "never smoked". A coded value outside the value set is preserved
- * verbatim and flagged `SMOKING_STATUS_CODE_UNRECOGNIZED`.
+ * verbatim and flagged `CCDA_SMOKING_STATUS_CODE_UNRECOGNIZED`.
  */
 
 import { child, positionOf } from "../dom.js";
@@ -134,7 +134,7 @@ function buildSmokingStatus(
 /**
  * Decide whether a smoking-status value is unknown and flag an out-of-value-set
  * code. Returns `true` for a `nullFlavor` or an "unknown" SNOMED concept
- * (emitting `SMOKING_STATUS_UNKNOWN`); emits `SMOKING_STATUS_CODE_UNRECOGNIZED`
+ * (emitting `CCDA_SMOKING_STATUS_UNKNOWN`); emits `CCDA_SMOKING_STATUS_CODE_UNRECOGNIZED`
  * for a code outside the value set. @internal
  */
 function judgeSmokingValue(

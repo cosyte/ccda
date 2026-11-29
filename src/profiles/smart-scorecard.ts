@@ -34,8 +34,8 @@ import type { CcdaProfile } from "./types.js";
  * ```ts
  * import { parseCcda, ccdaProfiles, WARNING_CODES } from "@cosyte/ccda";
  * const doc = parseCcda(xml, { profile: ccdaProfiles.smartScorecard });
- * // a deprecated BMI LOINC arrives as PROFILE_QUIRK_APPLIED (expected), not a bare warning:
- * const quirks = doc.warnings.filter((w) => w.code === WARNING_CODES.PROFILE_QUIRK_APPLIED);
+ * // a deprecated BMI LOINC arrives as CCDA_PROFILE_QUIRK_APPLIED (expected), not a bare warning:
+ * const quirks = doc.warnings.filter((w) => w.code === WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED);
  * ```
  *
  * @internal
@@ -55,19 +55,19 @@ export const smartScorecard: CcdaProfile = defineCcdaProfile({
   },
   tolerate: [
     {
-      code: "DEPRECATED_LOINC",
+      code: "CCDA_DEPRECATED_LOINC",
       rationale:
         "The SMART C-CDA Scorecard flags deprecated LOINC codes (e.g. BMI 41909-3, superseded by " +
         "39156-5) as a common real-world deviation; recognizable, non-safety-critical.",
     },
     {
-      code: "DEPRECATED_CODE_SYSTEM",
+      code: "CCDA_DEPRECATED_CODE_SYSTEM",
       rationale:
         "D'Amore et al. (JAMIA 2014) documented legacy code systems, ICD-9 persisting in newer " +
         "documents, across real C-CDA documents; the value is preserved, the deprecation expected.",
     },
     {
-      code: "INVALID_NULL_FLAVOR",
+      code: "CCDA_INVALID_NULL_FLAVOR",
       rationale:
         "D'Amore et al. (JAMIA 2014) documented nullFlavor misuse across real C-CDA documents, " +
         "including tokens outside the HL7 v3 NullFlavor code system; the raw token is preserved " +

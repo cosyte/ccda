@@ -3,10 +3,10 @@
  *
  * 1. **Secure XML substrate** (`parseSecureXml`), BOM strip, size/entity/DTD
  *    rejection, hardened DOM build, depth/node-count caps. All Tier-3 fatals
- *    (`XXE_OR_DTD_PRESENT`, `INPUT_SIZE_LIMIT_EXCEEDED`, … `NOT_WELL_FORMED_XML`)
+ *    (`CCDA_XXE_OR_DTD_PRESENT`, `CCDA_INPUT_SIZE_LIMIT_EXCEEDED`, … `CCDA_NOT_WELL_FORMED_XML`)
  *    throw here.
  * 2. **Root gate**, the document element must be `ClinicalDocument` in the HL7
- *    v3 namespace, else `NOT_A_CLINICAL_DOCUMENT`.
+ *    v3 namespace, else `CCDA_NOT_A_CLINICAL_DOCUMENT`.
  * 3. **Model build** (`buildDocument`), document-type recognition, header,
  *    section framing. Recoverable deviations become Tier-2 warnings.
  *
@@ -94,16 +94,16 @@ export function parseCcdaText(
   const warnings: CcdaWarning[] = [];
   const profile = resolveProfile(options);
   // The profile transform runs FIRST (it may re-badge a warning as an expected
-  // PROFILE_QUIRK_APPLIED), then the base emitter records / escalates it. An
+  // CCDA_PROFILE_QUIRK_APPLIED), then the base emitter records / escalates it. An
   // `expected` warning never escalates in strict mode, see makeEmitter.
   const emit = wrapEmitterWithProfile(makeEmitter(warnings, options), profile);
 
-  // `UNKNOWN_NAMESPACE_PREFIX` is collected during the secure-XML walk and
+  // `CCDA_UNKNOWN_NAMESPACE_PREFIX` is collected during the secure-XML walk and
   // replayed at the end of this function rather than emitted where it is found.
   // The walk runs before the root gate and before any clinical parsing, and in
   // strict mode the emitter escalates the FIRST warning it is handed, so
   // emitting in place let a foreign vendor block preempt both
-  // `NOT_A_CLINICAL_DOCUMENT` on a document that is not a C-CDA and a
+  // `CCDA_NOT_A_CLINICAL_DOCUMENT` on a document that is not a C-CDA and a
   // safety-critical per-element code on one that is. A namespace deviation is a
   // statement about the whole document; it must never take a fatal's or a
   // safety-critical code's place. The cost is that in lenient mode these land
@@ -114,18 +114,18 @@ export function parseCcdaText(
   );
 
   const root = accepted.root;
-  /* v8 ignore if -- buildDom has already thrown NOT_WELL_FORMED_XML for a source with no root element, and readTree returns none */
+  /* v8 ignore if -- buildDom has already thrown CCDA_NOT_WELL_FORMED_XML for a source with no root element, and readTree returns none */
   if (root === null) {
     throw new CcdaParseError(
-      FATAL_CODES.NOT_WELL_FORMED_XML,
-      FATAL_MESSAGES.NOT_WELL_FORMED_XML,
+      FATAL_CODES.CCDA_NOT_WELL_FORMED_XML,
+      FATAL_MESSAGES.CCDA_NOT_WELL_FORMED_XML,
       {},
     );
   }
   if (root.namespaceURI !== V3_NS || root.localName !== "ClinicalDocument") {
     throw new CcdaParseError(
-      FATAL_CODES.NOT_A_CLINICAL_DOCUMENT,
-      FATAL_MESSAGES.NOT_A_CLINICAL_DOCUMENT,
+      FATAL_CODES.CCDA_NOT_A_CLINICAL_DOCUMENT,
+      FATAL_MESSAGES.CCDA_NOT_A_CLINICAL_DOCUMENT,
       positionOf(root),
     );
   }

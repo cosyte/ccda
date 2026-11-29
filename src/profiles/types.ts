@@ -16,7 +16,7 @@
  *    `src/profiles/safety.ts`). Tolerating one is a *definition-time throw*, not
  *    a silent relaxation.
  * 2. **A tolerated deviation is downgraded, never dropped.** The parser still
- *    records it (re-coded {@link WARNING_CODES.PROFILE_QUIRK_APPLIED}, flagged
+ *    records it (re-coded {@link WARNING_CODES.CCDA_PROFILE_QUIRK_APPLIED}, flagged
  *    `expected: true`, carrying the original `toleratedCode`) so nothing is
  *    silently hidden, Postel's Law with a receipt.
  */
@@ -62,19 +62,19 @@ export interface ProfileProvenance {
  * **Read which codes carry which field before keying on one.** A position field
  * a warning does not carry can never equal the value you match on, so the
  * tolerance is inert rather than broad. `sectionCode` is carried by
- * `UNKNOWN_SECTION_CODE`, `SECTION_MATCHED_BY_LOINC_FALLBACK` and
- * `SUBJECT_CONTEXT_OVERRIDE` (the enclosing section's own `<code>`, bounded
+ * `CCDA_UNKNOWN_SECTION_CODE`, `CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK` and
+ * `CCDA_SUBJECT_CONTEXT_OVERRIDE` (the enclosing section's own `<code>`, bounded
  * on the LOINC shape or replaced by the withheld placeholder, and absent from the
  * position when that section carries no `<code>` at all, as an unrecognized
  * section routinely does); `templateId` is carried by the first two plus the two
- * document-level stamp codes, `TEMPLATE_EXTENSION_ABSENT` and
- * `TEMPLATE_EXTENSION_UNMODELED_RELEASE`.
+ * document-level stamp codes, `CCDA_TEMPLATE_EXTENSION_ABSENT` and
+ * `CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE`.
  * Those five are the deviations a structural identifier can locate today, and
- * `SUBJECT_CONTEXT_OVERRIDE` is in `SAFETY_CRITICAL_CODES`, so narrowing it is
+ * `CCDA_SUBJECT_CONTEXT_OVERRIDE` is in `SAFETY_CRITICAL_CODES`, so narrowing it is
  * refused at definition time however precise the `match` is.
- * Entry-level codes (`DEPRECATED_LOINC`, `UNEXPECTED_CODE_SYSTEM`, the
- * medication-product codes) carry neither, and so do `MISSING_TEMPLATE_ID` and
- * `UNKNOWN_DOCUMENT_TEMPLATE`, so narrowing any of those to a section or a
+ * Entry-level codes (`CCDA_DEPRECATED_LOINC`, `CCDA_UNEXPECTED_CODE_SYSTEM`, the
+ * medication-product codes) carry neither, and so do `CCDA_MISSING_TEMPLATE_ID` and
+ * `CCDA_UNKNOWN_DOCUMENT_TEMPLATE`, so narrowing any of those to a section or a
  * template matches nothing at all. Omit `match` to tolerate a code wherever it
  * fires, which is what every profile shipped in `ccdaProfiles` does.
  *
@@ -88,14 +88,14 @@ export interface ProfileProvenance {
 export interface QuirkMatch {
   /**
    * Match only warnings carrying this section LOINC code in their position.
-   * Carried by `UNKNOWN_SECTION_CODE`, `SECTION_MATCHED_BY_LOINC_FALLBACK` and
-   * `SUBJECT_CONTEXT_OVERRIDE` (which no profile may tolerate).
+   * Carried by `CCDA_UNKNOWN_SECTION_CODE`, `CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK` and
+   * `CCDA_SUBJECT_CONTEXT_OVERRIDE` (which no profile may tolerate).
    */
   readonly sectionCode?: string;
   /**
    * Match only warnings carrying this template OID in their position. Carried
-   * by `UNKNOWN_SECTION_CODE`, `SECTION_MATCHED_BY_LOINC_FALLBACK`,
-   * `TEMPLATE_EXTENSION_ABSENT` and `TEMPLATE_EXTENSION_UNMODELED_RELEASE`.
+   * by `CCDA_UNKNOWN_SECTION_CODE`, `CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK`,
+   * `CCDA_TEMPLATE_EXTENSION_ABSENT` and `CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE`.
    */
   readonly templateId?: string;
 }
@@ -111,7 +111,7 @@ export interface QuirkMatch {
  * ```ts
  * import type { QuirkTolerance } from "@cosyte/ccda";
  * const t: QuirkTolerance = {
- *   code: "DEPRECATED_LOINC",
+ *   code: "CCDA_DEPRECATED_LOINC",
  *   rationale: "Scorecard-documented deprecated BMI LOINC 41909-3 in real docs.",
  * };
  * ```
@@ -165,7 +165,7 @@ export interface CcdaProfile {
  * const opts: DefineCcdaProfileOptions = {
  *   name: "my-site",
  *   extends: ccdaProfiles.smartScorecard,
- *   tolerate: [{ code: "UNKNOWN_SECTION_CODE", rationale: "site-local sections" }],
+ *   tolerate: [{ code: "CCDA_UNKNOWN_SECTION_CODE", rationale: "site-local sections" }],
  * };
  * const p = defineCcdaProfile(opts);
  * ```

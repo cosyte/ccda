@@ -85,8 +85,8 @@ describe("PHI: a value-set finding carries identifiers, never the value it is ab
       // produce value-set findings about the sentinel-coded slots.
       const bindingFindings = doc.warnings.filter(
         (w) =>
-          w.code === WARNING_CODES.VALUE_SET_BINDING_VIOLATED ||
-          w.code === WARNING_CODES.VALUE_SET_BINDING_NOT_EVALUATED,
+          w.code === WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED ||
+          w.code === WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED,
       );
       expect(bindingFindings.length, name).toBeGreaterThan(0);
 
@@ -118,7 +118,7 @@ describe("PHI: a value-set finding carries identifiers, never the value it is ab
   it("AC-3: the finding names the value set by identifier and the release it was checked against", () => {
     const doc = parseCcda(xml, { valueSets: rejectsEverything });
     const findings = doc.warnings.filter(
-      (w) => w.code === WARNING_CODES.VALUE_SET_BINDING_VIOLATED,
+      (w) => w.code === WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED,
     );
     const required = new Set(
       valueSetBindings()

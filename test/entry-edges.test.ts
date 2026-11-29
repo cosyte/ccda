@@ -185,7 +185,7 @@ describe("medication frequency without a period or institutionSpecified", () => 
     const med = doc.getMedications()[0];
     expect(med?.frequency).toStrictEqual({});
     expect(med?.duration?.low?.raw).toBe("20210101");
-    expect(codes(doc)).not.toContain(WARNING_CODES.MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED);
+    expect(codes(doc)).not.toContain(WARNING_CODES.CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED);
   });
 });
 
@@ -267,7 +267,7 @@ describe("readObservationValue on sparse values", () => {
       readObservationValue(el(`<value xsi:type="ED">Synthetic note</value>`), c),
     ).toStrictEqual({ kind: "unsupported", xsiType: "ED", raw: "Synthetic note" });
     expect(c.warnings.map((w) => w.code)).toStrictEqual([
-      WARNING_CODES.RESULT_VALUE_TYPE_UNHANDLED,
+      WARNING_CODES.CCDA_RESULT_VALUE_TYPE_UNHANDLED,
     ]);
   });
 });
@@ -320,8 +320,8 @@ describe("smoking status with sparse parts", () => {
     expect(status?.value).toBeUndefined();
     expect(status?.statusCode).toBeUndefined();
     expect(status?.unknown).toBe(false);
-    expect(codes(doc)).not.toContain(WARNING_CODES.SMOKING_STATUS_UNKNOWN);
-    expect(codes(doc)).not.toContain(WARNING_CODES.SMOKING_STATUS_CODE_UNRECOGNIZED);
+    expect(codes(doc)).not.toContain(WARNING_CODES.CCDA_SMOKING_STATUS_UNKNOWN);
+    expect(codes(doc)).not.toContain(WARNING_CODES.CCDA_SMOKING_STATUS_CODE_UNRECOGNIZED);
   });
 
   it("does not judge a coded value that carries no code and no nullFlavor", () => {
@@ -334,8 +334,8 @@ describe("smoking status with sparse parts", () => {
     );
     const status = doc.getSmokingStatus()[0];
     expect(status?.unknown).toBe(false);
-    expect(codes(doc)).not.toContain(WARNING_CODES.SMOKING_STATUS_UNKNOWN);
-    expect(codes(doc)).not.toContain(WARNING_CODES.SMOKING_STATUS_CODE_UNRECOGNIZED);
+    expect(codes(doc)).not.toContain(WARNING_CODES.CCDA_SMOKING_STATUS_UNKNOWN);
+    expect(codes(doc)).not.toContain(WARNING_CODES.CCDA_SMOKING_STATUS_CODE_UNRECOGNIZED);
   });
 });
 
@@ -374,7 +374,7 @@ describe("structural odds and ends", () => {
     const doc = parse(xml);
     expect(doc.sections).toHaveLength(1);
     expect(doc.sections[0]?.key).toBeUndefined();
-    expect(codes(doc)).toContain(WARNING_CODES.UNKNOWN_SECTION_CODE);
+    expect(codes(doc)).toContain(WARNING_CODES.CCDA_UNKNOWN_SECTION_CODE);
   });
 
   it("indexes narrative ids nested below the first level of the section text", () => {
@@ -389,7 +389,7 @@ describe("structural odds and ends", () => {
       swap(PROCEDURES_SECTION, `<reference value="#proc1"/>`, `<reference value="proc1"/>`),
     );
     expect(doc.getProcedures()[0]?.narrative).toBeUndefined();
-    expect(codes(doc)).not.toContain(WARNING_CODES.NARRATIVE_REFERENCE_BROKEN);
+    expect(codes(doc)).not.toContain(WARNING_CODES.CCDA_NARRATIVE_REFERENCE_BROKEN);
   });
 
   it("reports a contradictory section code once, not again when keying the section", () => {
@@ -400,6 +400,8 @@ describe("structural odds and ends", () => {
     );
     const doc = parse(xml);
     expect(doc.sections[0]?.key).toBe("problems");
-    expect(codes(doc).filter((c) => c === WARNING_CODES.CONTRADICTORY_NULL_FLAVOR)).toHaveLength(1);
+    expect(
+      codes(doc).filter((c) => c === WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR),
+    ).toHaveLength(1);
   });
 });

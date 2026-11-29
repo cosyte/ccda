@@ -61,7 +61,7 @@ const doc = buildCcda({
       route: { code: "C28161", displayName: "Intramuscular" }, // NCI Thesaurus
       effectiveTime: "20240101",
     },
-    // A refused shot: emitted as negationInd="true", flagged IMMUNIZATION_REFUSED, never an "unknown".
+    // A refused shot: emitted as negationInd="true", flagged CCDA_IMMUNIZATION_REFUSED, never an "unknown".
     {
       vaccine: {
         code: "140",
@@ -74,7 +74,7 @@ const doc = buildCcda({
 
 doc.getImmunizations()[0]?.vaccine?.code; // => "140"
 doc.getImmunizations()[1]?.refused; // => true
-doc.warnings.map((w) => w.code).includes("IMMUNIZATION_REFUSED"); // => true
+doc.warnings.map((w) => w.code).includes("CCDA_IMMUNIZATION_REFUSED"); // => true
 ```
 
 `buildCcda` also emits **Procedures** and **Encounters** when supplied. A procedure's
@@ -396,11 +396,11 @@ conflated with a performed Procedure/Encounter; the immunization variant's `effe
 rather than optional, because its template makes it `[1..1]`. Planned Medication Activity is
 `[1..1]` too (CONF:1098-30468) and its builder input still types the field as optional, so a planned
 medication can be built short that element. **That omission is now reported rather than silent**: the
-returned document carries `MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME`, appended after the re-parse's
+returned document carries `CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME`, appended after the re-parse's
 warnings. The field stays optional on purpose, because requiring it would break a published input
 type, and the builder still emits exactly what it was given: no date is fabricated, no `nullFlavor` is
 invented, and the emitted XML is byte-identical to what it was before the diagnostic existed. This is
-one of the two warnings only the **emit side** raises (the other is `MISSING_SELF_CARE_ACTIVITY`,
+one of the two warnings only the **emit side** raises (the other is `CCDA_MISSING_SELF_CARE_ACTIVITY`,
 under [Known limitations](./limitations.md)): re-parsing the same document says nothing.
 **`editCcda` raises it too**, on the sections that edit grafted, so a planned medication written in
 by an edit is no longer emitted short that element in silence.
@@ -413,7 +413,7 @@ with Family History Observations `…22.4.46` for each condition, optionally nes
 via `getFamilyHistory`, grouped by relative). Safety-critical values are never guessed: an omitted medication dose/route
 is left absent so the parser flags it (rather than being defaulted), a `PQ` unit is emitted verbatim and
 re-checked against the computable UCUM grammar, a **refused** immunization is emitted as
-`negationInd="true"` (flagged `IMMUNIZATION_REFUSED` on re-parse) never conflated with a `nullFlavor`
+`negationInd="true"` (flagged `CCDA_IMMUNIZATION_REFUSED` on re-parse) never conflated with a `nullFlavor`
 "unknown", a **planned** procedure is emitted as `moodCode="INT"` so the parser never reads it as
 performed, and an unrecorded smoking-status / functional-status `value` is emitted as an explicit
 `nullFlavor="UNK"` rather than defaulted to a real finding. A Problem or Allergy concern accepts an

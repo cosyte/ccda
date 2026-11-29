@@ -25,7 +25,7 @@ import type { TerminologyAdapter, ValueSetSource } from "../model/terminology.js
  * `path` is an element local name, which a sender can make anything, so it is
  * echoed only when it is a member of the CDA vocabulary this parser navigates
  * and is `<withheld>` otherwise. `sectionCode` is echoed only when it has the
- * shape of a LOINC part number, which matters because `UNKNOWN_SECTION_CODE`
+ * shape of a LOINC part number, which matters because `CCDA_UNKNOWN_SECTION_CODE`
  * fires exactly when the code is unrecognized. `templateId` is echoed only when
  * it has the shape of an HL7 v3 UID, for the same reason: it is a
  * consumer-controlled `II.root`. See `./tokens.ts` for all three, and for why a
@@ -33,25 +33,25 @@ import type { TerminologyAdapter, ValueSetSource } from "../model/terminology.js
  * `column` are the XML locator and are never derived from content.
  *
  * **Which codes carry which field is narrow, and worth reading before you key a
- * profile on one.** `sectionCode` is carried by `UNKNOWN_SECTION_CODE`,
- * `SECTION_MATCHED_BY_LOINC_FALLBACK` and `SUBJECT_CONTEXT_OVERRIDE`, which
+ * profile on one.** `sectionCode` is carried by `CCDA_UNKNOWN_SECTION_CODE`,
+ * `CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK` and `CCDA_SUBJECT_CONTEXT_OVERRIDE`, which
  * names the enclosing section's own `<code>` on its entry-level instances as
  * well as its section-level one, because a withheld entry is located by which
  * section it sat in. It is the bounded token or `<withheld>` like any other, and
  * a section that carries no `<code>` at all contributes none, so a warning about
  * an entry in an unrecognized section may carry no `sectionCode`.
  * `templateId` is carried by the first two (the section's first rooted
- * `<templateId>`) and by the two stamp codes, `TEMPLATE_EXTENSION_ABSENT` and
- * `TEMPLATE_EXTENSION_UNMODELED_RELEASE` (the matched document-type root, which
+ * `<templateId>`) and by the two stamp codes, `CCDA_TEMPLATE_EXTENSION_ABSENT` and
+ * `CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE` (the matched document-type root, which
  * is the one templateId either warning is about). No other code carries either,
  * so a `QuirkMatch` keyed on one narrows those codes and matches nothing on the
- * rest: an entry-level warning such as `DEPRECATED_LOINC` carries neither field
- * today, and neither does `REQUIRED_SECTIONS_NOT_EVALUATED`, whose subject is
+ * rest: an entry-level warning such as `CCDA_DEPRECATED_LOINC` carries neither field
+ * today, and neither does `CCDA_REQUIRED_SECTIONS_NOT_EVALUATED`, whose subject is
  * the document's whole obligation rather than one template.
  *
  * Two document-level codes carry no `templateId` **on purpose**, and it is a
- * decision rather than an omission. `MISSING_TEMPLATE_ID` has no template to
- * name. `UNKNOWN_DOCUMENT_TEMPLATE` has too many: its subject is the templateId
+ * decision rather than an omission. `CCDA_MISSING_TEMPLATE_ID` has no template to
+ * name. `CCDA_UNKNOWN_DOCUMENT_TEMPLATE` has too many: its subject is the templateId
  * set naming no type, and the obvious pick, the first root in document order, is
  * the US Realm Header stamp carried by essentially every real C-CDA, so keying a
  * tolerance on it would read like narrowing while tolerating the code
@@ -61,7 +61,7 @@ import type { TerminologyAdapter, ValueSetSource } from "../model/terminology.js
  * construction" because a `path` carries element names and a `sectionCode` is a
  * LOINC code, was an assumption about the sender rather than a property of the
  * parser. For a top-level fatal like
- * `INPUT_SIZE_LIMIT_EXCEEDED` no field need be populated.
+ * `CCDA_INPUT_SIZE_LIMIT_EXCEEDED` no field need be populated.
  *
  * @remarks
  * With `exactOptionalPropertyTypes: true`, do not pass `line: undefined`
@@ -91,10 +91,10 @@ export interface CcdaPosition {
  * consumers observe warnings in the same order the parser emitted them.
  *
  * That is emission order, and for one code it is deliberately not discovery
- * order: `UNKNOWN_NAMESPACE_PREFIX` is found during the pre-parse DOM walk and
+ * order: `CCDA_UNKNOWN_NAMESPACE_PREFIX` is found during the pre-parse DOM walk and
  * replayed **last**, after the model is built. It is a statement about the whole
  * document, and emitting it where it is found would let it take the place of the
- * `NOT_A_CLINICAL_DOCUMENT` fatal, or of the first safety-critical per-element
+ * `CCDA_NOT_A_CLINICAL_DOCUMENT` fatal, or of the first safety-critical per-element
  * warning, under `{ strict: true }`, where the first warning is the one that
  * throws. Nothing else is reordered.
  *
@@ -123,11 +123,11 @@ export type OnWarningCallback = (warning: CcdaWarning) => void;
  * ```
  */
 export interface CcdaParseLimits {
-  /** Maximum decoded input size in bytes. Exceeding it throws `INPUT_SIZE_LIMIT_EXCEEDED`. */
+  /** Maximum decoded input size in bytes. Exceeding it throws `CCDA_INPUT_SIZE_LIMIT_EXCEEDED`. */
   readonly maxInputBytes?: number;
-  /** Maximum element nesting depth. Exceeding it throws `ELEMENT_DEPTH_LIMIT_EXCEEDED`. */
+  /** Maximum element nesting depth. Exceeding it throws `CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED`. */
   readonly maxDepth?: number;
-  /** Maximum total element-node count. Exceeding it throws `NODE_COUNT_LIMIT_EXCEEDED`. */
+  /** Maximum total element-node count. Exceeding it throws `CCDA_NODE_COUNT_LIMIT_EXCEEDED`. */
   readonly maxNodeCount?: number;
   /** Maximum count of `&...;` entity references permitted in the raw input. */
   readonly maxEntityExpansions?: number;
@@ -161,7 +161,7 @@ export interface ParseCcdaOptions {
   readonly limits?: CcdaParseLimits;
   /**
    * The vendor/conformance {@link CcdaProfile} to apply. A profile downgrades the
-   * **non-safety-critical** deviations it expects to `PROFILE_QUIRK_APPLIED`
+   * **non-safety-critical** deviations it expects to `CCDA_PROFILE_QUIRK_APPLIED`
    * (flagged `expected`), it never changes an extracted value and can never
    * tolerate a safety-critical warning. Omit to consult the process-scoped
    * default ({@link setDefaultCcdaProfile}); pass `null` to opt out of that
@@ -172,7 +172,7 @@ export interface ParseCcdaOptions {
    * An optional consumer-supplied bring-your-own {@link TerminologyAdapter}. When
    * present, the parser semantically validates each recognized coded value (a
    * problem, medication, allergen, route, or vaccine code) against it and emits
-   * `SEMANTIC_CODE_INVALID` on a negative verdict, the code preserved verbatim,
+   * `CCDA_SEMANTIC_CODE_INVALID` on a negative verdict, the code preserved verbatim,
    * never coerced. Omit it for the default recognize-only behavior. `@cosyte/ccda`
    * never imports a terminology library; you supply the adapter.
    */
@@ -181,9 +181,9 @@ export interface ParseCcdaOptions {
    * An optional consumer-supplied bring-your-own {@link ValueSetSource}. When
    * present, the parser asks it whether each coded value at a recognized slot is
    * a member of the value set C-CDA R2.1 binds that slot to, and emits
-   * `VALUE_SET_BINDING_VIOLATED` where a **Required** binding's value set does
+   * `CCDA_VALUE_SET_BINDING_VIOLATED` where a **Required** binding's value set does
    * not contain the code (a SHALL violation) or
-   * `VALUE_SET_BINDING_NOT_EVALUATED` where the source holds no expansion for
+   * `CCDA_VALUE_SET_BINDING_NOT_EVALUATED` where the source holds no expansion for
    * it. Omit it and nothing is asked: a parse with no source is exactly the
    * parse this library has always produced, and no membership is ever inferred
    * from the code system alone.

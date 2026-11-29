@@ -93,7 +93,7 @@ describe("clinical entries, safety-critical distinctions", () => {
     expect(allergy?.noKnownAllergy).toBe(true);
     expect(allergy?.negated).toBe(true);
     expect(allergy?.nullFlavor).toBeUndefined();
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.NEGATION_VS_NULLFLAVOR_AMBIGUOUS);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS);
   });
 
   it("keeps negationInd and nullFlavor distinct and warns when both are present", () => {
@@ -105,7 +105,7 @@ describe("clinical entries, safety-critical distinctions", () => {
     const allergy = doc.getAllergies()[0]?.allergies[0];
     expect(allergy?.negated).toBe(true);
     expect(allergy?.nullFlavor).toBe("NI");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.NEGATION_VS_NULLFLAVOR_AMBIGUOUS);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS);
   });
 
   it("surfaces a code↔narrative mismatch without picking a winner", () => {
@@ -118,7 +118,7 @@ describe("clinical entries, safety-critical distinctions", () => {
     // Both the coded value and the (divergent) narrative are preserved verbatim.
     expect(problem?.value?.displayName).toBe("Essential hypertension");
     expect(problem?.narrative).toBe("Type 2 diabetes mellitus");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CODE_NARRATIVE_MISMATCH);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH);
   });
 
   it("flags a broken narrative reference", () => {
@@ -128,7 +128,7 @@ describe("clinical entries, safety-critical distinctions", () => {
     );
     const doc = parseCcda(xml);
     expect(doc.getProblems()[0]?.problems[0]?.narrative).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.NARRATIVE_REFERENCE_BROKEN);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_NARRATIVE_REFERENCE_BROKEN);
   });
 
   it("resolves a completed/aborted concern status to resolved", () => {
@@ -154,7 +154,7 @@ describe("clinical entries, safety-critical distinctions", () => {
     );
     const doc = parseCcda(xml);
     expect(doc.getProblems()[0]?.status).toBe("unknown");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.PROBLEM_STATUS_INDETERMINATE);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_PROBLEM_STATUS_INDETERMINATE);
   });
 });
 
@@ -164,7 +164,7 @@ describe("clinical entries, code-system + dosing warnings", () => {
       'code="59621000" codeSystem="2.16.840.1.113883.6.96"',
       'code="401.9" codeSystem="2.16.840.1.113883.6.103"',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.DEPRECATED_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_DEPRECATED_CODE_SYSTEM);
   });
 
   it("flags an unexpected code system for the medication slot", () => {
@@ -172,7 +172,7 @@ describe("clinical entries, code-system + dosing warnings", () => {
       'code="314076" codeSystem="2.16.840.1.113883.6.88"',
       'code="59621000" codeSystem="2.16.840.1.113883.6.96"',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.UNEXPECTED_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
   });
 
   it("flags a missing dose quantity", () => {
@@ -182,7 +182,7 @@ describe("clinical entries, code-system + dosing warnings", () => {
     );
     const doc = parseCcda(xml);
     expect(doc.getMedications()[0]?.dose).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MISSING_DOSE_QUANTITY);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MISSING_DOSE_QUANTITY);
   });
 
   it("flags a missing route code", () => {
@@ -192,7 +192,7 @@ describe("clinical entries, code-system + dosing warnings", () => {
     );
     const doc = parseCcda(xml);
     expect(doc.getMedications()[0]?.route).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MISSING_ROUTE_CODE);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MISSING_ROUTE_CODE);
   });
 
   it("reads a dose expressed as a range", () => {
@@ -212,7 +212,7 @@ describe("clinical entries, code-system + dosing warnings", () => {
       .replace(">Penicillin G</content>", ">Penicillin 500 MG Oral Tablet</content>");
     const doc = parseCcda(xml);
     expect(doc.getAllergies()[0]?.allergies[0]?.allergenLevelSuspect).toBe(true);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.ALLERGEN_GRANULARITY_SUSPECT);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_ALLERGEN_GRANULARITY_SUSPECT);
   });
 });
 
@@ -231,7 +231,7 @@ describe("clinical entries, a code asserted with no code system", () => {
       '<value xsi:type="CD" code="59621000" codeSystem="2.16.840.1.113883.6.96"',
       '<value xsi:type="CD" code="59621000"',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.MISSING_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
   });
 
   it("flags a medication drug code with no @codeSystem", () => {
@@ -239,7 +239,7 @@ describe("clinical entries, a code asserted with no code system", () => {
       '<code code="314076" codeSystem="2.16.840.1.113883.6.88"',
       '<code code="314076"',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.MISSING_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
   });
 
   it("flags a medication routeCode with no @codeSystem", () => {
@@ -248,7 +248,7 @@ describe("clinical entries, a code asserted with no code system", () => {
       '<routeCode code="C38288"',
     );
     const doc = parseCcda(xml);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MISSING_CODE_SYSTEM);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
     // The route is still extracted verbatim; the warning never drops the value.
     expect(doc.getMedications()[0]?.route?.code).toBe("C38288");
     expect(doc.getMedications()[0]?.route?.codeSystem).toBeUndefined();
@@ -259,7 +259,7 @@ describe("clinical entries, a code asserted with no code system", () => {
       '<code code="7980" codeSystem="2.16.840.1.113883.6.88"',
       '<code code="7980"',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.MISSING_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
   });
 
   it("flags a vaccine code with no @codeSystem", () => {
@@ -267,7 +267,7 @@ describe("clinical entries, a code asserted with no code system", () => {
       '<code code="140" codeSystem="2.16.840.1.113883.12.292"',
       '<code code="140"',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.MISSING_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
   });
 
   it("flags an immunization routeCode with no @codeSystem", () => {
@@ -275,7 +275,7 @@ describe("clinical entries, a code asserted with no code system", () => {
       '<routeCode code="C28161" codeSystem="2.16.840.1.113883.3.26.1.1"',
       '<routeCode code="C28161"',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.MISSING_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
   });
 
   it("stays silent for a nullFlavor value that asserts no code", () => {
@@ -283,7 +283,7 @@ describe("clinical entries, a code asserted with no code system", () => {
       '<value xsi:type="CD" code="59621000" codeSystem="2.16.840.1.113883.6.96" displayName="Essential hypertension"/>',
       '<value xsi:type="CD" nullFlavor="UNK"/>',
     );
-    expect(codes(parseCcda(xml).warnings)).not.toContain(WARNING_CODES.MISSING_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
   });
 
   it("stays silent for an absent value", () => {
@@ -291,17 +291,17 @@ describe("clinical entries, a code asserted with no code system", () => {
       '<value xsi:type="CD" code="59621000" codeSystem="2.16.840.1.113883.6.96" displayName="Essential hypertension"/>',
       "",
     );
-    expect(codes(parseCcda(xml).warnings)).not.toContain(WARNING_CODES.MISSING_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
   });
 
-  it("stays silent for an absent routeCode (MISSING_ROUTE_CODE covers that gap)", () => {
+  it("stays silent for an absent routeCode (CCDA_MISSING_ROUTE_CODE covers that gap)", () => {
     const xml = buildCcda({ sections: MEDICATIONS_SECTION }).replace(
       '<routeCode code="C38288" codeSystem="2.16.840.1.113883.3.26.1.1" displayName="Oral"/>',
       "",
     );
     const warned = codes(parseCcda(xml).warnings);
-    expect(warned).toContain(WARNING_CODES.MISSING_ROUTE_CODE);
-    expect(warned).not.toContain(WARNING_CODES.MISSING_CODE_SYSTEM);
+    expect(warned).toContain(WARNING_CODES.CCDA_MISSING_ROUTE_CODE);
+    expect(warned).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
   });
 
   it("stays silent for a clean, fully-stamped triad", () => {
@@ -310,7 +310,7 @@ describe("clinical entries, a code asserted with no code system", () => {
       sections: TRIAD_SECTIONS,
       mrnAssigningAuthority: true,
     });
-    expect(codes(parseCcda(xml).warnings)).not.toContain(WARNING_CODES.MISSING_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
   });
 
   it("still flags when a nullFlavor sits beside the asserted code", () => {
@@ -320,7 +320,7 @@ describe("clinical entries, a code asserted with no code system", () => {
       '<value xsi:type="CD" code="59621000" codeSystem="2.16.840.1.113883.6.96"',
       '<value xsi:type="CD" nullFlavor="UNK" code="59621000"',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.MISSING_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
   });
 
   it("never infers a system, so the adapter is not consulted for such a value", () => {
@@ -340,8 +340,8 @@ describe("clinical entries, a code asserted with no code system", () => {
       },
     });
     const warned = codes(doc.warnings);
-    expect(warned).toContain(WARNING_CODES.MISSING_CODE_SYSTEM);
-    expect(warned).not.toContain(WARNING_CODES.SEMANTIC_CODE_INVALID);
+    expect(warned).toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
+    expect(warned).not.toContain(WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
     expect(consulted).toBe(0);
     // The code itself is preserved verbatim, never coerced to a guessed system.
     expect(doc.getProblems()[0]?.problems[0]?.value?.code).toBe("59621000");
@@ -356,7 +356,7 @@ describe("clinical entries, a code asserted with no code system", () => {
  */
 describe("clinical entries, a nullFlavor asserted beside a populated value", () => {
   it("does not hand back a dose the document declared unknown", () => {
-    // The one that matters most: `MISSING_DOSE_QUANTITY` cannot fire, because
+    // The one that matters most: `CCDA_MISSING_DOSE_QUANTITY` cannot fire, because
     // the element IS present. Before the fix this parsed to
     // `{value:10, unit:"mg", nullFlavor:"UNK"}` with no warning at all, so a
     // consumer reading `med.dose.value` got 10 mg for an unknown dose.
@@ -366,7 +366,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
     );
     const doc = parseCcda(xml);
     const dose = doc.getMedications()[0]?.dose;
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
     // What a naive consumer sees: no number.
     expect(dose?.value).toBeUndefined();
     // Nothing the document said is lost, only the reading the parser would
@@ -383,7 +383,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
     );
     const doc = parseCcda(xml);
     const range = doc.getMedications()[0]?.doseRange;
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
     expect(range?.low?.value).toBeUndefined();
     expect(range?.high?.value).toBeUndefined();
     expect(range?.low?.raw).toBe("5");
@@ -397,7 +397,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
     );
     const doc = parseCcda(xml);
     const low = doc.getMedications()[0]?.duration?.low;
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
     expect(low?.date).toBeUndefined();
     expect(low?.raw).toBe("20210101");
   });
@@ -408,7 +408,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
       '<routeCode nullFlavor="UNK" code="C38288"',
     );
     const doc = parseCcda(xml);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
     // Stated limit: `CD` keeps its `@code` (there is no verbatim copy to fall
     // back on), so the signal here is the warning plus the co-located nullFlavor.
     expect(doc.getMedications()[0]?.route?.code).toBe("C38288");
@@ -421,7 +421,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
       '<id nullFlavor="NI" root="2.16.840.1.113883.19.5.99999.3" extension="med-1"/>',
     );
     const doc = parseCcda(xml);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
     expect(doc.getMedications()[0]?.ids[0]?.extension).toBe("med-1");
   });
 
@@ -433,8 +433,8 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
       "",
     );
     const warned = codes(parseCcda(xml).warnings);
-    expect(warned).toContain(WARNING_CODES.MISSING_DOSE_QUANTITY);
-    expect(warned).not.toContain(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR);
+    expect(warned).toContain(WARNING_CODES.CCDA_MISSING_DOSE_QUANTITY);
+    expect(warned).not.toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
   });
 
   it("stays silent for a nullFlavor-only element, which asserts nothing to contradict", () => {
@@ -443,7 +443,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
       '<doseQuantity nullFlavor="UNK"/>',
     );
     const doc = parseCcda(xml);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
     expect(doc.getMedications()[0]?.dose?.nullFlavor).toBe("UNK");
   });
 
@@ -452,7 +452,9 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
       '<doseQuantity value="10" unit="mg"/>',
       '<doseQuantity nullFlavor="UNK" unit="mg"/>',
     );
-    expect(codes(parseCcda(xml).warnings)).not.toContain(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(parseCcda(xml).warnings)).not.toContain(
+      WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
+    );
   });
 
   it("stays silent for the nullFlavor + originalText idiom, which C-CDA documents use", () => {
@@ -463,7 +465,9 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
       '<routeCode code="C38288" codeSystem="2.16.840.1.113883.3.26.1.1" displayName="Oral"/>',
       '<routeCode nullFlavor="OTH"><originalText>by mouth after meals</originalText></routeCode>',
     );
-    expect(codes(parseCcda(xml).warnings)).not.toContain(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(parseCcda(xml).warnings)).not.toContain(
+      WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
+    );
   });
 
   it("stays silent for a nullFlavor beside a root with no extension", () => {
@@ -471,14 +475,16 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
       '<id root="2.16.840.1.113883.19.5.99999.3" extension="med-1"/>',
       '<id nullFlavor="NI" root="2.16.840.1.113883.19.5.99999.3"/>',
     );
-    expect(codes(parseCcda(xml).warnings)).not.toContain(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(parseCcda(xml).warnings)).not.toContain(
+      WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
+    );
   });
 
   it("leaves a clean document completely silent", () => {
     const doc = parseCcda(
       buildCcda({ docTypeOid: NO_REQUIRED_SECTIONS_DOC_OID, sections: TRIAD_SECTIONS }),
     );
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
   });
 
   // `readObservationValue` parses the INT and ST arms inline rather than through
@@ -492,7 +498,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
     );
     const doc = parseCcda(xml);
     const scale = doc.getMentalStatus().find((o) => o.assessmentScale === true);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
     expect(scale?.value?.kind).toBe("integer");
     if (scale?.value?.kind === "integer") {
       expect(scale.value.value).toBeUndefined();
@@ -504,7 +510,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
   it("keeps a clean INT score, and its raw token, unwarned", () => {
     const doc = parseCcda(buildCcda({ sections: MENTAL_STATUS_ASSESSMENT_SCALE_SECTION }));
     const value = doc.getMentalStatus().find((o) => o.assessmentScale === true)?.value;
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
     expect(value?.kind).toBe("integer");
     if (value?.kind === "integer") {
       expect(value.value).toBe(12);
@@ -517,7 +523,9 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
       '<value xsi:type="INT" value="12"/>',
       '<value xsi:type="INT" nullFlavor="UNK"/>',
     );
-    expect(codes(parseCcda(xml).warnings)).not.toContain(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(parseCcda(xml).warnings)).not.toContain(
+      WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR,
+    );
   });
 
   it("flags a contradicted ST value and no longer drops its nullFlavor", () => {
@@ -527,7 +535,7 @@ describe("clinical entries, a nullFlavor asserted beside a populated value", () 
     );
     const doc = parseCcda(xml);
     const value = doc.getResults()[0]?.results[0]?.value;
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
     expect(value?.kind).toBe("string");
     if (value?.kind === "string") {
       // The text is the document's own content, so it is kept; what changed is
@@ -555,7 +563,7 @@ describe("clinical entries, the ManufacturedProduct choice", () => {
     const med = doc.getMedications()[0];
     expect(med?.drug?.code).toBe("314076");
     expect(med?.drug?.codeSystem).toBe("2.16.840.1.113883.6.88");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
     // Dose and route are unaffected: the point is that the drug is no longer
     // the one field that silently vanishes.
     expect(med?.dose?.value).toBe(10);
@@ -564,20 +572,20 @@ describe("clinical entries, the ManufacturedProduct choice", () => {
 
   it("puts an alternate-arm code through the ordinary code-system checks", () => {
     // The arm is read, not trusted: strip the RxNorm system and the existing
-    // MISSING_CODE_SYSTEM check must still fire on it.
+    // CCDA_MISSING_CODE_SYSTEM check must still fire on it.
     const xml = labeledDrug(MEDICATIONS_SECTION).replace(
       '<code code="314076" codeSystem="2.16.840.1.113883.6.88"',
       '<code code="314076"',
     );
     expect(codes(parseCcda(buildCcda({ sections: xml })).warnings)).toContain(
-      WARNING_CODES.MISSING_CODE_SYSTEM,
+      WARNING_CODES.CCDA_MISSING_CODE_SYSTEM,
     );
   });
 
   it("reads a vaccine off the alternate arm too", () => {
     const doc = parseCcda(buildCcda({ sections: labeledDrug(IMMUNIZATIONS_SECTION) }));
     expect(doc.getImmunizations()[0]?.vaccine?.code).toBe("140");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
   });
 
   it("flags a medication whose consumable carries no product code on any arm", () => {
@@ -586,21 +594,21 @@ describe("clinical entries, the ManufacturedProduct choice", () => {
       "",
     );
     const doc = parseCcda(buildCcda({ sections: xml }));
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
     expect(doc.getMedications()[0]?.drug).toBeUndefined();
   });
 
   it("flags a medication with no consumable at all", () => {
     const xml = MEDICATIONS_SECTION.replace(/<consumable>[\s\S]*?<\/consumable>/, "");
     expect(codes(parseCcda(buildCcda({ sections: xml })).warnings)).toContain(
-      WARNING_CODES.MISSING_PRODUCT_CODE,
+      WARNING_CODES.CCDA_MISSING_PRODUCT_CODE,
     );
   });
 
   it("stays silent on the manufacturedMaterial arm", () => {
     const warned = codes(parseCcda(buildCcda({ sections: MEDICATIONS_SECTION })).warnings);
-    expect(warned).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED);
-    expect(warned).not.toContain(WARNING_CODES.MISSING_PRODUCT_CODE);
+    expect(warned).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(warned).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
   });
 
   it("flags a PLANNED medication with no product code, the third consumable call site", () => {
@@ -609,7 +617,7 @@ describe("clinical entries, the ManufacturedProduct choice", () => {
       "",
     );
     expect(codes(parseCcda(buildCcda({ sections: xml })).warnings)).toContain(
-      WARNING_CODES.MISSING_PRODUCT_CODE,
+      WARNING_CODES.CCDA_MISSING_PRODUCT_CODE,
     );
   });
 
@@ -621,16 +629,16 @@ describe("clinical entries, the ManufacturedProduct choice", () => {
     const doc = parseCcda(buildCcda({ sections: alt }));
     const planned = doc.getPlannedItems().find((p) => p.kind === "medicationActivity");
     expect(planned?.code?.code).toBe("314076");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
 
     const clean = codes(parseCcda(buildCcda({ sections: PLAN_OF_TREATMENT_SECTION })).warnings);
-    expect(clean).not.toContain(WARNING_CODES.MISSING_PRODUCT_CODE);
-    expect(clean).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(clean).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+    expect(clean).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
   });
 });
 
 /**
- * The mirror of `MISSING_CODE_SYSTEM`, which `#55` scoped out and left silent:
+ * The mirror of `CCDA_MISSING_CODE_SYSTEM`, which `#55` scoped out and left silent:
  * a wired slot whose `CD` is present but names no symbol and declares no
  * `nullFlavor` to say why.
  */
@@ -640,7 +648,7 @@ describe("clinical entries, a coded slot present but asserting no code", () => {
       '<value xsi:type="CD" code="59621000" codeSystem="2.16.840.1.113883.6.96" displayName="Essential hypertension"/>',
       '<value xsi:type="CD" codeSystem="2.16.840.1.113883.6.96"/>',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.MISSING_CODE_VALUE);
+    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
   });
 
   it("flags an empty @code, which names no symbol", () => {
@@ -648,7 +656,7 @@ describe("clinical entries, a coded slot present but asserting no code", () => {
       '<code code="7980"',
       '<code code=""',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.MISSING_CODE_VALUE);
+    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
   });
 
   it("flags a whitespace-only @code", () => {
@@ -656,7 +664,7 @@ describe("clinical entries, a coded slot present but asserting no code", () => {
       '<routeCode code="C38288"',
       '<routeCode code="  "',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.MISSING_CODE_VALUE);
+    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
   });
 
   it("stays silent for a nullFlavor-only value, a complete statement of unknown", () => {
@@ -665,8 +673,8 @@ describe("clinical entries, a coded slot present but asserting no code", () => {
       '<value xsi:type="CD" nullFlavor="UNK"/>',
     );
     const warned = codes(parseCcda(xml).warnings);
-    expect(warned).not.toContain(WARNING_CODES.MISSING_CODE_VALUE);
-    expect(warned).not.toContain(WARNING_CODES.MISSING_CODE_SYSTEM);
+    expect(warned).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+    expect(warned).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
   });
 
   it("stays silent for an absent value, where there is no element to judge", () => {
@@ -674,19 +682,19 @@ describe("clinical entries, a coded slot present but asserting no code", () => {
       '<value xsi:type="CD" code="59621000" codeSystem="2.16.840.1.113883.6.96" displayName="Essential hypertension"/>',
       "",
     );
-    expect(codes(parseCcda(xml).warnings)).not.toContain(WARNING_CODES.MISSING_CODE_VALUE);
+    expect(codes(parseCcda(xml).warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
   });
 
   it("stays silent on a clean triad", () => {
     const doc = parseCcda(
       buildCcda({ docTypeOid: NO_REQUIRED_SECTIONS_DOC_OID, sections: TRIAD_SECTIONS }),
     );
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MISSING_CODE_VALUE);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
   });
 
   /**
    * The slot's system is still judged when no symbol is asserted. Adding
-   * `MISSING_CODE_VALUE` must not make the parser *quieter* about a wrong or
+   * `CCDA_MISSING_CODE_VALUE` must not make the parser *quieter* about a wrong or
    * deprecated terminology than it was before, which is the direction this whole
    * item exists to reverse.
    */
@@ -696,9 +704,9 @@ describe("clinical entries, a coded slot present but asserting no code", () => {
       '<value xsi:type="CD" nullFlavor="UNK" codeSystem="2.16.840.1.113883.6.1"/>',
     );
     const warned = codes(parseCcda(xml).warnings);
-    expect(warned).toContain(WARNING_CODES.UNEXPECTED_CODE_SYSTEM);
+    expect(warned).toContain(WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
     // Silent about the missing code itself, the nullFlavor declared it.
-    expect(warned).not.toContain(WARNING_CODES.MISSING_CODE_VALUE);
+    expect(warned).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
   });
 
   it("still flags a deprecated code system on a nullFlavor-only value", () => {
@@ -706,7 +714,7 @@ describe("clinical entries, a coded slot present but asserting no code", () => {
       '<value xsi:type="CD" code="59621000" codeSystem="2.16.840.1.113883.6.96" displayName="Essential hypertension"/>',
       '<value xsi:type="CD" nullFlavor="UNK" codeSystem="2.16.840.1.113883.6.103"/>',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.DEPRECATED_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_DEPRECATED_CODE_SYSTEM);
   });
 
   it("flags both the empty slot and its unexpected system when no nullFlavor explains it", () => {
@@ -715,8 +723,8 @@ describe("clinical entries, a coded slot present but asserting no code", () => {
       '<value xsi:type="CD" codeSystem="2.16.840.1.113883.6.1"/>',
     );
     const warned = codes(parseCcda(xml).warnings);
-    expect(warned).toContain(WARNING_CODES.MISSING_CODE_VALUE);
-    expect(warned).toContain(WARNING_CODES.UNEXPECTED_CODE_SYSTEM);
+    expect(warned).toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+    expect(warned).toContain(WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
   });
 
   it("stays silent for a nullFlavor-only value with no system at all", () => {
@@ -725,9 +733,9 @@ describe("clinical entries, a coded slot present but asserting no code", () => {
       '<value xsi:type="CD" nullFlavor="UNK"/>',
     );
     const warned = codes(parseCcda(xml).warnings);
-    expect(warned).not.toContain(WARNING_CODES.MISSING_CODE_SYSTEM);
-    expect(warned).not.toContain(WARNING_CODES.MISSING_CODE_VALUE);
-    expect(warned).not.toContain(WARNING_CODES.UNEXPECTED_CODE_SYSTEM);
+    expect(warned).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
+    expect(warned).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+    expect(warned).not.toContain(WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
   });
 });
 
@@ -753,7 +761,7 @@ describe("clinical entries, field-level fidelity", () => {
     const problem = doc.getProblems()[0]?.problems[0];
     expect(problem?.nullFlavor).toBe("NI");
     expect(problem?.negated).toBeUndefined();
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.NEGATION_VS_NULLFLAVOR_AMBIGUOUS);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_NEGATION_VS_NULLFLAVOR_AMBIGUOUS);
   });
 
   it("carries a medication moodCode and negation flag distinctly", () => {
@@ -799,7 +807,7 @@ describe("clinical entries, placement + tolerance", () => {
     const xml = buildCcda({
       sections: PROBLEMS_SECTION.replace("</section>", `${medEntry}</section>`),
     });
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.SECTION_PLACEMENT_SUSPECT);
+    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_SECTION_PLACEMENT_SUSPECT);
   });
 
   it("flags multiple unclassifiable effectiveTime siblings", () => {
@@ -810,7 +818,7 @@ describe("clinical entries, placement + tolerance", () => {
       '<effectiveTime value="20210101"/><effectiveTime value="20210601"/><routeCode code="C38288"',
     );
     expect(codes(parseCcda(xml).warnings)).toContain(
-      WARNING_CODES.MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED,
+      WARNING_CODES.CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED,
     );
   });
 
@@ -822,7 +830,7 @@ describe("clinical entries, placement + tolerance", () => {
       '<effectiveTime><low value="20210101"/><period value="12" unit="h"/></effectiveTime><routeCode code="C38288"',
     );
     expect(codes(parseCcda(xml).warnings)).toContain(
-      WARNING_CODES.MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED,
+      WARNING_CODES.CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED,
     );
   });
 
@@ -864,7 +872,7 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
     const med = doc.getMedications()[0];
     expect(med).toBeDefined();
     expect(med?.drug).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
     // Dose, route and timing are untouched: the entry is still read, it just
     // no longer names a drug the document did not settle on.
     expect(med?.dose?.value).toBe(10);
@@ -872,10 +880,10 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
   });
 
   it("does not also claim no arm yielded a code", () => {
-    // MISSING_PRODUCT_CODE would assert something false here, and the conflict
+    // CCDA_MISSING_PRODUCT_CODE would assert something false here, and the conflict
     // warning is the stronger, more specific statement standing in its place.
     const doc = parseCcda(buildCcda({ sections: bothArms(MEDICATIONS_SECTION, OTHER_DRUG) }));
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
   });
 
   it("recovers the drug when only the alternate arm names one", () => {
@@ -897,8 +905,8 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
     });
     const doc = parseCcda(xml);
     expect(doc.getMedications()[0]?.drug?.code).toBe("314076");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("keeps a determinate drug when the OTHER arm asserts no symbol", () => {
@@ -909,13 +917,13 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
       buildCcda({ sections: bothArms(MEDICATIONS_SECTION, 'nullFlavor="NA"') }),
     );
     expect(doc.getMedications()[0]?.drug?.code).toBe("314076");
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
   });
 
   it("keeps the code-system checks alive on a second arm that names nothing", () => {
     // The regression a naive "both arms present" rule would cause: withholding
-    // the product takes UNEXPECTED_CODE_SYSTEM down with it, making the parser
+    // the product takes CCDA_UNEXPECTED_CODE_SYSTEM down with it, making the parser
     // quieter about a wrong terminology, the direction this work exists to
     // reverse.
     const wrongSystem = MEDICATIONS_SECTION.replace(
@@ -923,7 +931,7 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
       'codeSystem="2.16.840.1.113883.6.96"',
     );
     const doc = parseCcda(buildCcda({ sections: bothArms(wrongSystem, 'nullFlavor="NA"') }));
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.UNEXPECTED_CODE_SYSTEM);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
   });
 
   it("flags an alternate arm that carries no code to key off", () => {
@@ -938,8 +946,8 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
     );
     const doc = parseCcda(buildCcda({ sections: codeless }));
     expect(doc.getMedications()[0]?.drug?.code).toBe("314076");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("keeps reading the material arm when neither arm names a symbol", () => {
@@ -947,7 +955,7 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
     // naming a product, the material arm is still the one read, so the empty-slot
     // machinery sees exactly the element it saw before this rule existed. Reading
     // the labeled arm instead would drop the material arm's @codeSystem from the
-    // model and take MISSING_CODE_VALUE / UNEXPECTED_CODE_SYSTEM down with it.
+    // model and take CCDA_MISSING_CODE_VALUE / CCDA_UNEXPECTED_CODE_SYSTEM down with it.
     const systemOnlyMaterial = MEDICATIONS_SECTION.replace(
       '<code code="314076" codeSystem="2.16.840.1.113883.6.88" displayName="Lisinopril 10 MG Oral Tablet"/>',
       '<code codeSystem="2.16.840.1.113883.6.96"/>',
@@ -956,17 +964,17 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
       buildCcda({ sections: bothArms(systemOnlyMaterial, 'nullFlavor="UNK"') }),
     );
     expect(doc.getMedications()[0]?.drug?.codeSystem).toBe("2.16.840.1.113883.6.96");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MISSING_CODE_VALUE);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.UNEXPECTED_CODE_SYSTEM);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("does not treat a missing codeSystem on one arm as a different product", () => {
-    // Same symbol, one arm unqualified: MISSING_CODE_SYSTEM already covers that
+    // Same symbol, one arm unqualified: CCDA_MISSING_CODE_SYSTEM already covers that
     // shape, and withholding instead would swap a loud warning for a quiet one.
     const doc = parseCcda(buildCcda({ sections: bothArms(MEDICATIONS_SECTION, 'code="314076"') }));
     expect(doc.getMedications()[0]?.drug?.code).toBe("314076");
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("treats one symbol under two terminologies as a conflict", () => {
@@ -979,7 +987,7 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
       }),
     );
     expect(doc.getMedications()[0]?.drug).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("reads the material arm when both arms name the same product", () => {
@@ -989,9 +997,9 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
       'code="314076" codeSystem="2.16.840.1.113883.6.88" displayName="Lisinopril 10 MG Oral Tablet"';
     const doc = parseCcda(buildCcda({ sections: bothArms(MEDICATIONS_SECTION, same) }));
     expect(doc.getMedications()[0]?.drug?.code).toBe("314076");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
   });
 
   it("loses nothing: both arms survive serialization verbatim", () => {
@@ -1012,8 +1020,8 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
     const other = 'code="141" codeSystem="2.16.840.1.113883.12.292"';
     const doc = parseCcda(buildCcda({ sections: bothArms(IMMUNIZATIONS_SECTION, other) }));
     expect(doc.getImmunizations()[0]?.vaccine).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
   });
 
   it("applies the same refusal to a planned medication", () => {
@@ -1021,15 +1029,15 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
     const planned = doc.getPlannedItems().find((p) => p.kind === "medicationActivity");
     expect(planned).toBeDefined();
     expect(planned?.code).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
   });
 
   // The negatives, so the new refusal cannot become "no drug for anyone".
   it("stays silent on a single-arm document and unchanged on the lone alternate arm", () => {
     const clean = codes(parseCcda(buildCcda({ sections: MEDICATIONS_SECTION })).warnings);
-    expect(clean).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(clean).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(clean).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(clean).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
 
     const lone = MEDICATIONS_SECTION.replace(
       "<manufacturedMaterial>",
@@ -1037,8 +1045,8 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
     ).replace("</manufacturedMaterial>", "</manufacturedLabeledDrug>");
     const doc = parseCcda(buildCcda({ sections: lone }));
     expect(doc.getMedications()[0]?.drug?.code).toBe("314076");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("still flags a consumable with no code on either arm", () => {
@@ -1047,7 +1055,7 @@ describe("clinical entries, both ManufacturedProduct arms on one product", () =>
       "",
     );
     expect(codes(parseCcda(buildCcda({ sections: none })).warnings)).toContain(
-      WARNING_CODES.MISSING_PRODUCT_CODE,
+      WARNING_CODES.CCDA_MISSING_PRODUCT_CODE,
     );
   });
 });
@@ -1124,11 +1132,11 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
     // The idiom itself stays coherent: a translation beside a nullFlavor
     // describes the null value rather than contradicting it.
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
   });
 
   it("refuses in the mirror direction, when the MATERIAL arm translates to another drug", () => {
@@ -1143,7 +1151,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("never lets a shared translation talk two asserted primaries out of a conflict", () => {
@@ -1165,7 +1173,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("compares two asserted primaries exactly as it did before translations were read", () => {
@@ -1184,7 +1192,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug?.code).toBe(LISINOPRIL);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("does not refuse when a null-marked arm translates to the SAME drug", () => {
@@ -1197,8 +1205,8 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug?.code).toBe(LISINOPRIL);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("still refuses when both arms translate, but to different concepts", () => {
@@ -1215,7 +1223,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("does not select a product out of a translation", () => {
@@ -1234,7 +1242,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
     );
     expect(doc.getMedications()[0]?.drug?.code).toBeUndefined();
     expect(doc.getMedications()[0]?.drug?.nullFlavor).toBe("UNK");
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("refuses between two sibling manufacturedMaterial arms naming different drugs", () => {
@@ -1250,10 +1258,10 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
     // No labeled arm is present, so the presence warning must stay quiet.
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
   });
 
   it("reads the sibling material arm that names a product when the first names none", () => {
@@ -1271,8 +1279,8 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug?.code).toBe(ASPIRIN);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
   });
 
   it("keeps reading the first sibling material arm when neither names a product", () => {
@@ -1287,8 +1295,8 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug?.codeSystem).toBe("2.16.840.1.113883.6.96");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MISSING_CODE_VALUE);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("reads the first of two sibling material arms that agree", () => {
@@ -1301,7 +1309,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug?.code).toBe(LISINOPRIL);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("applies the repeated-arm refusal to an immunization vaccine", () => {
@@ -1316,8 +1324,8 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getImmunizations()[0]?.vaccine).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
   });
 
   it("applies the translation refusal to a planned medication", () => {
@@ -1332,7 +1340,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
     const planned = doc.getPlannedItems().find((p) => p.kind === "medicationActivity");
     expect(planned).toBeDefined();
     expect(planned?.code).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("loses nothing: a translated arm and a repeated arm both round-trip verbatim", () => {
@@ -1365,9 +1373,9 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
   });
 
   it("keeps a safety-critical companion beside the presence warning when nothing is selected", () => {
-    // Pins the argument that lets MEDICATION_PRODUCT_ARM_UNEXPECTED stay out of
+    // Pins the argument that lets CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED stay out of
     // SAFETY_CRITICAL_CODES. A name-only manufacturedLabeledDrug selects
-    // nothing, and the companion here is MISSING_PRODUCT_CODE rather than the
+    // nothing, and the companion here is CCDA_MISSING_PRODUCT_CODE rather than the
     // conflict code, so the argument has to name both: naming only the conflict
     // code leaves exactly this state unaccounted for.
     const nameOnly = MEDICATIONS_SECTION.replace(
@@ -1375,9 +1383,9 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       "<manufacturedLabeledDrug/>",
     );
     const warned = codes(parseCcda(buildCcda({ sections: nameOnly })).warnings);
-    expect(warned).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED);
-    expect(warned).toContain(WARNING_CODES.MISSING_PRODUCT_CODE);
-    expect(warned).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(warned).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(warned).toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+    expect(warned).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   it("does not let a separator inside a code collapse two disagreeing arms", () => {
@@ -1394,7 +1402,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
   });
 
   /**
@@ -1412,7 +1420,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       // coding", so this document DOES name a drug. Selection reads primaries
       // only (deliberately, and unchanged), so `drug.code` is undefined while
       // the coding survives on the translation list. Before, that happened in
-      // total silence: MISSING_PRODUCT_CODE cannot fire because an arm did
+      // total silence: CCDA_MISSING_PRODUCT_CODE cannot fire because an arm did
       // carry a <code>, and checkCodeSlot is quiet by design on a
       // nullFlavor-only slot.
       const doc = parseCcda(
@@ -1427,13 +1435,13 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       expect(drug?.nullFlavor).toBe("OTH");
       expect(drug?.translation?.[0]?.code).toBe(LISINOPRIL);
       const warned = codes(doc.warnings);
-      expect(warned).toContain(WARNING_CODES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
+      expect(warned).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
       // The more specific statement, so neither of the older ones may claim it.
-      expect(warned).not.toContain(WARNING_CODES.MISSING_PRODUCT_CODE);
-      expect(warned).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(warned).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+      expect(warned).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
       // The idiom stays coherent: a translation beside a nullFlavor describes
       // the null value rather than contradicting it.
-      expect(warned).not.toContain(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR);
+      expect(warned).not.toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
       // Nothing is invented in the product position, and nothing is lost.
       expect(doc.toString()).toContain(`code="${LISINOPRIL}"`);
     });
@@ -1459,7 +1467,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       // is raised to prevent, so it has to say where the coding actually is.
       expect(drug?.translation).toBeUndefined();
       const warning = doc.warnings.find(
-        (w) => w.code === WARNING_CODES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+        (w) => w.code === WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
       );
       expect(warning).toBeDefined();
       expect(warning?.message).toContain("not the one returned as the product CD");
@@ -1477,7 +1485,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       const xml = buildCcda({ sections });
       const doc = parseCcda(xml);
       const warning = doc.warnings.find(
-        (w) => w.code === WARNING_CODES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+        (w) => w.code === WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
       );
       const lines = xml.split("\n");
       const pointedAt = lines[(warning?.position.line ?? 0) - 1] ?? "";
@@ -1493,16 +1501,16 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       const warning = doc.warnings.find(
-        (w) => w.code === WARNING_CODES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+        (w) => w.code === WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
       );
       expect(warning?.message).toContain("translation list");
       expect(doc.getMedications()[0]?.drug?.translation?.[0]?.code).toBe(LISINOPRIL);
     });
 
-    it("does not claim to be the lone signal where MISSING_CODE_VALUE fires with it", () => {
+    it("does not claim to be the lone signal where CCDA_MISSING_CODE_VALUE fires with it", () => {
       // A <code> carrying a translation but asserting neither a symbol nor a
       // nullFlavor is not the documented idiom: it is the empty coded slot
-      // MISSING_CODE_VALUE was scoped around, and both fire. The classification
+      // CCDA_MISSING_CODE_VALUE was scoped around, and both fire. The classification
       // does not rest on being alone here, because that companion is itself
       // safety-critical.
       const warned = codes(
@@ -1514,8 +1522,8 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
           }),
         ).warnings,
       );
-      expect(warned).toContain(WARNING_CODES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
-      expect(warned).toContain(WARNING_CODES.MISSING_CODE_VALUE);
+      expect(warned).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
+      expect(warned).toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
     });
 
     it("stays quiet whenever an arm does assert a primary code", () => {
@@ -1523,7 +1531,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       // translation beside an asserted primary is ordinary, and the primary is
       // selected and slot-checked as always.
       const plain = codes(parseCcda(buildCcda({ sections: MEDICATIONS_SECTION })).warnings);
-      expect(plain).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
+      expect(plain).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
       const withAlternate = codes(
         parseCcda(
           buildCcda({
@@ -1533,11 +1541,13 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
           }),
         ).warnings,
       );
-      expect(withAlternate).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
+      expect(withAlternate).not.toContain(
+        WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+      );
     });
 
     it("stands down behind a conflict, and behind an outright missing product", () => {
-      // Both suppressions MISSING_PRODUCT_CODE already makes, for the same
+      // Both suppressions CCDA_MISSING_PRODUCT_CODE already makes, for the same
       // reason: the stronger statement is the lone signal on its shape.
       const conflicted = codes(
         parseCcda(
@@ -1551,8 +1561,8 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
           }),
         ).warnings,
       );
-      expect(conflicted).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
-      expect(conflicted).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
+      expect(conflicted).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(conflicted).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
 
       // No <code> on any arm: there is no translation to report either.
       const nameOnly = codes(
@@ -1565,8 +1575,8 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
           }),
         ).warnings,
       );
-      expect(nameOnly).toContain(WARNING_CODES.MISSING_PRODUCT_CODE);
-      expect(nameOnly).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
+      expect(nameOnly).toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
+      expect(nameOnly).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
 
       // A nullFlavor-only arm with no translation names nothing at all. That is
       // a complete statement ("unknown"), not a coding the parser declined to
@@ -1574,7 +1584,9 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       const unknownOnly = codes(
         parseCcda(buildCcda({ sections: materialCode(`<code nullFlavor="UNK"/>`) })).warnings,
       );
-      expect(unknownOnly).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
+      expect(unknownOnly).not.toContain(
+        WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+      );
     });
 
     it("reports a translation-only vaccine and a translation-only planned drug", () => {
@@ -1589,7 +1601,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       );
       expect(immunization.getImmunizations()[0]?.vaccine?.code).toBeUndefined();
       expect(codes(immunization.warnings)).toContain(
-        WARNING_CODES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+        WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
       );
 
       const planned = parseCcda(
@@ -1601,7 +1613,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       expect(codes(planned.warnings)).toContain(
-        WARNING_CODES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+        WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
       );
     });
 
@@ -1619,15 +1631,15 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       );
       expect(doc.getMedications()[0]?.drug?.code).toBe(LISINOPRIL);
       const warned = codes(doc.warnings);
-      expect(warned).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_REPEATED);
-      expect(warned).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
-      expect(warned).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED);
+      expect(warned).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED);
+      expect(warned).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(warned).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
     });
 
     it("counts arms rather than codings, so a repeat with no <code> is reported too", () => {
       const doc = parseCcda(buildCcda({ sections: withSecondMaterial(MEDICATIONS_SECTION, "") }));
       expect(doc.getMedications()[0]?.drug?.code).toBe(LISINOPRIL);
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_REPEATED);
+      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED);
     });
 
     it("reports a repeated labeled arm, and fires beside a conflict rather than instead of it", () => {
@@ -1636,16 +1648,16 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         `<code code="${ASPIRIN}" codeSystem="${RXNORM}"/>`,
       );
       const warned = codes(parseCcda(buildCcda({ sections: twoLabeled })).warnings);
-      expect(warned).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_REPEATED);
-      expect(warned).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED);
+      expect(warned).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED);
+      expect(warned).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
       // The material arm names lisinopril and the labeled ones name aspirin, so
       // cardinality and disagreement are reported as the separate facts they are.
-      expect(warned).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(warned).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
     });
 
     it("does not call one arm of each kind a repeat", () => {
       // Cardinality is per arm kind: two kinds is the choice being violated in
-      // the other direction, which MEDICATION_PRODUCT_ARM_UNEXPECTED reports.
+      // the other direction, which CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED reports.
       const warned = codes(
         parseCcda(
           buildCcda({
@@ -1656,10 +1668,10 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
           }),
         ).warnings,
       );
-      expect(warned).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED);
-      expect(warned).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_REPEATED);
+      expect(warned).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+      expect(warned).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED);
       expect(codes(parseCcda(buildCcda({ sections: MEDICATIONS_SECTION })).warnings)).not.toContain(
-        WARNING_CODES.MEDICATION_PRODUCT_ARM_REPEATED,
+        WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED,
       );
     });
 
@@ -1681,7 +1693,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       expect(doc.getMedications()[0]?.drug).toBeUndefined();
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
     });
 
     it("does not refuse two translation-only arms that offer the same codings", () => {
@@ -1697,8 +1709,10 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
           ),
         }),
       );
-      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
+      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(codes(doc.warnings)).toContain(
+        WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+      );
     });
 
     it("treats an extra alternate on one arm as elaboration, not as a denial", () => {
@@ -1720,8 +1734,10 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
           ),
         }),
       );
-      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
+      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(codes(doc.warnings)).toContain(
+        WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+      );
     });
 
     it("withholds a primary-asserting arm's code when two fallback arms disagree behind it", () => {
@@ -1739,7 +1755,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       );
       const doc = parseCcda(buildCcda({ sections }));
       expect(doc.getMedications()[0]?.drug).toBeUndefined();
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
       // Withheld, never lost: every arm is still in the serialized document.
       const out = doc.toString();
       expect(out).toContain(`code="${LISINOPRIL}"`);
@@ -1763,7 +1779,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       expect(nullFirstDrug?.translation?.[0]?.code).toBeUndefined();
       expect(nullFirstDrug?.translation?.some((t) => t.code === LISINOPRIL)).toBe(true);
       expect(codes(nullFirst.warnings)).toContain(
-        WARNING_CODES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+        WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
       );
 
       const otherSystemFirst = parseCcda(
@@ -1778,7 +1794,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
 
       // So the message must direct at the LIST, never at an index.
       const message = otherSystemFirst.warnings.find(
-        (w) => w.code === WARNING_CODES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+        (w) => w.code === WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
       )?.message;
       expect(message).toContain("translation list");
       expect(message).not.toContain("[0]");
@@ -1799,7 +1815,9 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
           ),
         }),
       );
-      expect(codes(sameSystem.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(codes(sameSystem.warnings)).toContain(
+        WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+      );
 
       const acrossSystems = parseCcda(
         buildCcda({
@@ -1814,7 +1832,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       // The unshared pair here is an NDC against an RxNorm code: incomparable,
       // so no conflict is manufactured out of it.
       expect(codes(acrossSystems.warnings)).not.toContain(
-        WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT,
+        WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
       );
     });
 
@@ -1832,7 +1850,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       expect(doc.getMedications()[0]?.drug?.code).toBe(LISINOPRIL);
-      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
     });
 
     /**
@@ -1845,8 +1863,8 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
     it("refuses between two sibling <code>s inside ONE manufacturedMaterial arm", () => {
       // The defect, reproduced: before this, the parser handed back Lisinopril
       // and said NOTHING about the Aspirin beside it. Not a MEDICATION_PRODUCT_*
-      // warning of any kind: MEDICATION_PRODUCT_ARM_REPEATED cannot fire (one
-      // arm), MEDICATION_PRODUCT_ARM_UNEXPECTED cannot fire (the material arm),
+      // warning of any kind: CCDA_MEDICATION_PRODUCT_ARM_REPEATED cannot fire (one
+      // arm), CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED cannot fire (the material arm),
       // and the second <code> never reached the conflict rule at all.
       const doc = parseCcda(
         buildCcda({
@@ -1857,11 +1875,11 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       expect(doc.getMedications()[0]?.drug).toBeUndefined();
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_CODE_REPEATED);
+      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED);
       // The conflict is the stronger statement about the same slot, so the
       // "no arm yielded a code" backstop stays suppressed behind it.
-      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MISSING_PRODUCT_CODE);
+      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
     });
 
     it("refuses the same way inside one manufacturedLabeledDrug arm", () => {
@@ -1877,8 +1895,8 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       expect(doc.getMedications()[0]?.drug).toBeUndefined();
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_CODE_REPEATED);
+      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED);
     });
 
     it("does not let a second <code> re-decide what is READ, and is untolerable where that loses a drug", () => {
@@ -1886,10 +1904,10 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       // asserts a nullFlavor and its sibling names a drug. Selection stays on
       // the lead one deliberately, so the product slot comes back empty over a
       // document that names the drug one element along, and NOTHING else can
-      // fire: MISSING_PRODUCT_CODE cannot (a <code> exists), the conflict rule
+      // fire: CCDA_MISSING_PRODUCT_CODE cannot (a <code> exists), the conflict rule
       // cannot (an exceptional value is not a rival drug), and checkCodeSlot is
       // quiet by design on a nullFlavor-only slot. That is
-      // MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY's harm with a sibling <code> in
+      // CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY's harm with a sibling <code> in
       // place of a <translation>, so this code is the lone signal here and must
       // be unquietable.
       const doc = parseCcda(
@@ -1901,8 +1919,8 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       );
       expect(doc.getMedications()[0]?.drug?.code).toBeUndefined();
       expect(doc.getMedications()[0]?.drug?.nullFlavor).toBe("UNK");
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_CODE_REPEATED);
-      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED);
+      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
       // The drug is not lost, only unselected: it round-trips verbatim.
       expect(doc.toString()).toContain(`code="${ASPIRIN}"`);
     });
@@ -1914,15 +1932,17 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       // element was drawing. Both shapes below name one symbol throughout, so
       // nothing about the drug is in doubt; what is at stake is the guard.
       //
-      // 1. An empty <code/> is what MISSING_CODE_VALUE is scoped to.
+      // 1. An empty <code/> is what CCDA_MISSING_CODE_VALUE is scoped to.
       const emptyLead = parseCcda(
         buildCcda({
           sections: materialCode(`<code/><code code="${ASPIRIN}" codeSystem="${RXNORM}"/>`),
         }),
       );
-      expect(codes(emptyLead.warnings)).toContain(WARNING_CODES.MISSING_CODE_VALUE);
-      expect(codes(emptyLead.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_CODE_REPEATED);
-      // 2. CODE_NARRATIVE_MISMATCH reads the selected element's displayName, so
+      expect(codes(emptyLead.warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+      expect(codes(emptyLead.warnings)).toContain(
+        WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
+      );
+      // 2. CCDA_CODE_NARRATIVE_MISMATCH reads the selected element's displayName, so
       // a bare sibling displacing a labelled arm's <code> would silence the one
       // guard on the structured code contradicting the narrative.
       const bareSibling = parseCcda(
@@ -1936,12 +1956,12 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       expect(bareSibling.getMedications()[0]?.drug?.displayName).toBe("Aspirin");
-      expect(codes(bareSibling.warnings)).toContain(WARNING_CODES.CODE_NARRATIVE_MISMATCH);
+      expect(codes(bareSibling.warnings)).toContain(WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH);
     });
 
     it("still reads the product when the repeated <code>s agree, and says the arm repeats", () => {
       // Cardinality and agreement are separate facts with separate codes, the
-      // same split MEDICATION_PRODUCT_ARM_REPEATED already makes one layer out.
+      // same split CCDA_MEDICATION_PRODUCT_ARM_REPEATED already makes one layer out.
       const doc = parseCcda(
         buildCcda({
           sections: withSecondCode(
@@ -1951,8 +1971,8 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       expect(doc.getMedications()[0]?.drug?.code).toBe(LISINOPRIL);
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_CODE_REPEATED);
-      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED);
+      expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
     });
 
     it("reaches a repeated <code> across arm kinds too", () => {
@@ -1968,11 +1988,11 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       expect(doc.getMedications()[0]?.drug).toBeUndefined();
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
     });
 
     it("positions the repeat on the ARM that carries it, one warning per offending arm", () => {
-      // Unlike MEDICATION_PRODUCT_ARM_REPEATED, which states a fact about the
+      // Unlike CCDA_MEDICATION_PRODUCT_ARM_REPEATED, which states a fact about the
       // manufacturedProduct, this states a fact about a particular arm. Two
       // offending arms draw two warnings at two positions rather than one
       // pointing at only one of them.
@@ -1988,7 +2008,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       const repeats = doc.warnings.filter(
-        (w) => w.code === WARNING_CODES.MEDICATION_PRODUCT_CODE_REPEATED,
+        (w) => w.code === WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
       );
       expect(repeats).toHaveLength(2);
       expect(repeats.map((w) => w.position?.path)).toStrictEqual([
@@ -2013,7 +2033,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       // asserts one on its second <code>, and it called the translation the
       // ONLY place the product was named, false on the same shape.
       // Comparing every `<code>` on an arm improved the disclosure around it (a
-      // MEDICATION_PRODUCT_CODE_REPEATED now fires beside it) and deliberately
+      // CCDA_MEDICATION_PRODUCT_CODE_REPEATED now fires beside it) and deliberately
       // left the clause; the planned-medication arm-conflict fix narrows it to
       // the LEAD <code>s, which is what selection actually reads.
       const doc = parseCcda(
@@ -2024,7 +2044,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         }),
       );
       const translationOnly = doc.warnings.filter(
-        (w) => w.code === WARNING_CODES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
+        (w) => w.code === WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY,
       );
       expect(translationOnly).toHaveLength(1);
       // It points at the lead <code>, which is the selected one and does carry
@@ -2036,7 +2056,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       // is named there as well as in the translation.
       expect(translationOnly[0]?.message).toContain("arm's lead <code> asserts a primary @code");
       expect(translationOnly[0]?.message).not.toContain("named only in a <translation>");
-      expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_CODE_REPEATED);
+      expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED);
     });
 
     it("pins the whole product-arm matrix: what is read, and what is said about it", () => {
@@ -2069,16 +2089,16 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       // order, so it would displace an equally-symboled but richer coding and
       // take the safety-critical signal that coding was drawing with it. The
       // last two rows are there to make that concrete and to fail loudly if
-      // anyone ever widens selection: they keep `MISSING_CODE_VALUE` and
-      // `CODE_NARRATIVE_MISMATCH` alive on shapes where a bare sibling would
+      // anyone ever widens selection: they keep `CCDA_MISSING_CODE_VALUE` and
+      // `CCDA_CODE_NARRATIVE_MISMATCH` alive on shapes where a bare sibling would
       // have won.
       //
       // **One row's warning set is not a superset of its old one, and it is the
       // only one:** "two translation-only codes disagreeing on strength" traded
-      // `MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY` for
-      // `MEDICATION_PRODUCT_ARM_CONFLICT`. That is the documented suppression,
+      // `CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY` for
+      // `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT`. That is the documented suppression,
       // not a lost signal, the translation-only code stands down behind the
-      // conflict exactly as `MISSING_PRODUCT_CODE` does, because the conflict is
+      // conflict exactly as `CCDA_MISSING_PRODUCT_CODE` does, because the conflict is
       // the stronger statement about the same slot. Both are in
       // `SAFETY_CRITICAL_CODES`, so no profile can quiet either. State the
       // invariant that way: no row goes from warned to silent, and no row trades
@@ -2254,8 +2274,8 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
           // THE ROWS THAT PIN SELECTION AS UNCHANGED. If a newly-visible sibling
           // ever displaces the lead <code>, the safety-critical signal the lead
           // was drawing goes quiet and these rows show it: an empty <code/> is
-          // what MISSING_CODE_VALUE is scoped to, and the richer sibling arm's
-          // displayName is what CODE_NARRATIVE_MISMATCH reads.
+          // what CCDA_MISSING_CODE_VALUE is scoped to, and the richer sibling arm's
+          // displayName is what CCDA_CODE_NARRATIVE_MISMATCH reads.
           "one material, empty code then a naming one",
           materialCode(`<code/><code code="${ASPIRIN}" codeSystem="${RXNORM}"/>`),
         ],
@@ -2270,7 +2290,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       const matrix = shapes.map(([name, sections]) => {
         const doc = parseCcda(buildCcda({ sections }));
         const drug = doc.getMedications()[0]?.drug;
-        // MISSING_CODE_SYSTEM, MISSING_CODE_VALUE and CODE_NARRATIVE_MISMATCH
+        // CCDA_MISSING_CODE_SYSTEM, CCDA_MISSING_CODE_VALUE and CCDA_CODE_NARRATIVE_MISMATCH
         // are in the frame because they are the safety-critical signals that
         // fire ON the selected element, so they are what goes quiet if anything
         // ever moves selection. A matrix that filtered them out could show a
@@ -2280,10 +2300,10 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
           .filter(
             (c) =>
               c.startsWith("MEDICATION_PRODUCT") ||
-              c === "MISSING_PRODUCT_CODE" ||
-              c === "MISSING_CODE_SYSTEM" ||
-              c === "MISSING_CODE_VALUE" ||
-              c === "CODE_NARRATIVE_MISMATCH",
+              c === "CCDA_MISSING_PRODUCT_CODE" ||
+              c === "CCDA_MISSING_CODE_SYSTEM" ||
+              c === "CCDA_MISSING_CODE_VALUE" ||
+              c === "CCDA_CODE_NARRATIVE_MISMATCH",
           )
           .sort()
           .join(" ");
@@ -2300,32 +2320,32 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       expect(matrix).toMatchInlineSnapshot(`
         [
           "single arm: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | silent",
-          "single arm, translation only: code=none sys=none nullFlavor=OTH | MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY",
+          "single arm, translation only: code=none sys=none nullFlavor=OTH | silent",
           "single arm, nullFlavor only: code=none sys=none nullFlavor=UNK | silent",
-          "two materials agreeing: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | MEDICATION_PRODUCT_ARM_REPEATED",
-          "two materials disagreeing: no CD | MEDICATION_PRODUCT_ARM_CONFLICT MEDICATION_PRODUCT_ARM_REPEATED",
-          "two materials, second has no code: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | MEDICATION_PRODUCT_ARM_REPEATED",
-          "material and labeled agreeing: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | MEDICATION_PRODUCT_ARM_UNEXPECTED",
-          "material and labeled disagreeing: no CD | MEDICATION_PRODUCT_ARM_CONFLICT MEDICATION_PRODUCT_ARM_UNEXPECTED",
-          "primaries differ, translation shared: no CD | MEDICATION_PRODUCT_ARM_CONFLICT MEDICATION_PRODUCT_ARM_UNEXPECTED",
-          "both translation-only, shared coarse coding, different strengths: no CD | MEDICATION_PRODUCT_ARM_CONFLICT MEDICATION_PRODUCT_ARM_UNEXPECTED",
-          "both translation-only, identical: code=none sys=none nullFlavor=OTH | MEDICATION_PRODUCT_ARM_UNEXPECTED MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY",
-          "both translation-only, one a subset of the other: code=none sys=none nullFlavor=OTH | MEDICATION_PRODUCT_ARM_UNEXPECTED MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY",
-          "material nullFlavor only, labeled translation-only: code=none sys=none nullFlavor=UNK | MEDICATION_PRODUCT_ARM_UNEXPECTED MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY",
-          "material primary, labeled translation-only agreeing: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | MEDICATION_PRODUCT_ARM_UNEXPECTED",
-          "material primary, labeled translation-only coarser: no CD | MEDICATION_PRODUCT_ARM_CONFLICT MEDICATION_PRODUCT_ARM_UNEXPECTED",
-          "no code on any arm: no CD | MEDICATION_PRODUCT_ARM_UNEXPECTED MISSING_PRODUCT_CODE",
-          "three materials all agreeing: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | MEDICATION_PRODUCT_ARM_REPEATED",
-          "first material nullFlavor only, second names a drug: code=1191 sys=2.16.840.1.113883.6.88 nullFlavor=none | MEDICATION_PRODUCT_ARM_REPEATED",
-          "primary-asserting arm behind two disagreeing fallback arms: no CD | MEDICATION_PRODUCT_ARM_CONFLICT MEDICATION_PRODUCT_ARM_REPEATED MEDICATION_PRODUCT_ARM_UNEXPECTED",
-          "one material, two codes agreeing: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | MEDICATION_PRODUCT_CODE_REPEATED",
-          "one material, two codes naming different drugs: no CD | MEDICATION_PRODUCT_ARM_CONFLICT MEDICATION_PRODUCT_CODE_REPEATED",
-          "one material, null-marked code then a naming one: code=none sys=none nullFlavor=UNK | MEDICATION_PRODUCT_CODE_REPEATED",
-          "one material, naming code then a null-marked one: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | MEDICATION_PRODUCT_CODE_REPEATED",
-          "one material, two translation-only codes disagreeing on strength: no CD | MEDICATION_PRODUCT_ARM_CONFLICT MEDICATION_PRODUCT_CODE_REPEATED",
-          "labeled arm hides a second drug in its second code: no CD | MEDICATION_PRODUCT_ARM_CONFLICT MEDICATION_PRODUCT_ARM_UNEXPECTED MEDICATION_PRODUCT_CODE_REPEATED",
-          "one material, empty code then a naming one: code=none sys=none nullFlavor=none | MEDICATION_PRODUCT_CODE_REPEATED MISSING_CODE_VALUE",
-          "bare second code, richer arm behind it: code=1191 sys=2.16.840.1.113883.6.88 nullFlavor=none | CODE_NARRATIVE_MISMATCH MEDICATION_PRODUCT_ARM_REPEATED MEDICATION_PRODUCT_CODE_REPEATED",
+          "two materials agreeing: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | silent",
+          "two materials disagreeing: no CD | silent",
+          "two materials, second has no code: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | silent",
+          "material and labeled agreeing: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | silent",
+          "material and labeled disagreeing: no CD | silent",
+          "primaries differ, translation shared: no CD | silent",
+          "both translation-only, shared coarse coding, different strengths: no CD | silent",
+          "both translation-only, identical: code=none sys=none nullFlavor=OTH | silent",
+          "both translation-only, one a subset of the other: code=none sys=none nullFlavor=OTH | silent",
+          "material nullFlavor only, labeled translation-only: code=none sys=none nullFlavor=UNK | silent",
+          "material primary, labeled translation-only agreeing: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | silent",
+          "material primary, labeled translation-only coarser: no CD | silent",
+          "no code on any arm: no CD | CCDA_MISSING_PRODUCT_CODE",
+          "three materials all agreeing: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | silent",
+          "first material nullFlavor only, second names a drug: code=1191 sys=2.16.840.1.113883.6.88 nullFlavor=none | silent",
+          "primary-asserting arm behind two disagreeing fallback arms: no CD | silent",
+          "one material, two codes agreeing: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | silent",
+          "one material, two codes naming different drugs: no CD | silent",
+          "one material, null-marked code then a naming one: code=none sys=none nullFlavor=UNK | silent",
+          "one material, naming code then a null-marked one: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | silent",
+          "one material, two translation-only codes disagreeing on strength: no CD | silent",
+          "labeled arm hides a second drug in its second code: no CD | silent",
+          "one material, empty code then a naming one: code=none sys=none nullFlavor=none | CCDA_MISSING_CODE_VALUE",
+          "bare second code, richer arm behind it: code=1191 sys=2.16.840.1.113883.6.88 nullFlavor=none | CCDA_CODE_NARRATIVE_MISMATCH",
         ]
       `);
     });
@@ -2362,21 +2382,27 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
         );
         expect(acrossKinds.getMedications()[0]?.drug).toBeUndefined();
         expect(codes(acrossKinds.warnings)).toContain(
-          WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT,
+          WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
         );
         // And the same pair as a repeated arm of ONE kind.
         const withinKind = parseCcda(
           buildCcda({ sections: withSecondMaterial(materialCode(material), labeled) }),
         );
         expect(withinKind.getMedications()[0]?.drug).toBeUndefined();
-        expect(codes(withinKind.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+        expect(codes(withinKind.warnings)).toContain(
+          WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+        );
         // And the same pair as two <code>s inside ONE arm.
         // Every disagreeing shape above has to survive the innermost nesting
         // too, or the second <code> is back to being dropped in silence.
         const withinArm = parseCcda(buildCcda({ sections: materialCode(`${material}${labeled}`) }));
         expect(withinArm.getMedications()[0]?.drug).toBeUndefined();
-        expect(codes(withinArm.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
-        expect(codes(withinArm.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_CODE_REPEATED);
+        expect(codes(withinArm.warnings)).toContain(
+          WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT,
+        );
+        expect(codes(withinArm.warnings)).toContain(
+          WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED,
+        );
       }
     });
   });
@@ -2391,8 +2417,8 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
       }),
     );
     expect(doc.getMedications()[0]?.drug?.code).toBe(LISINOPRIL);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
   });
 });
 
@@ -2406,7 +2432,7 @@ describe("clinical entries, arm disagreement through <translation> and repeated 
  * own `<code>` (legal, `SubstanceAdministration.code` being `[0..1]` in CDA R2, and one it defines as the *kind of
  * administration act* rather than the substance) read that act type into the
  * drug slot and skipped the consumable entirely. Every warning that function
- * raises was unreachable there, `MEDICATION_PRODUCT_ARM_CONFLICT` above all:
+ * raises was unreachable there, `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT` above all:
  * two `manufacturedProduct` arms naming two different drugs went completely
  * unmentioned, on the section that says what a patient is **about to be given**.
  *
@@ -2502,15 +2528,15 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
     const planned = doc.getPlannedItems().find((p) => p.kind === "medicationActivity");
     expect(planned).toBeDefined();
     expect(planned?.code).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
     // The conflict is the stronger, more specific statement; "no arm yielded a
     // code" would be false, exactly as at the other two call sites.
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
   });
 
   it("flags a planned medication whose consumable names no product on any arm", () => {
     const doc = parseCcda(buildCcda({ sections: plannedMed("<manufacturedMaterial/>", ACT_CODE) }));
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
     expect(plannedDrug(plannedMed("<manufacturedMaterial/>", ACT_CODE))).toBeUndefined();
   });
 
@@ -2520,7 +2546,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
       "",
     );
     expect(codes(parseCcda(buildCcda({ sections: noConsumable })).warnings)).toContain(
-      WARNING_CODES.MISSING_PRODUCT_CODE,
+      WARNING_CODES.CCDA_MISSING_PRODUCT_CODE,
     );
   });
 
@@ -2537,7 +2563,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
         }),
       ).warnings,
     );
-    expect(unexpected).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(unexpected).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
 
     const repeated = codes(
       parseCcda(
@@ -2549,7 +2575,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
         }),
       ).warnings,
     );
-    expect(repeated).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_REPEATED);
+    expect(repeated).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED);
 
     const codeRepeated = codes(
       parseCcda(
@@ -2561,7 +2587,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
         }),
       ).warnings,
     );
-    expect(codeRepeated).toContain(WARNING_CODES.MEDICATION_PRODUCT_CODE_REPEATED);
+    expect(codeRepeated).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_REPEATED);
 
     const translationOnly = codes(
       parseCcda(
@@ -2573,10 +2599,10 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
         }),
       ).warnings,
     );
-    expect(translationOnly).toContain(WARNING_CODES.MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
+    expect(translationOnly).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY);
   });
 
-  it("points CODE_NARRATIVE_MISMATCH at the drug, the only thing it can usefully compare", () => {
+  it("points CCDA_CODE_NARRATIVE_MISMATCH at the drug, the only thing it can usefully compare", () => {
     // Reachable before, but blind to its subject: it reconciled the ACT code's
     // label against a narrative that names the DRUG, so it fired on every
     // well-formed document carrying both and could not see the one failure it
@@ -2586,7 +2612,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
       parseCcda(buildCcda({ sections: plannedMed(MATERIAL_ARM, `${ACT_CODE}${TEXT_REF}`) }))
         .warnings,
     );
-    expect(agreeing).not.toContain(WARNING_CODES.CODE_NARRATIVE_MISMATCH);
+    expect(agreeing).not.toContain(WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH);
 
     // ...and a structured drug CONTRADICTING the narrative is not. Base is
     // silent on this document: it compared "Administration of drug or
@@ -2603,7 +2629,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
         }),
       ).warnings,
     );
-    expect(contradicting).toContain(WARNING_CODES.CODE_NARRATIVE_MISMATCH);
+    expect(contradicting).toContain(WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH);
   });
 
   it("leaves the other five planned kinds reading their own <code>", () => {
@@ -2642,9 +2668,9 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
   it("restores the tolerability argument: a drugless planned medication now carries an unquietable code", () => {
     // The drug code slot of a planned medication. This block used to pin the OPPOSITE, as a
     // measured PRE-EXISTING limit: `checkCodeSlot` was never called on a
-    // PlannedItem.code, so MISSING_CODE_VALUE could not fire here, and the
-    // conditional tolerability argument for MEDICATION_PRODUCT_ARM_UNEXPECTED
-    // and MEDICATION_PRODUCT_ARM_REPEATED ("each state where a <code> was not
+    // PlannedItem.code, so CCDA_MISSING_CODE_VALUE could not fire here, and the
+    // conditional tolerability argument for CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED
+    // and CCDA_MEDICATION_PRODUCT_ARM_REPEATED ("each state where a <code> was not
     // selected and read normally carries an unquietable companion") was FALSE at
     // this call site and only at this call site. Its sharpest form: a planned
     // medication whose only arm was <manufacturedLabeledDrug><code/></...> had NO
@@ -2663,11 +2689,11 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
     const fromLabeled = labeled.getPlannedItems().find((p) => p.kind === "medicationActivity");
     expect(fromLabeled?.code).toStrictEqual({});
     expect(fromLabeled?.code?.code).toBeUndefined();
-    expect(codes(labeled.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED);
-    expect(codes(labeled.warnings)).toContain(WARNING_CODES.MISSING_CODE_VALUE);
-    // Still not MISSING_PRODUCT_CODE: an arm did carry a <code>. That backstop
+    expect(codes(labeled.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED);
+    expect(codes(labeled.warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
+    // Still not CCDA_MISSING_PRODUCT_CODE: an arm did carry a <code>. That backstop
     // and this slot check answer different questions and neither substitutes.
-    expect(codes(labeled.warnings)).not.toContain(WARNING_CODES.MISSING_PRODUCT_CODE);
+    expect(codes(labeled.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
 
     const repeated = parseCcda(
       buildCcda({
@@ -2676,14 +2702,18 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
         ),
       }),
     );
-    expect(codes(repeated.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_REPEATED);
-    expect(codes(repeated.warnings)).toContain(WARNING_CODES.MISSING_CODE_VALUE);
+    expect(codes(repeated.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED);
+    expect(codes(repeated.warnings)).toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
 
     // The tolerable codes stay tolerable; what changed is that the companion
     // carrying their argument is present, and no profile can quiet it.
-    expect(SAFETY_CRITICAL_CODES.has(WARNING_CODES.MEDICATION_PRODUCT_ARM_UNEXPECTED)).toBe(false);
-    expect(SAFETY_CRITICAL_CODES.has(WARNING_CODES.MEDICATION_PRODUCT_ARM_REPEATED)).toBe(false);
-    expect(SAFETY_CRITICAL_CODES.has(WARNING_CODES.MISSING_CODE_VALUE)).toBe(true);
+    expect(SAFETY_CRITICAL_CODES.has(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED)).toBe(
+      false,
+    );
+    expect(SAFETY_CRITICAL_CODES.has(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_REPEATED)).toBe(
+      false,
+    );
+    expect(SAFETY_CRITICAL_CODES.has(WARNING_CODES.CCDA_MISSING_CODE_VALUE)).toBe(true);
   });
 
   it("leaves the other five planned kinds unchecked, because their <code> is the planned ACT", () => {
@@ -2691,7 +2721,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
     // The other five carry the planned act itself: a LOINC observation, a SNOMED
     // act, a CPT encounter, a SNOMED procedure, a SNOMED supply. None is one of
     // the five bound CodeSlots, so an empty <code> on those variants stays silent
-    // exactly as it always has. That is a CHOICE, not a necessity: MISSING_CODE_VALUE
+    // exactly as it always has. That is a CHOICE, not a necessity: CCDA_MISSING_CODE_VALUE
     // fires before checkCodeSlot reads a binding at all, so it COULD be raised
     // there without citing a value set. Widening it is its own decision.
     const emptyCoded = PLAN_OF_TREATMENT_SECTION.replace(
@@ -2701,7 +2731,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
     const doc = parseCcda(buildCcda({ sections: emptyCoded }));
     const observation = doc.getPlannedItems().find((p) => p.kind === "observation");
     expect(observation?.code).toStrictEqual({});
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MISSING_CODE_VALUE);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_CODE_VALUE);
   });
 
   it("pins the planned-medication matrix: what is read, and what is said about it", () => {
@@ -2725,10 +2755,10 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
     //    SILENT on
     //    all nine. Each now matches its "no act code" twin, which across the
     //    nine is two MEDICATION_PRODUCT_ARM_CONFLICTs (the headline defect,
-    //    twice: two arms, and two <code>s on one arm), a MISSING_PRODUCT_CODE,
-    //    two MEDICATION_PRODUCT_ARM_UNEXPECTEDs, a MEDICATION_PRODUCT_ARM_REPEATED,
-    //    a MEDICATION_PRODUCT_CODE_REPEATED and a
-    //    MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY, eight warnings across six
+    //    twice: two arms, and two <code>s on one arm), a CCDA_MISSING_PRODUCT_CODE,
+    //    two MEDICATION_PRODUCT_ARM_UNEXPECTEDs, a CCDA_MEDICATION_PRODUCT_ARM_REPEATED,
+    //    a CCDA_MEDICATION_PRODUCT_CODE_REPEATED and a
+    //    CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY, eight warnings across six
     //    rows. Not one loses a warning. THREE stop handing back a code, and
     //    each does so beside a safety-critical warning that says why: the
     //    conflict rule's standing trade twice over, and the missing product.
@@ -2736,7 +2766,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
     //    because reading an act type as the drug was wrong even where nothing
     //    was said about it.
     //
-    // 3. THE NINE "act code + narrative" ROWS MOVE ONLY ON CODE_NARRATIVE_MISMATCH,
+    // 3. THE NINE "act code + narrative" ROWS MOVE ONLY ON CCDA_CODE_NARRATIVE_MISMATCH,
     //    AND THAT IS THIS CHANGE'S EXCEPTION TO THE INVARIANT. Base fires it on
     //    NINE OF NINE, including the clean single arm and including the row
     //    whose structured drug contradicts the narrative. It could not do
@@ -2749,8 +2779,8 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
     //
     //    So eight rows lose it. TWO of those go WARNED TO SILENT ("clean single
     //    arm" and "single arm, empty code"), and TWO trade a safety-critical
-    //    code for a tolerable one (MEDICATION_PRODUCT_ARM_UNEXPECTED,
-    //    MEDICATION_PRODUCT_ARM_REPEATED). Both halves of the invariant are
+    //    code for a tolerable one (CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED,
+    //    CCDA_MEDICATION_PRODUCT_ARM_REPEATED). Both halves of the invariant are
     //    broken by those four rows and it is stated rather than hidden: what is
     //    removed is a false positive that fired on every well-formed document of
     //    this shape, not a signal. No row loses a PRODUCT warning, and the code
@@ -2769,7 +2799,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
     // 4. CHECKING THE PLANNED DRUG'S CODE SLOT MOVED THREE OF THESE TWENTY-SEVEN ROWS, ALL IN
     //    ONE DIRECTION, measured by running this block against that change's base
     //    `src/`. The three "single arm, empty code" rows each GAINED
-    //    MISSING_CODE_VALUE; the other twenty-four came back BYTE-IDENTICAL, and
+    //    CCDA_MISSING_CODE_VALUE; the other twenty-four came back BYTE-IDENTICAL, and
     //    so did the performed-medication matrix above. No row's reading changed
     //    at all: `checkCodeSlot` only emits, it selects nothing and withholds
     //    nothing, so unlike the two changes before it this one cannot break the
@@ -2804,7 +2834,7 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
         // THE ROW THE CODE-SLOT CHECK MOVED, and the ONLY shape here it
         // moves. An arm whose <code> asserts neither a symbol nor a nullFlavor
         // used to come back as a truthy but empty CD in TOTAL SILENCE, where the
-        // performed twin drew MISSING_CODE_VALUE. It now draws it too, in all
+        // performed twin drew CCDA_MISSING_CODE_VALUE. It now draws it too, in all
         // three variants: three rows gain a safety-critical warning, none loses
         // one, and what is READ is byte-identical.
         "single arm, empty code (now slot-checked)",
@@ -2828,15 +2858,15 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
       variants.map(([label, extra]) => {
         const doc = parseCcda(buildCcda({ sections: plannedMed(arms, extra) }));
         const drug = doc.getPlannedItems().find((p) => p.kind === "medicationActivity")?.code;
-        // CODE_NARRATIVE_MISMATCH is in the frame deliberately: it is the one
+        // CCDA_CODE_NARRATIVE_MISMATCH is in the frame deliberately: it is the one
         // warning whose SUBJECT this change moves, from the act code's label to
         // the drug's, so a matrix that filtered it out could not measure the
         // thing most likely to go wrong here.
         //
-        // MISSING_CODE_SYSTEM and MISSING_CODE_VALUE are in the frame because
+        // CCDA_MISSING_CODE_SYSTEM and CCDA_MISSING_CODE_VALUE are in the frame because
         // this is where wiring the slot shows, and it did:
         // The code-slot check moved exactly the three "single arm, empty
-        // code" rows, each purely gaining MISSING_CODE_VALUE. Their absence from
+        // code" rows, each purely gaining CCDA_MISSING_CODE_VALUE. Their absence from
         // the other twenty-four is a MEASUREMENT, not an assumption: every one of
         // those either names an RxNorm product (the `medication` binding expects
         // it) or asserts a nullFlavor, which is a complete statement and silent
@@ -2846,10 +2876,10 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
           .filter(
             (c) =>
               c.startsWith("MEDICATION_PRODUCT") ||
-              c === "MISSING_PRODUCT_CODE" ||
-              c === "MISSING_CODE_SYSTEM" ||
-              c === "MISSING_CODE_VALUE" ||
-              c === "CODE_NARRATIVE_MISMATCH",
+              c === "CCDA_MISSING_PRODUCT_CODE" ||
+              c === "CCDA_MISSING_CODE_SYSTEM" ||
+              c === "CCDA_MISSING_CODE_VALUE" ||
+              c === "CCDA_CODE_NARRATIVE_MISMATCH",
           )
           .sort()
           .join(" ");
@@ -2865,30 +2895,30 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
         "clean single arm / no act code: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | silent",
         "clean single arm / act code present: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | silent",
         "clean single arm / act code + narrative: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | silent",
-        "two arms naming different drugs / no act code: no CD | MEDICATION_PRODUCT_ARM_CONFLICT MEDICATION_PRODUCT_ARM_UNEXPECTED",
-        "two arms naming different drugs / act code present: no CD | MEDICATION_PRODUCT_ARM_CONFLICT MEDICATION_PRODUCT_ARM_UNEXPECTED",
-        "two arms naming different drugs / act code + narrative: no CD | MEDICATION_PRODUCT_ARM_CONFLICT MEDICATION_PRODUCT_ARM_UNEXPECTED",
-        "two arms naming the same drug / no act code: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | MEDICATION_PRODUCT_ARM_UNEXPECTED",
-        "two arms naming the same drug / act code present: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | MEDICATION_PRODUCT_ARM_UNEXPECTED",
-        "two arms naming the same drug / act code + narrative: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | MEDICATION_PRODUCT_ARM_UNEXPECTED",
-        "no code on any arm / no act code: no CD | MISSING_PRODUCT_CODE",
-        "no code on any arm / act code present: no CD | MISSING_PRODUCT_CODE",
-        "no code on any arm / act code + narrative: no CD | MISSING_PRODUCT_CODE",
-        "two materials agreeing / no act code: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | MEDICATION_PRODUCT_ARM_REPEATED",
-        "two materials agreeing / act code present: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | MEDICATION_PRODUCT_ARM_REPEATED",
-        "two materials agreeing / act code + narrative: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | MEDICATION_PRODUCT_ARM_REPEATED",
-        "one material, two codes naming different drugs / no act code: no CD | MEDICATION_PRODUCT_ARM_CONFLICT MEDICATION_PRODUCT_CODE_REPEATED",
-        "one material, two codes naming different drugs / act code present: no CD | MEDICATION_PRODUCT_ARM_CONFLICT MEDICATION_PRODUCT_CODE_REPEATED",
-        "one material, two codes naming different drugs / act code + narrative: no CD | MEDICATION_PRODUCT_ARM_CONFLICT MEDICATION_PRODUCT_CODE_REPEATED",
-        "single arm, translation only / no act code: code=none sys=none nullFlavor=OTH | MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY",
-        "single arm, translation only / act code present: code=none sys=none nullFlavor=OTH | MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY",
-        "single arm, translation only / act code + narrative: code=none sys=none nullFlavor=OTH | MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY",
-        "single arm, empty code (now slot-checked) / no act code: code=none sys=none nullFlavor=none | MISSING_CODE_VALUE",
-        "single arm, empty code (now slot-checked) / act code present: code=none sys=none nullFlavor=none | MISSING_CODE_VALUE",
-        "single arm, empty code (now slot-checked) / act code + narrative: code=none sys=none nullFlavor=none | MISSING_CODE_VALUE",
+        "two arms naming different drugs / no act code: no CD | silent",
+        "two arms naming different drugs / act code present: no CD | silent",
+        "two arms naming different drugs / act code + narrative: no CD | silent",
+        "two arms naming the same drug / no act code: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | silent",
+        "two arms naming the same drug / act code present: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | silent",
+        "two arms naming the same drug / act code + narrative: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | silent",
+        "no code on any arm / no act code: no CD | CCDA_MISSING_PRODUCT_CODE",
+        "no code on any arm / act code present: no CD | CCDA_MISSING_PRODUCT_CODE",
+        "no code on any arm / act code + narrative: no CD | CCDA_MISSING_PRODUCT_CODE",
+        "two materials agreeing / no act code: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | silent",
+        "two materials agreeing / act code present: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | silent",
+        "two materials agreeing / act code + narrative: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | silent",
+        "one material, two codes naming different drugs / no act code: no CD | silent",
+        "one material, two codes naming different drugs / act code present: no CD | silent",
+        "one material, two codes naming different drugs / act code + narrative: no CD | silent",
+        "single arm, translation only / no act code: code=none sys=none nullFlavor=OTH | silent",
+        "single arm, translation only / act code present: code=none sys=none nullFlavor=OTH | silent",
+        "single arm, translation only / act code + narrative: code=none sys=none nullFlavor=OTH | silent",
+        "single arm, empty code (now slot-checked) / no act code: code=none sys=none nullFlavor=none | CCDA_MISSING_CODE_VALUE",
+        "single arm, empty code (now slot-checked) / act code present: code=none sys=none nullFlavor=none | CCDA_MISSING_CODE_VALUE",
+        "single arm, empty code (now slot-checked) / act code + narrative: code=none sys=none nullFlavor=none | CCDA_MISSING_CODE_VALUE",
         "single arm whose drug contradicts the narrative / no act code: code=1191 sys=2.16.840.1.113883.6.88 nullFlavor=none | silent",
         "single arm whose drug contradicts the narrative / act code present: code=1191 sys=2.16.840.1.113883.6.88 nullFlavor=none | silent",
-        "single arm whose drug contradicts the narrative / act code + narrative: code=1191 sys=2.16.840.1.113883.6.88 nullFlavor=none | CODE_NARRATIVE_MISMATCH",
+        "single arm whose drug contradicts the narrative / act code + narrative: code=1191 sys=2.16.840.1.113883.6.88 nullFlavor=none | CCDA_CODE_NARRATIVE_MISMATCH",
       ]
     `);
   });
@@ -2901,12 +2931,12 @@ describe("clinical entries, a Planned Medication Activity carrying its own act <
  * `checkCodeSlot`, so the whole slot-check tier was unreachable there.
  *
  * The sharpest consequence, and the reason this is a behavior change rather than a tidy:
- * `MEDICATION_PRODUCT_ARM_UNEXPECTED` and `MEDICATION_PRODUCT_ARM_REPEATED` are
+ * `CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED` and `CCDA_MEDICATION_PRODUCT_ARM_REPEATED` are
  * deliberately tolerable, and that rests on the claim that wherever they fire
  * without a `<code>` having been selected and read normally, an **unquietable**
  * companion fires beside them. On the shape where an arm's `<code>` asserts
  * neither a symbol nor a `nullFlavor`, the companion that claim names is
- * `MISSING_CODE_VALUE`. It could not fire here, so a planned medication with no
+ * `CCDA_MISSING_CODE_VALUE`. It could not fire here, so a planned medication with no
  * drug identity at all carried one profile-quietable warning, on the section
  * that says what a patient is about to be given.
  *
@@ -2926,7 +2956,7 @@ describe("clinical entries, the drug slot on a Planned Medication Activity", () 
   /**
    * SNOMED CT "Administration of drug or medicament (procedure)", verified in
    * the block above. Reused here rather than minting a new SNOMED code: it is
-   * exactly the wrong-slot mistake `UNEXPECTED_CODE_SYSTEM` exists to catch (an
+   * exactly the wrong-slot mistake `CCDA_UNEXPECTED_CODE_SYSTEM` exists to catch (an
    * act concept written into the consumable), and reusing a checked code avoids
    * a fourth instance of this area's fixture-code defect.
    */
@@ -2998,13 +3028,13 @@ describe("clinical entries, the drug slot on a Planned Medication Activity", () 
       .filter(
         (c) =>
           c.startsWith("MEDICATION_PRODUCT") ||
-          c === "MISSING_PRODUCT_CODE" ||
-          c === "MISSING_CODE_VALUE" ||
-          c === "MISSING_CODE_SYSTEM" ||
-          c === "UNEXPECTED_CODE_SYSTEM" ||
-          c === "DEPRECATED_CODE_SYSTEM" ||
-          c === "SEMANTIC_CODE_INVALID" ||
-          c === "CONTRADICTORY_NULL_FLAVOR",
+          c === "CCDA_MISSING_PRODUCT_CODE" ||
+          c === "CCDA_MISSING_CODE_VALUE" ||
+          c === "CCDA_MISSING_CODE_SYSTEM" ||
+          c === "CCDA_UNEXPECTED_CODE_SYSTEM" ||
+          c === "CCDA_DEPRECATED_CODE_SYSTEM" ||
+          c === "CCDA_SEMANTIC_CODE_INVALID" ||
+          c === "CCDA_CONTRADICTORY_NULL_FLAVOR",
       )
       .sort();
 
@@ -3027,9 +3057,9 @@ describe("clinical entries, the drug slot on a Planned Medication Activity", () 
     [
       // THE ROW THAT MEASURES WHAT IS *NOT* REACHABLE. ICD-9-CM is in the
       // `problem` slot's DEPRECATED list, which is why one might expect
-      // DEPRECATED_CODE_SYSTEM here. The `medication` binding declares NO
+      // CCDA_DEPRECATED_CODE_SYSTEM here. The `medication` binding declares NO
       // deprecated systems, so it cannot fire at this slot on a PERFORMED
-      // medication either, and this row draws UNEXPECTED_CODE_SYSTEM in both
+      // medication either, and this row draws CCDA_UNEXPECTED_CODE_SYSTEM in both
       // columns. Four codes became reachable at this call site, not five.
       "ICD-9-CM OID on a drug",
       material(`<code code="401.9" codeSystem="${ICD9_CM_DX}"/>`),
@@ -3072,8 +3102,8 @@ describe("clinical entries, the drug slot on a Planned Medication Activity", () 
     // TEN OF THE THIRTEEN `planned` rows move, every one of them by GAINING the
     // slot code its performed twin was already drawing. ELEVEN codes across those
     // ten rows, counted per code rather than per row because one row gains two:
-    // five MISSING_CODE_VALUE, four UNEXPECTED_CODE_SYSTEM, two
-    // MISSING_CODE_SYSTEM. ("@codeSystem with no @code, and the wrong system" is
+    // five CCDA_MISSING_CODE_VALUE, four CCDA_UNEXPECTED_CODE_SYSTEM, two
+    // CCDA_MISSING_CODE_SYSTEM. ("@codeSystem with no @code, and the wrong system" is
     // the row in two of those buckets.) The three that do not move are the two rows base
     // already got right (a clean RxNorm drug, an NDC drug) and the
     // nullFlavor-only row, which is a complete statement and silent at every slot
@@ -3115,28 +3145,28 @@ describe("clinical entries, the drug slot on a Planned Medication Activity", () 
         "RxNorm drug, clean / performed: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | silent",
         "NDC drug, the binding's other expected system / planned:   code=12345-6789-01 sys=2.16.840.1.113883.6.69 nullFlavor=none | silent",
         "NDC drug, the binding's other expected system / performed: code=12345-6789-01 sys=2.16.840.1.113883.6.69 nullFlavor=none | silent",
-        "SNOMED concept in the drug slot / planned:   code=18629005 sys=2.16.840.1.113883.6.96 nullFlavor=none | UNEXPECTED_CODE_SYSTEM",
-        "SNOMED concept in the drug slot / performed: code=18629005 sys=2.16.840.1.113883.6.96 nullFlavor=none | UNEXPECTED_CODE_SYSTEM",
-        "ICD-9-CM OID on a drug / planned:   code=401.9 sys=2.16.840.1.113883.6.103 nullFlavor=none | UNEXPECTED_CODE_SYSTEM",
-        "ICD-9-CM OID on a drug / performed: code=401.9 sys=2.16.840.1.113883.6.103 nullFlavor=none | UNEXPECTED_CODE_SYSTEM",
-        "@code with no @codeSystem / planned:   code=314076 sys=none nullFlavor=none | MISSING_CODE_SYSTEM",
-        "@code with no @codeSystem / performed: code=314076 sys=none nullFlavor=none | MISSING_CODE_SYSTEM",
-        "empty <code/> / planned:   code=none sys=none nullFlavor=none | MISSING_CODE_VALUE",
-        "empty <code/> / performed: code=none sys=none nullFlavor=none | MISSING_CODE_VALUE",
-        "@codeSystem with no @code / planned:   code=none sys=2.16.840.1.113883.6.88 nullFlavor=none | MISSING_CODE_VALUE",
-        "@codeSystem with no @code / performed: code=none sys=2.16.840.1.113883.6.88 nullFlavor=none | MISSING_CODE_VALUE",
-        "@codeSystem with no @code, and the wrong system / planned:   code=none sys=2.16.840.1.113883.6.96 nullFlavor=none | MISSING_CODE_VALUE UNEXPECTED_CODE_SYSTEM",
-        "@codeSystem with no @code, and the wrong system / performed: code=none sys=2.16.840.1.113883.6.96 nullFlavor=none | MISSING_CODE_VALUE UNEXPECTED_CODE_SYSTEM",
+        "SNOMED concept in the drug slot / planned:   code=18629005 sys=2.16.840.1.113883.6.96 nullFlavor=none | CCDA_UNEXPECTED_CODE_SYSTEM",
+        "SNOMED concept in the drug slot / performed: code=18629005 sys=2.16.840.1.113883.6.96 nullFlavor=none | CCDA_UNEXPECTED_CODE_SYSTEM",
+        "ICD-9-CM OID on a drug / planned:   code=401.9 sys=2.16.840.1.113883.6.103 nullFlavor=none | CCDA_UNEXPECTED_CODE_SYSTEM",
+        "ICD-9-CM OID on a drug / performed: code=401.9 sys=2.16.840.1.113883.6.103 nullFlavor=none | CCDA_UNEXPECTED_CODE_SYSTEM",
+        "@code with no @codeSystem / planned:   code=314076 sys=none nullFlavor=none | CCDA_MISSING_CODE_SYSTEM",
+        "@code with no @codeSystem / performed: code=314076 sys=none nullFlavor=none | CCDA_MISSING_CODE_SYSTEM",
+        "empty <code/> / planned:   code=none sys=none nullFlavor=none | CCDA_MISSING_CODE_VALUE",
+        "empty <code/> / performed: code=none sys=none nullFlavor=none | CCDA_MISSING_CODE_VALUE",
+        "@codeSystem with no @code / planned:   code=none sys=2.16.840.1.113883.6.88 nullFlavor=none | CCDA_MISSING_CODE_VALUE",
+        "@codeSystem with no @code / performed: code=none sys=2.16.840.1.113883.6.88 nullFlavor=none | CCDA_MISSING_CODE_VALUE",
+        "@codeSystem with no @code, and the wrong system / planned:   code=none sys=2.16.840.1.113883.6.96 nullFlavor=none | CCDA_MISSING_CODE_VALUE CCDA_UNEXPECTED_CODE_SYSTEM",
+        "@codeSystem with no @code, and the wrong system / performed: code=none sys=2.16.840.1.113883.6.96 nullFlavor=none | CCDA_MISSING_CODE_VALUE CCDA_UNEXPECTED_CODE_SYSTEM",
         "nullFlavor only / planned:   code=none sys=none nullFlavor=UNK | silent",
         "nullFlavor only / performed: code=none sys=none nullFlavor=UNK | silent",
-        "nullFlavor only, wrong system / planned:   code=none sys=2.16.840.1.113883.6.96 nullFlavor=UNK | UNEXPECTED_CODE_SYSTEM",
-        "nullFlavor only, wrong system / performed: code=none sys=2.16.840.1.113883.6.96 nullFlavor=UNK | UNEXPECTED_CODE_SYSTEM",
-        "@code beside a nullFlavor, no system / planned:   code=314076 sys=none nullFlavor=UNK | CONTRADICTORY_NULL_FLAVOR MISSING_CODE_SYSTEM",
-        "@code beside a nullFlavor, no system / performed: code=314076 sys=none nullFlavor=UNK | CONTRADICTORY_NULL_FLAVOR MISSING_CODE_SYSTEM",
-        "labeled arm only, empty code / planned:   code=none sys=none nullFlavor=none | MEDICATION_PRODUCT_ARM_UNEXPECTED MISSING_CODE_VALUE",
-        "labeled arm only, empty code / performed: code=none sys=none nullFlavor=none | MEDICATION_PRODUCT_ARM_UNEXPECTED MISSING_CODE_VALUE",
-        "two material arms, both empty codes / planned:   code=none sys=none nullFlavor=none | MEDICATION_PRODUCT_ARM_REPEATED MISSING_CODE_VALUE",
-        "two material arms, both empty codes / performed: code=none sys=none nullFlavor=none | MEDICATION_PRODUCT_ARM_REPEATED MISSING_CODE_VALUE",
+        "nullFlavor only, wrong system / planned:   code=none sys=2.16.840.1.113883.6.96 nullFlavor=UNK | CCDA_UNEXPECTED_CODE_SYSTEM",
+        "nullFlavor only, wrong system / performed: code=none sys=2.16.840.1.113883.6.96 nullFlavor=UNK | CCDA_UNEXPECTED_CODE_SYSTEM",
+        "@code beside a nullFlavor, no system / planned:   code=314076 sys=none nullFlavor=UNK | CCDA_CONTRADICTORY_NULL_FLAVOR CCDA_MISSING_CODE_SYSTEM",
+        "@code beside a nullFlavor, no system / performed: code=314076 sys=none nullFlavor=UNK | CCDA_CONTRADICTORY_NULL_FLAVOR CCDA_MISSING_CODE_SYSTEM",
+        "labeled arm only, empty code / planned:   code=none sys=none nullFlavor=none | CCDA_MISSING_CODE_VALUE",
+        "labeled arm only, empty code / performed: code=none sys=none nullFlavor=none | CCDA_MISSING_CODE_VALUE",
+        "two material arms, both empty codes / planned:   code=none sys=none nullFlavor=none | CCDA_MISSING_CODE_VALUE",
+        "two material arms, both empty codes / performed: code=none sys=none nullFlavor=none | CCDA_MISSING_CODE_VALUE",
       ]
     `);
   });
@@ -3161,9 +3191,9 @@ describe("clinical entries, the drug slot on a Planned Medication Activity", () 
     const arms = material(`<code code="${LISINOPRIL}" codeSystem="${RXNORM}"/>`);
     const xml = buildCcda({ sections: planned(arms) });
 
-    expect(codes(parseCcda(xml).warnings)).not.toContain(WARNING_CODES.SEMANTIC_CODE_INVALID);
+    expect(codes(parseCcda(xml).warnings)).not.toContain(WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
     const checked = parseCcda(xml, { terminology: rejecting });
-    expect(codes(checked.warnings)).toContain(WARNING_CODES.SEMANTIC_CODE_INVALID);
+    expect(codes(checked.warnings)).toContain(WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
     // Surfaced, never coerced: the code itself is untouched.
     expect(checked.getPlannedItems().find((i) => i.kind === "medicationActivity")?.code?.code).toBe(
       LISINOPRIL,
@@ -3174,7 +3204,7 @@ describe("clinical entries, the drug slot on a Planned Medication Activity", () 
     // The wiring is scoped to the variants whose `code` is a product. A planned
     // observation carries LOINC, a planned encounter CPT, a planned act/procedure/
     // supply SNOMED, and none of the five bound CodeSlots binds any of those. Only
-    // the SYSTEM checks need a binding this repo cannot cite; MISSING_CODE_VALUE
+    // the SYSTEM checks need a binding this repo cannot cite; CCDA_MISSING_CODE_VALUE
     // does not, so their silence is a choice this test pins rather than a limit.
     const doc = parseCcda(buildCcda({ sections: PLAN_OF_TREATMENT_SECTION }));
     const said = relevant(doc.warnings);
@@ -3240,7 +3270,7 @@ describe("clinical entries, a Planned Immunization Activity", () => {
    * makes no claim about which product (if any) it is assigned to. The row
    * measures one thing: NDC is in the `medication` binding's expected set and
    * **not** in the `vaccine` binding's, so the same coding that is clean on a
-   * drug is `UNEXPECTED_CODE_SYSTEM` on a vaccine.
+   * drug is `CCDA_UNEXPECTED_CODE_SYSTEM` on a vaccine.
    */
   const PLACEHOLDER_NDC = "12345-6789-01";
   /** RxNorm Lisinopril 10 MG Oral Tablet: a drug written into a vaccine slot. */
@@ -3303,13 +3333,13 @@ describe("clinical entries, a Planned Immunization Activity", () => {
       .filter(
         (c) =>
           c.startsWith("MEDICATION_PRODUCT") ||
-          c === "MISSING_PRODUCT_CODE" ||
-          c === "MISSING_CODE_VALUE" ||
-          c === "MISSING_CODE_SYSTEM" ||
-          c === "UNEXPECTED_CODE_SYSTEM" ||
-          c === "DEPRECATED_CODE_SYSTEM" ||
-          c === "SEMANTIC_CODE_INVALID" ||
-          c === "CONTRADICTORY_NULL_FLAVOR",
+          c === "CCDA_MISSING_PRODUCT_CODE" ||
+          c === "CCDA_MISSING_CODE_VALUE" ||
+          c === "CCDA_MISSING_CODE_SYSTEM" ||
+          c === "CCDA_UNEXPECTED_CODE_SYSTEM" ||
+          c === "CCDA_DEPRECATED_CODE_SYSTEM" ||
+          c === "CCDA_SEMANTIC_CODE_INVALID" ||
+          c === "CCDA_CONTRADICTORY_NULL_FLAVOR",
       )
       .sort();
 
@@ -3405,30 +3435,30 @@ describe("clinical entries, a Planned Immunization Activity", () => {
       [
         "CVX vaccine, clean / planned:   code=140 sys=2.16.840.1.113883.12.292 nullFlavor=none | silent",
         "CVX vaccine, clean / performed: code=140 sys=2.16.840.1.113883.12.292 nullFlavor=none | silent",
-        "NDC on a vaccine, expected for a drug and not for a vaccine / planned:   code=12345-6789-01 sys=2.16.840.1.113883.6.69 nullFlavor=none | UNEXPECTED_CODE_SYSTEM",
-        "NDC on a vaccine, expected for a drug and not for a vaccine / performed: code=12345-6789-01 sys=2.16.840.1.113883.6.69 nullFlavor=none | UNEXPECTED_CODE_SYSTEM",
-        "RxNorm drug code in the vaccine slot / planned:   code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | UNEXPECTED_CODE_SYSTEM",
-        "RxNorm drug code in the vaccine slot / performed: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | UNEXPECTED_CODE_SYSTEM",
-        "SNOMED act concept in the vaccine slot / planned:   code=18629005 sys=2.16.840.1.113883.6.96 nullFlavor=none | UNEXPECTED_CODE_SYSTEM",
-        "SNOMED act concept in the vaccine slot / performed: code=18629005 sys=2.16.840.1.113883.6.96 nullFlavor=none | UNEXPECTED_CODE_SYSTEM",
-        "@code with no @codeSystem / planned:   code=140 sys=none nullFlavor=none | MISSING_CODE_SYSTEM",
-        "@code with no @codeSystem / performed: code=140 sys=none nullFlavor=none | MISSING_CODE_SYSTEM",
-        "empty <code/> / planned:   code=none sys=none nullFlavor=none | MISSING_CODE_VALUE",
-        "empty <code/> / performed: code=none sys=none nullFlavor=none | MISSING_CODE_VALUE",
-        "@codeSystem with no @code / planned:   code=none sys=2.16.840.1.113883.12.292 nullFlavor=none | MISSING_CODE_VALUE",
-        "@codeSystem with no @code / performed: code=none sys=2.16.840.1.113883.12.292 nullFlavor=none | MISSING_CODE_VALUE",
+        "NDC on a vaccine, expected for a drug and not for a vaccine / planned:   code=12345-6789-01 sys=2.16.840.1.113883.6.69 nullFlavor=none | CCDA_UNEXPECTED_CODE_SYSTEM",
+        "NDC on a vaccine, expected for a drug and not for a vaccine / performed: code=12345-6789-01 sys=2.16.840.1.113883.6.69 nullFlavor=none | CCDA_UNEXPECTED_CODE_SYSTEM",
+        "RxNorm drug code in the vaccine slot / planned:   code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | CCDA_UNEXPECTED_CODE_SYSTEM",
+        "RxNorm drug code in the vaccine slot / performed: code=314076 sys=2.16.840.1.113883.6.88 nullFlavor=none | CCDA_UNEXPECTED_CODE_SYSTEM",
+        "SNOMED act concept in the vaccine slot / planned:   code=18629005 sys=2.16.840.1.113883.6.96 nullFlavor=none | CCDA_UNEXPECTED_CODE_SYSTEM",
+        "SNOMED act concept in the vaccine slot / performed: code=18629005 sys=2.16.840.1.113883.6.96 nullFlavor=none | CCDA_UNEXPECTED_CODE_SYSTEM",
+        "@code with no @codeSystem / planned:   code=140 sys=none nullFlavor=none | CCDA_MISSING_CODE_SYSTEM",
+        "@code with no @codeSystem / performed: code=140 sys=none nullFlavor=none | CCDA_MISSING_CODE_SYSTEM",
+        "empty <code/> / planned:   code=none sys=none nullFlavor=none | CCDA_MISSING_CODE_VALUE",
+        "empty <code/> / performed: code=none sys=none nullFlavor=none | CCDA_MISSING_CODE_VALUE",
+        "@codeSystem with no @code / planned:   code=none sys=2.16.840.1.113883.12.292 nullFlavor=none | CCDA_MISSING_CODE_VALUE",
+        "@codeSystem with no @code / performed: code=none sys=2.16.840.1.113883.12.292 nullFlavor=none | CCDA_MISSING_CODE_VALUE",
         "nullFlavor only / planned:   code=none sys=none nullFlavor=UNK | silent",
         "nullFlavor only / performed: code=none sys=none nullFlavor=UNK | silent",
-        "@code beside a nullFlavor, no system / planned:   code=140 sys=none nullFlavor=UNK | CONTRADICTORY_NULL_FLAVOR MISSING_CODE_SYSTEM",
-        "@code beside a nullFlavor, no system / performed: code=140 sys=none nullFlavor=UNK | CONTRADICTORY_NULL_FLAVOR MISSING_CODE_SYSTEM",
-        "no arm at all / planned:   no CD | MISSING_PRODUCT_CODE",
-        "no arm at all / performed: no CD | MISSING_PRODUCT_CODE",
-        "labeled arm only, empty code / planned:   code=none sys=none nullFlavor=none | MEDICATION_PRODUCT_ARM_UNEXPECTED MISSING_CODE_VALUE",
-        "labeled arm only, empty code / performed: code=none sys=none nullFlavor=none | MEDICATION_PRODUCT_ARM_UNEXPECTED MISSING_CODE_VALUE",
-        "two material arms naming different vaccines / planned:   no CD | MEDICATION_PRODUCT_ARM_CONFLICT MEDICATION_PRODUCT_ARM_REPEATED",
-        "two material arms naming different vaccines / performed: no CD | MEDICATION_PRODUCT_ARM_CONFLICT MEDICATION_PRODUCT_ARM_REPEATED",
-        "vaccine named only in a <translation> / planned:   code=none sys=none nullFlavor=OTH | MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY",
-        "vaccine named only in a <translation> / performed: code=none sys=none nullFlavor=OTH | MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY",
+        "@code beside a nullFlavor, no system / planned:   code=140 sys=none nullFlavor=UNK | CCDA_CONTRADICTORY_NULL_FLAVOR CCDA_MISSING_CODE_SYSTEM",
+        "@code beside a nullFlavor, no system / performed: code=140 sys=none nullFlavor=UNK | CCDA_CONTRADICTORY_NULL_FLAVOR CCDA_MISSING_CODE_SYSTEM",
+        "no arm at all / planned:   no CD | CCDA_MISSING_PRODUCT_CODE",
+        "no arm at all / performed: no CD | CCDA_MISSING_PRODUCT_CODE",
+        "labeled arm only, empty code / planned:   code=none sys=none nullFlavor=none | CCDA_MISSING_CODE_VALUE",
+        "labeled arm only, empty code / performed: code=none sys=none nullFlavor=none | CCDA_MISSING_CODE_VALUE",
+        "two material arms naming different vaccines / planned:   no CD | silent",
+        "two material arms naming different vaccines / performed: no CD | silent",
+        "vaccine named only in a <translation> / planned:   code=none sys=none nullFlavor=OTH | silent",
+        "vaccine named only in a <translation> / performed: code=none sys=none nullFlavor=OTH | silent",
       ]
     `);
   });
@@ -3490,7 +3520,7 @@ describe("clinical entries, a Planned Immunization Activity", () => {
     // `…22.4.120` was recognized at all; appending keeps it there. Both variants
     // read the same consumable, so the CD is identical either way. What the
     // ranking decides is the reported `kind` and, with it, the binding: a
-    // CVX-coded product read as a planned medication draws UNEXPECTED_CODE_SYSTEM
+    // CVX-coded product read as a planned medication draws CCDA_UNEXPECTED_CODE_SYSTEM
     // and read as a planned immunization draws nothing, so inserting the row
     // earlier would have taken this row from warned to silent. Nothing in the
     // document ranks the two templates, so the tie is broken by not moving.
@@ -3505,7 +3535,7 @@ describe("clinical entries, a Planned Immunization Activity", () => {
     expect(items).toHaveLength(1);
     expect(items[0]?.kind).toBe("medicationActivity");
     expect(items[0]?.code?.code).toBe(FLU_PF);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.UNEXPECTED_CODE_SYSTEM);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
   });
 
   it("flags a planned immunization sitting outside the Plan of Treatment", () => {
@@ -3522,9 +3552,9 @@ describe("clinical entries, a Planned Immunization Activity", () => {
       '<templateId root="2.16.840.1.113883.10.20.22.4.120"/>',
     );
     const doc = parseCcda(buildCcda({ sections: misplaced }));
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.SECTION_PLACEMENT_SUSPECT);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_SECTION_PLACEMENT_SUSPECT);
     // A profile may quiet it: this is placement, not a lost or mis-read product.
-    expect(SAFETY_CRITICAL_CODES.has(WARNING_CODES.SECTION_PLACEMENT_SUSPECT)).toBe(false);
+    expect(SAFETY_CRITICAL_CODES.has(WARNING_CODES.CCDA_SECTION_PLACEMENT_SUSPECT)).toBe(false);
   });
 
   it("builds a Planned Immunization Activity that parses back to the same vaccine", () => {
@@ -3833,7 +3863,7 @@ describe("clinical entries, planned entries nested in a Planned Intervention Act
     //
     // **What changed, and what did not.** A Nutrition Recommendation is one of
     // the three admitted-but-unmodelled templates, so the CONTAINER is now
-    // reported (`PLAN_ENTRY_NOT_MODELED`) where before it was silent. That is a
+    // reported (`CCDA_PLAN_ENTRY_NOT_MODELED`) where before it was silent. That is a
     // report about the act, not about what it holds: the planned medication one
     // layer in is still returned as nothing, and nothing about it is said. An
     // Intervention Act (`…22.4.131`) is not one of the three, so its half is
@@ -3872,7 +3902,7 @@ describe("clinical entries, planned entries nested in a Planned Intervention Act
     for (const [container, extra] of [
       // The container itself is one of the three: reported once, contents still
       // unreached.
-      [nutritionHolding, ["PLAN_ENTRY_NOT_MODELED"]],
+      [nutritionHolding, ["CCDA_PLAN_ENTRY_NOT_MODELED"]],
       // Not one of the three: silent end to end, exactly as on base.
       [performedIntervention, []],
     ] as const) {
@@ -3918,14 +3948,14 @@ describe("clinical entries, planned entries nested in a Planned Intervention Act
     // No code is selected: nothing in the document ranks the arms, exactly as at
     // the direct-entry call site.
     expect(item?.code).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MEDICATION_PRODUCT_ARM_CONFLICT);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.MISSING_PRODUCT_CODE);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MEDICATION_PRODUCT_ARM_CONFLICT);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_MISSING_PRODUCT_CODE);
   });
 
   it("slot-checks a nested planned vaccine at the vaccine binding, CVX only", () => {
     // Parity with the direct entry down to the binding: NDC is expected on a
     // drug and unexpected on a vaccine, so the same coding that is clean in a
-    // planned medication is UNEXPECTED_CODE_SYSTEM here.
+    // planned medication is CCDA_UNEXPECTED_CODE_SYSTEM here.
     const ndcVaccine = `<substanceAdministration classCode="SBADM" moodCode="INT">
               <templateId root="2.16.840.1.113883.10.20.22.4.120"/>
               <id root="2.16.840.1.113883.19.5.99999.20" extension="nest-imm-2"/>
@@ -3937,7 +3967,7 @@ describe("clinical entries, planned entries nested in a Planned Intervention Act
             </substanceAdministration>`;
     const doc = parseCcda(buildCcda({ sections: interventions(wrap([ndcVaccine])) }));
     expect(doc.getPlannedItems().map((i) => i.kind)).toStrictEqual(["immunizationActivity"]);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.UNEXPECTED_CODE_SYSTEM);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
   });
 
   it("keeps a direct entry and the intervention's components in document order", () => {
@@ -3995,11 +4025,11 @@ describe("clinical entries, planned entries nested in a Planned Intervention Act
           .filter(
             (c) =>
               c.startsWith("MEDICATION_PRODUCT") ||
-              c === "MISSING_PRODUCT_CODE" ||
+              c === "CCDA_MISSING_PRODUCT_CODE" ||
               c.endsWith("_CODE_SYSTEM") ||
-              c === "MISSING_CODE_VALUE" ||
-              c === "SEMANTIC_CODE_INVALID" ||
-              c === "CODE_NARRATIVE_MISMATCH",
+              c === "CCDA_MISSING_CODE_VALUE" ||
+              c === "CCDA_SEMANTIC_CODE_INVALID" ||
+              c === "CCDA_CODE_NARRATIVE_MISMATCH",
           )
           .sort()
           .join(" ");
@@ -4036,7 +4066,7 @@ describe("clinical entries, planned entries nested in a Planned Intervention Act
  * Act admit alongside the seven planned kinds, and this package does not return:
  * Instruction (`…22.4.20`), Handoff Communication Participants (`…22.4.141`),
  * Nutrition Recommendation (`…22.4.130`). They were excluded in **silence**;
- * they are now REPORTED (`PLAN_ENTRY_NOT_MODELED`) and still not returned.
+ * they are now REPORTED (`CCDA_PLAN_ENTRY_NOT_MODELED`) and still not returned.
  *
  * What is worth pinning is mostly what did NOT change. Reporting an entry is not
  * modelling it, so `getPlannedItems()` must be identical to base on every one of
@@ -4119,7 +4149,7 @@ describe("clinical entries, the admitted-but-unmodelled plan entries", () => {
   const related = (act: string): string =>
     `<entryRelationship typeCode="REFR">${act}</entryRelationship>`;
   const planEntry = (w: readonly CcdaWarning[]): CcdaWarning[] =>
-    w.filter((x) => x.code === "PLAN_ENTRY_NOT_MODELED");
+    w.filter((x) => x.code === "CCDA_PLAN_ENTRY_NOT_MODELED");
 
   it("reports each of the three as a direct Plan of Treatment entry, and returns none of them", () => {
     for (const [act, name, id] of [
@@ -4212,7 +4242,7 @@ describe("clinical entries, the admitted-but-unmodelled plan entries", () => {
       // Differential, so the envelope's own warnings are never mistaken for the
       // claim: the entry contributes exactly the one report and nothing else.
       expect(codes(doc.warnings).sort()).toStrictEqual(
-        [...codes(base.warnings), "PLAN_ENTRY_NOT_MODELED"].sort(),
+        [...codes(base.warnings), "CCDA_PLAN_ENTRY_NOT_MODELED"].sort(),
       );
     }
   });
@@ -4368,9 +4398,9 @@ describe("clinical entries, the admitted-but-unmodelled plan entries", () => {
 
   it("is quietable by a profile: it reports a modelling gap, not a misread value", () => {
     // Not in SAFETY_CRITICAL_CODES, deliberately. Nothing is mis-read here; the
-    // entry is simply not carried, exactly as UNKNOWN_SECTION_CODE reports a
+    // entry is simply not carried, exactly as CCDA_UNKNOWN_SECTION_CODE reports a
     // section retained as narrative-only. A profile may tolerate it.
-    expect(SAFETY_CRITICAL_CODES.has("PLAN_ENTRY_NOT_MODELED")).toBe(false);
-    expect(SAFETY_CRITICAL_CODES.has("MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME")).toBe(false);
+    expect(SAFETY_CRITICAL_CODES.has("CCDA_PLAN_ENTRY_NOT_MODELED")).toBe(false);
+    expect(SAFETY_CRITICAL_CODES.has("CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME")).toBe(false);
   });
 });

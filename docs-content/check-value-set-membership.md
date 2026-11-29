@@ -97,12 +97,14 @@ const ccd = (routeCode: string) => `<?xml version="1.0" encoding="UTF-8"?>
 // No source supplied: nothing is asked, and membership is never inferred from
 // the code system alone.
 const quiet = parseCcda(ccd("C38288"));
-quiet.warnings.some((w) => w.code === WARNING_CODES.VALUE_SET_BINDING_VIOLATED); // => false
+quiet.warnings.some((w) => w.code === WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED); // => false
 
 // A route your expansion does not contain, at a Required binding: a SHALL
 // violation, reported with the value set and the release that answered.
 const flagged = parseCcda(ccd("C38276"), { valueSets });
-const violation = flagged.warnings.find((w) => w.code === WARNING_CODES.VALUE_SET_BINDING_VIOLATED);
+const violation = flagged.warnings.find(
+  (w) => w.code === WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED,
+);
 violation?.valueSet; // => "2.16.840.1.113883.3.88.12.3221.8.7"
 violation?.valueSetRelease; // => "example-value-set-package-2026.1"
 
@@ -111,12 +113,12 @@ flagged.getMedications()[0]?.route?.code; // => "C38276"
 
 // The medication product's value set is one this source does not hold, so that
 // binding is reported NOT EVALUATED rather than passed over in silence.
-flagged.warnings.some((w) => w.code === WARNING_CODES.VALUE_SET_BINDING_NOT_EVALUATED); // => true
+flagged.warnings.some((w) => w.code === WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED); // => true
 ```
 
 **Three answers, and the third is why this is not a boolean.** `member` is silent, `not-a-member` at a
-Required binding raises `VALUE_SET_BINDING_VIOLATED`, and `no-expansion` raises
-`VALUE_SET_BINDING_NOT_EVALUATED`: a package that quietly skipped a value set it does not hold would
+Required binding raises `CCDA_VALUE_SET_BINDING_VIOLATED`, and `no-expansion` raises
+`CCDA_VALUE_SET_BINDING_NOT_EVALUATED`: a package that quietly skipped a value set it does not hold would
 read exactly like one that checked and found the code fine. Returning `undefined` is the fourth answer
 and the only silent one, and it means "not my authority", the same "no opinion" an adapter gives.
 

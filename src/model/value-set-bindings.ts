@@ -61,7 +61,7 @@ import type { CcdaPosition } from "../parser/types.js";
  *
  * The distinction is the difference between a conformance failure and a
  * suggestion, which is why it is declared data here rather than assumed: only a
- * `required` row can produce `VALUE_SET_BINDING_VIOLATED`.
+ * `required` row can produce `CCDA_VALUE_SET_BINDING_VIOLATED`.
  *
  * @example
  * ```ts
@@ -267,9 +267,9 @@ export function valueSetBindings(): readonly ValueSetBinding[] {
  * - **`undefined`**: the source declares no opinion, the same "out of my scope"
  *   answer a {@link TerminologyAdapter} gives, and the slot stays silent.
  * - **`no-expansion`**: the source holds no expansion for that value set, so the
- *   binding was **not evaluated**. `VALUE_SET_BINDING_NOT_EVALUATED` says so,
+ *   binding was **not evaluated**. `CCDA_VALUE_SET_BINDING_NOT_EVALUATED` says so,
  *   because silence here would read as membership.
- * - **`not-a-member`**: `VALUE_SET_BINDING_VIOLATED`, the code preserved
+ * - **`not-a-member`**: `CCDA_VALUE_SET_BINDING_VIOLATED`, the code preserved
  *   verbatim and never coerced.
  *
  * **An exception the source raises is not swallowed.** A failing value-set
@@ -318,7 +318,7 @@ export function checkValueSetBinding(
  * value names both a system and a symbol.
  *
  * A `nullFlavor`-only `CD` carries no membership claim to test, and a symbol
- * with no system is already reported (`MISSING_CODE_SYSTEM`) and can identify
+ * with no system is already reported (`CCDA_MISSING_CODE_SYSTEM`) and can identify
  * nothing, so neither is handed to the source. Nothing here reads or returns a
  * document value: the coded value is passed to the consumer's own source and is
  * otherwise untouched.

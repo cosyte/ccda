@@ -23,7 +23,7 @@
  * **Fail-safe (never fabricate, never coerce).** The adapter can only ever
  * *report*, it is never handed the power to change a code. A negative
  * {@link CodeValidationResult} (`result: false`) makes the parser **surface the
- * code verbatim and flag it** with `SEMANTIC_CODE_INVALID`; it is never rewritten
+ * code verbatim and flag it** with `CCDA_SEMANTIC_CODE_INVALID`; it is never rewritten
  * to a "corrected" code. This preserves the same discipline the parser already
  * follows for a code↔narrative disagreement: surface both, pick no winner.
  *
@@ -124,7 +124,7 @@ export interface CodeTranslationResult {
  *
  * **`validateCode` is the one method the parser consumes.** For each recognized
  * coded slot (problem, medication, allergen, route, vaccine), the parser calls
- * `validateCode` and, on a `result: false`, emits `SEMANTIC_CODE_INVALID` with
+ * `validateCode` and, on a `result: false`, emits `CCDA_SEMANTIC_CODE_INVALID` with
  * the code **preserved verbatim**, it never rewrites the value. Returning
  * `undefined` means the adapter has no opinion (e.g. the system is outside its
  * coverage); the parser then stays silent and falls back to recognize-only, so an
@@ -147,7 +147,7 @@ export interface CodeTranslationResult {
  * };
  *
  * const doc = parseCcda(xml, { terminology: adapter });
- * // A structurally-valid but non-member SNOMED code now carries SEMANTIC_CODE_INVALID.
+ * // A structurally-valid but non-member SNOMED code now carries CCDA_SEMANTIC_CODE_INVALID.
  * ```
  */
 export interface TerminologyAdapter {
@@ -199,10 +199,10 @@ export interface ValueSetMembershipQuery {
  *
  * - `member`: the code is in the expansion the source holds. Silent.
  * - `not-a-member`: it is not. Against a Required binding this is a SHALL
- *   violation and raises `VALUE_SET_BINDING_VIOLATED`.
+ *   violation and raises `CCDA_VALUE_SET_BINDING_VIOLATED`.
  * - `no-expansion`: the source holds no expansion for that value set, so it did
  *   not evaluate the binding at all. This raises
- *   `VALUE_SET_BINDING_NOT_EVALUATED` rather than nothing, because a package
+ *   `CCDA_VALUE_SET_BINDING_NOT_EVALUATED` rather than nothing, because a package
  *   that quietly skips a value set it does not hold reads exactly like one that
  *   checked and found the code fine.
  *

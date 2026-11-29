@@ -28,7 +28,7 @@ import type { Element } from "@xmldom/xmldom";
  * **It is the whole code system, deliberately, and it used to be eight of the
  * seventeen.** A conforming `nullFlavor="PINF"` on a `PQ`, or the
  * `nullFlavor="NP"` a real Plan of Treatment carries on a `<code>`, drew a false
- * `INVALID_NULL_FLAVOR` on the published `0.0.4`, because the list held only the
+ * `CCDA_INVALID_NULL_FLAVOR` on the published `0.0.4`, because the list held only the
  * eight tokens the header and the common datatypes use. Membership here is also
  * the bound that decides whether a `templateId`'s or an `ED`'s `nullFlavor` is
  * echoed or `<withheld>` (`./ii.ts`, `./ed.ts`), and widening does not weaken
@@ -36,7 +36,7 @@ import type { Element } from "@xmldom/xmldom";
  * "a member of a closed set", now the same closed set the standard defines.
  *
  * `NP` carries `status: retired` in THO. It is admitted anyway, because it **is**
- * a concept of the code system and `INVALID_NULL_FLAVOR` says a token is not:
+ * a concept of the code system and `CCDA_INVALID_NULL_FLAVOR` says a token is not:
  * saying so about a real code is the false positive, and this package has no
  * deprecation signal for `nullFlavor` to say anything narrower with.
  *
@@ -69,7 +69,7 @@ export const NULL_FLAVORS = [
 /**
  * A valid HL7 v3 NullFlavor token. Datatype `nullFlavor` fields are typed as
  * `string` (a non-conforming value is preserved verbatim and flagged with
- * `INVALID_NULL_FLAVOR`); this union documents the conforming set, which is the
+ * `CCDA_INVALID_NULL_FLAVOR`); this union documents the conforming set, which is the
  * whole code system rather than a working subset of it.
  *
  * @example
@@ -98,7 +98,7 @@ export function isNullFlavor(value: string): value is NullFlavor {
 
 /**
  * Parse context threaded into every datatype parser so it can surface a Tier-2
- * warning (e.g. `INVALID_NULL_FLAVOR`, `MALFORMED_DATETIME`) in discovery
+ * warning (e.g. `CCDA_INVALID_NULL_FLAVOR`, `CCDA_MALFORMED_DATETIME`) in discovery
  * order. Datatypes that have nothing to warn about simply never call `emit`.
  *
  * @example
@@ -133,7 +133,7 @@ export interface ParseCtx {
 /**
  * Read an element's `nullFlavor` attribute, validating it against the v3 code
  * system. Returns the verbatim string (conforming or not) so the value is
- * never silently dropped; emits `INVALID_NULL_FLAVOR` via `ctx` when the token
+ * never silently dropped; emits `CCDA_INVALID_NULL_FLAVOR` via `ctx` when the token
  * is outside the recognized set.
  *
  * @internal
@@ -147,7 +147,7 @@ export function readNullFlavor(el: Element, ctx: ParseCtx): string | undefined {
 
 /**
  * Decide whether an element's `@nullFlavor` contradicts a value asserted on the
- * same element, emitting `CONTRADICTORY_NULL_FLAVOR` when it does, and
+ * same element, emitting `CCDA_CONTRADICTORY_NULL_FLAVOR` when it does, and
  * returning `true` so the caller can withhold a derived reading.
  *
  * **What counts as "asserted" is deliberately narrow: the datatype's own

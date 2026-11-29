@@ -51,7 +51,7 @@ const doc = parseCcda(xml, {
 });
 
 // Or read them after the fact:
-doc.warnings.some((w) => w.code === WARNING_CODES.UNKNOWN_SECTION_CODE); // => true
+doc.warnings.some((w) => w.code === WARNING_CODES.CCDA_UNKNOWN_SECTION_CODE); // => true
 streamed.length > 0; // => true
 
 // Every message is safe to log: no PHI by construction.

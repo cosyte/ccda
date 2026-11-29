@@ -8,9 +8,9 @@
  * in-process `Set` standing in for your own package.
  *
  * Read with that source, a route outside the expansion at a Required binding raises
- * `VALUE_SET_BINDING_VIOLATED`, naming the value set and your release, and the document's own code
+ * `CCDA_VALUE_SET_BINDING_VIOLATED`, naming the value set and your release, and the document's own code
  * is kept as sent. A Required binding whose value set you do not hold raises
- * `VALUE_SET_BINDING_NOT_EVALUATED` rather than passing in silence.
+ * `CCDA_VALUE_SET_BINDING_NOT_EVALUATED` rather than passing in silence.
  *
  * The input is the synthetic CCD from `examples/data/ccd.ts`, once as written and once with its
  * route swapped for another NCI Thesaurus route code.
@@ -63,7 +63,9 @@ console.log(`As written: ${codesOf(asWritten).join(", ")}`);
 const swapped = SYNTHETIC_CCD.replace('code="C38288"', 'code="C38276"');
 assert.notEqual(swapped, SYNTHETIC_CCD);
 const flagged = parseCcda(swapped, { valueSets });
-const violation = flagged.warnings.find((w) => w.code === WARNING_CODES.VALUE_SET_BINDING_VIOLATED);
+const violation = flagged.warnings.find(
+  (w) => w.code === WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED,
+);
 console.log(
   `Route swapped: ${String(violation?.code)} for ${String(violation?.valueSet)}, ` +
     `release ${String(violation?.valueSetRelease)}`,
@@ -78,13 +80,13 @@ assert.equal(unchecked.warnings.length, 0);
 // The route passed. The medication and vaccine value sets are not held, so each is reported,
 // never assumed fine.
 assert.deepEqual(codesOf(asWritten), [
-  WARNING_CODES.VALUE_SET_BINDING_NOT_EVALUATED,
-  WARNING_CODES.VALUE_SET_BINDING_NOT_EVALUATED,
+  WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED,
+  WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED,
 ]);
 assert.equal(violation?.valueSet, ROUTE_VALUE_SET);
 assert.equal(violation?.valueSetRelease, RELEASE);
 assert.equal(keptRoute, "C38276");
 assert.equal(
-  codesOf(flagged).filter((c) => c === WARNING_CODES.VALUE_SET_BINDING_VIOLATED).length,
+  codesOf(flagged).filter((c) => c === WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED).length,
   1,
 );

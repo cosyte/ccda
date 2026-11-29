@@ -35,7 +35,7 @@ export interface BL {
  * Returns `undefined` when the element is absent. Never throws.
  *
  * A `@nullFlavor` declared beside a `@value` emits
- * `CONTRADICTORY_NULL_FLAVOR`. The parsed boolean is **kept**: `BL` retains no
+ * `CCDA_CONTRADICTORY_NULL_FLAVOR`. The parsed boolean is **kept**: `BL` retains no
  * verbatim copy of its token, so withholding `value` would delete the
  * assertion rather than decline to embellish it (see {@link parsePq}).
  *

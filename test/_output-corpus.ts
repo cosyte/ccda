@@ -634,7 +634,8 @@ export function recordOf(api: OutputApi, doc: OutputDocument): Record<string, un
   const structured = parsed.sections.length > 0;
   out["reparse"] = outcome(() => api.parseCcda(parsed.toString()), asDoc);
   out["withWarnings"] = outcome(
-    () => parsed.withWarnings([{ code: "SECTION_PLACEMENT_SUSPECT", message: "m", position: {} }]),
+    () =>
+      parsed.withWarnings([{ code: "CCDA_SECTION_PLACEMENT_SUSPECT", message: "m", position: {} }]),
     asDoc,
   );
   out["revision"] = outcome(() => api.editCcda(parsed), asDoc);

@@ -31,7 +31,7 @@ function ctx(): { warnings: CcdaWarning[]; emit: (w: CcdaWarning) => void } {
 
 /** The one warning a contradictory pair raises, named for the datatype that carried it. */
 function expectContradiction(warnings: readonly CcdaWarning[], datatype: string): void {
-  expect(warnings.map((w) => w.code)).toStrictEqual([WARNING_CODES.CONTRADICTORY_NULL_FLAVOR]);
+  expect(warnings.map((w) => w.code)).toStrictEqual([WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR]);
   expect(warnings[0]?.message.startsWith(`${datatype} element declares a nullFlavor`)).toBe(true);
 }
 

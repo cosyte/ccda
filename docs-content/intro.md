@@ -106,7 +106,7 @@ doc.getProblems()[0]?.problems[0]?.value?.code; // => "59621000"
 // This CCD carries only a Problems section, so the required-section (SHALL)
 // check flags the sections it expects but does not find, as warnings, never
 // fatals, so the data that IS present still parses.
-doc.warnings.every((w) => w.code === "REQUIRED_SECTION_MISSING"); // => true
+doc.warnings.every((w) => w.code === "CCDA_REQUIRED_SECTION_MISSING"); // => true
 ```
 
 The parser is **lenient by default**: recoverable vendor quirks become stable-coded warnings on

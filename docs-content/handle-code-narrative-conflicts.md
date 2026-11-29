@@ -12,7 +12,7 @@ dangerous vendor defect. This guide shows how to detect it and route the record 
 instead of silently trusting either one.
 
 When a coded value's label disagrees with the narrative it references, the parser surfaces **both** and
-raises `CODE_NARRATIVE_MISMATCH`, picking no winner. Gate on it and route the record to a human.
+raises `CCDA_CODE_NARRATIVE_MISMATCH`, picking no winner. Gate on it and route the record to a human.
 
 ```ts runnable
 import { parseCcda, WARNING_CODES } from "@cosyte/ccda";
@@ -58,14 +58,14 @@ const problem = doc.getProblems()[0]?.problems[0];
 problem?.value?.displayName; // => "Essential hypertension"
 problem?.narrative; // => "Type 2 diabetes mellitus"
 
-const conflicted = doc.warnings.some((w) => w.code === WARNING_CODES.CODE_NARRATIVE_MISMATCH);
+const conflicted = doc.warnings.some((w) => w.code === WARNING_CODES.CCDA_CODE_NARRATIVE_MISMATCH);
 conflicted; // => true
 // if (conflicted) routeToHumanReview(doc);
 ```
 
 ## Reference
 
-- [`WARNING_CODES`](./api/src.md#warning_codes) holds `CODE_NARRATIVE_MISMATCH` beside every other
+- [`WARNING_CODES`](./api/src.md#warning_codes) holds `CCDA_CODE_NARRATIVE_MISMATCH` beside every other
   warning code.
 - [`ProblemConcern`](./api/src.md#problemconcern): each problem it holds carries the coded `value`
   and the `narrative` it references.

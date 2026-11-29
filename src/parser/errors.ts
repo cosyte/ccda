@@ -26,20 +26,20 @@ import type { CcdaPosition } from "./types.js";
  * try {
  *   parseCcda(hostileXml);
  * } catch (err) {
- *   if (err instanceof CcdaParseError && err.code === FATAL_CODES.XXE_OR_DTD_PRESENT) {
+ *   if (err instanceof CcdaParseError && err.code === FATAL_CODES.CCDA_XXE_OR_DTD_PRESENT) {
  *     // reject the document, it declared a DTD / external entity
  *   }
  * }
  * ```
  */
 export const FATAL_CODES = {
-  XXE_OR_DTD_PRESENT: "XXE_OR_DTD_PRESENT",
-  ENTITY_EXPANSION_LIMIT: "ENTITY_EXPANSION_LIMIT",
-  INPUT_SIZE_LIMIT_EXCEEDED: "INPUT_SIZE_LIMIT_EXCEEDED",
-  ELEMENT_DEPTH_LIMIT_EXCEEDED: "ELEMENT_DEPTH_LIMIT_EXCEEDED",
-  NODE_COUNT_LIMIT_EXCEEDED: "NODE_COUNT_LIMIT_EXCEEDED",
-  NOT_WELL_FORMED_XML: "NOT_WELL_FORMED_XML",
-  NOT_A_CLINICAL_DOCUMENT: "NOT_A_CLINICAL_DOCUMENT",
+  CCDA_XXE_OR_DTD_PRESENT: "CCDA_XXE_OR_DTD_PRESENT",
+  CCDA_ENTITY_EXPANSION_LIMIT: "CCDA_ENTITY_EXPANSION_LIMIT",
+  CCDA_INPUT_SIZE_LIMIT_EXCEEDED: "CCDA_INPUT_SIZE_LIMIT_EXCEEDED",
+  CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED: "CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED",
+  CCDA_NODE_COUNT_LIMIT_EXCEEDED: "CCDA_NODE_COUNT_LIMIT_EXCEEDED",
+  CCDA_NOT_WELL_FORMED_XML: "CCDA_NOT_WELL_FORMED_XML",
+  CCDA_NOT_A_CLINICAL_DOCUMENT: "CCDA_NOT_A_CLINICAL_DOCUMENT",
 } as const;
 
 /**
@@ -53,19 +53,19 @@ export const FATAL_CODES = {
  * import type { FatalCode } from "@cosyte/ccda";
  * function describe(code: FatalCode): string {
  *   switch (code) {
- *     case "XXE_OR_DTD_PRESENT":
+ *     case "CCDA_XXE_OR_DTD_PRESENT":
  *       return "document declared a DTD or external entity";
- *     case "ENTITY_EXPANSION_LIMIT":
+ *     case "CCDA_ENTITY_EXPANSION_LIMIT":
  *       return "too many entity expansions";
- *     case "INPUT_SIZE_LIMIT_EXCEEDED":
+ *     case "CCDA_INPUT_SIZE_LIMIT_EXCEEDED":
  *       return "input too large";
- *     case "ELEMENT_DEPTH_LIMIT_EXCEEDED":
+ *     case "CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED":
  *       return "nesting too deep";
- *     case "NODE_COUNT_LIMIT_EXCEEDED":
+ *     case "CCDA_NODE_COUNT_LIMIT_EXCEEDED":
  *       return "too many elements";
- *     case "NOT_WELL_FORMED_XML":
+ *     case "CCDA_NOT_WELL_FORMED_XML":
  *       return "XML did not parse";
- *     case "NOT_A_CLINICAL_DOCUMENT":
+ *     case "CCDA_NOT_A_CLINICAL_DOCUMENT":
  *       return "root element is not ClinicalDocument";
  *     default:
  *       return `fatal: ${String(code)}`;
@@ -81,7 +81,7 @@ export type FatalCode = (typeof FATAL_CODES)[keyof typeof FATAL_CODES];
  * {@link FatalCode}, and nothing from the document ever contributes a
  * character.
  *
- * `NOT_A_CLINICAL_DOCUMENT` is the reason this registry exists rather than a
+ * `CCDA_NOT_A_CLINICAL_DOCUMENT` is the reason this registry exists rather than a
  * set of template literals. It used to report `Root element is <X>`, copying an
  * XML local name (which a sender controls, unbounded) into `err.message` and,
  * under `{ strict: true }`, into `err.stack` and whatever an error reporter
@@ -91,14 +91,15 @@ export type FatalCode = (typeof FATAL_CODES)[keyof typeof FATAL_CODES];
  * @internal
  */
 export const FATAL_MESSAGES: Readonly<Record<FatalCode, string>> = Object.freeze({
-  XXE_OR_DTD_PRESENT:
+  CCDA_XXE_OR_DTD_PRESENT:
     "Input declares a DTD/DOCTYPE or custom entity; rejected to prevent XXE / external-entity attacks.",
-  ENTITY_EXPANSION_LIMIT: "Input exceeds the custom entity-reference cap.",
-  INPUT_SIZE_LIMIT_EXCEEDED: "Input exceeds the byte cap.",
-  ELEMENT_DEPTH_LIMIT_EXCEEDED: "Element nesting exceeds the depth cap.",
-  NODE_COUNT_LIMIT_EXCEEDED: "Element count exceeds the node cap.",
-  NOT_WELL_FORMED_XML: "Input is not well-formed XML.",
-  NOT_A_CLINICAL_DOCUMENT: "The root element is not a ClinicalDocument in the HL7 v3 namespace.",
+  CCDA_ENTITY_EXPANSION_LIMIT: "Input exceeds the custom entity-reference cap.",
+  CCDA_INPUT_SIZE_LIMIT_EXCEEDED: "Input exceeds the byte cap.",
+  CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED: "Element nesting exceeds the depth cap.",
+  CCDA_NODE_COUNT_LIMIT_EXCEEDED: "Element count exceeds the node cap.",
+  CCDA_NOT_WELL_FORMED_XML: "Input is not well-formed XML.",
+  CCDA_NOT_A_CLINICAL_DOCUMENT:
+    "The root element is not a ClinicalDocument in the HL7 v3 namespace.",
 });
 
 /**
@@ -118,7 +119,7 @@ export const FATAL_MESSAGES: Readonly<Record<FatalCode, string>> = Object.freeze
  * try {
  *   parseCcda(raw);
  * } catch (err) {
- *   if (err instanceof CcdaParseError && err.code === "NOT_A_CLINICAL_DOCUMENT") {
+ *   if (err instanceof CcdaParseError && err.code === "CCDA_NOT_A_CLINICAL_DOCUMENT") {
  *     // err.position, err.code available, no PHI in either
  *   }
  * }
@@ -157,7 +158,7 @@ export class CcdaParseError extends Error {
  * ```ts
  * import { defineCcdaProfile, CcdaProfileDefinitionError } from "@cosyte/ccda";
  * try {
- *   defineCcdaProfile({ name: "bad", tolerate: [{ code: "MISSING_DOSE_QUANTITY", rationale: "x" }] });
+ *   defineCcdaProfile({ name: "bad", tolerate: [{ code: "CCDA_MISSING_DOSE_QUANTITY", rationale: "x" }] });
  * } catch (err) {
  *   if (err instanceof CcdaProfileDefinitionError) {
  *     // a profile may never tolerate a safety-critical code

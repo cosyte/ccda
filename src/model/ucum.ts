@@ -13,7 +13,7 @@
  * dimension-check units (no mmol↔mg), and the atom set is a curated
  * clinical-relevant subset, not the full UCUM table, enough to validate the
  * units that actually appear in lab Results and Vital Signs, and to flag the
- * rest with `NON_UCUM_UNIT` rather than silently trusting them.
+ * rest with `CCDA_NON_UCUM_UNIT` rather than silently trusting them.
  */
 
 /** Metric prefix symbols (case-sensitive). `da` (deca) is the only two-char one. @internal */
@@ -322,8 +322,8 @@ const CANONICAL_LOWER_SET: ReadonlySet<string> = new Set(
 /**
  * Detect the case-confusion trap: a unit that is **not** a canonical clinical
  * spelling but whose case-folded form is one, `Mg`/`MG` for `mg`, `ML` for
- * `mL`, `mEq` for `meq`. These are reported as `UCUM_CASE_SUSPECT` (more
- * actionable than `NON_UCUM_UNIT`) because the likely fix is a single
+ * `mL`, `mEq` for `meq`. These are reported as `CCDA_UCUM_CASE_SUSPECT` (more
+ * actionable than `CCDA_NON_UCUM_UNIT`) because the likely fix is a single
  * letter-case change. A unit already spelled canonically returns `false`.
  *
  * @example

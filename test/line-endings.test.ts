@@ -207,7 +207,7 @@ describe.each(KEPT)("where XML 1.0 allows no %s", (_name, ch) => {
 
   it.each(REFUSED)("refuses it %s, as libxml2 does", async (_label, xml) => {
     expect(await wellFormed(xml)).toBe(false);
-    expect(outcomeOf(xml)).toBe("NOT_WELL_FORMED_XML");
+    expect(outcomeOf(xml)).toBe("CCDA_NOT_WELL_FORMED_XML");
   });
 
   const READ: readonly (readonly [string, string])[] = [

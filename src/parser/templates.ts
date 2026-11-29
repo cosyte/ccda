@@ -492,7 +492,7 @@ const SECTION_CATALOG: readonly SectionInfo[] = [
     // the container `extractPlannedItems` descends into. The read path was taught
     // to find those nested entries before the section framing knew their home, so
     // a document putting the container exactly where R2.1 puts it drew
-    // `UNKNOWN_SECTION_CODE`.
+    // `CCDA_UNKNOWN_SECTION_CODE`.
     //
     // **Three `@extension`s are in circulation on this one root** and matching
     // ignores all of them: unversioned (R1.1), `2014-06-09` (V2), `2015-08-01`
@@ -595,7 +595,7 @@ export function sectionForTemplateRoot(root: string): SectionInfo | undefined {
  * **What an entry here changes, and the one thing it changes.** A section
  * carrying one of these roots, and resolving by neither a catalog root nor a
  * catalog LOINC code, is framed with this entry's `key` instead of drawing
- * `UNKNOWN_SECTION_CODE`. Nothing else moves, and each exclusion below exists
+ * `CCDA_UNKNOWN_SECTION_CODE`. Nothing else moves, and each exclusion below exists
  * because it would otherwise move something on a document this parser already
  * reads:
  *
@@ -604,8 +604,8 @@ export function sectionForTemplateRoot(root: string): SectionInfo | undefined {
  *   first, a section stamped with one of these roots beside a catalog one would
  *   change key, and a required section it used to satisfy would go missing.
  * - It has no LOINC fallback, so a section carrying this code WITHOUT the root
- *   still draws `UNKNOWN_SECTION_CODE`, exactly as before, rather than trading it
- *   for `SECTION_MATCHED_BY_LOINC_FALLBACK`.
+ *   still draws `CCDA_UNKNOWN_SECTION_CODE`, exactly as before, rather than trading it
+ *   for `CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK`.
  * - It is invisible to {@link sectionForTemplateRoot}, {@link sectionForLoinc}
  *   and {@link SECTION_KEYS}, so the entry layer (the misplaced-entry check, the
  *   Plan of Treatment scoping) and `editCcda` see exactly what they saw before,

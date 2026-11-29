@@ -129,7 +129,7 @@ describe("results, Tier-1 extraction", () => {
     if (result?.value?.kind === "physicalQuantity") {
       expect(result.value.quantity.unit).toBe("grams/dL");
     }
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.NON_UCUM_UNIT);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_NON_UCUM_UNIT);
   });
 
   it("flags a case-suspect unit slip", () => {
@@ -137,7 +137,7 @@ describe("results, Tier-1 extraction", () => {
       'value="13.5" unit="g/dL"',
       'value="13.5" unit="G/DL"',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.UCUM_CASE_SUSPECT);
+    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_UCUM_CASE_SUSPECT);
   });
 
   it("flags a numeric value with no unit at all", () => {
@@ -145,7 +145,7 @@ describe("results, Tier-1 extraction", () => {
       'value="13.5" unit="g/dL"',
       'value="13.5"',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.MISSING_UNIT_ON_PQ);
+    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_MISSING_UNIT_ON_PQ);
   });
 
   it("flags a free-text-only reference range", () => {
@@ -153,7 +153,7 @@ describe("results, Tier-1 extraction", () => {
       'xsi:type="IVL_PQ"',
       'xsi:type="ST"',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.FREE_TEXT_REFERENCE_RANGE);
+    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_FREE_TEXT_REFERENCE_RANGE);
   });
 
   it("preserves an unhandled value xsi:type as unsupported, flagging it", () => {
@@ -162,12 +162,12 @@ describe("results, Tier-1 extraction", () => {
       .replace('xsi:type="PQ"', 'xsi:type="RTO"');
     const doc = parseCcda(xml);
     expect(doc.getResults()[0]?.results[0]?.value?.kind).toBe("unsupported");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.RESULT_VALUE_TYPE_UNHANDLED);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_RESULT_VALUE_TYPE_UNHANDLED);
   });
 
   it("flags a deprecated LOINC result code", () => {
     const xml = buildCcda({ sections: RESULTS_SECTION }).replace('code="718-7"', 'code="41909-3"');
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.DEPRECATED_LOINC);
+    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_DEPRECATED_LOINC);
   });
 
   it("does not flag a deprecated-looking code in a non-LOINC system", () => {
@@ -175,7 +175,7 @@ describe("results, Tier-1 extraction", () => {
       'code="718-7" codeSystem="2.16.840.1.113883.6.1"',
       'code="41909-3" codeSystem="2.16.840.1.113883.6.96"',
     );
-    expect(codes(parseCcda(xml).warnings)).not.toContain(WARNING_CODES.DEPRECATED_LOINC);
+    expect(codes(parseCcda(xml).warnings)).not.toContain(WARNING_CODES.CCDA_DEPRECATED_LOINC);
   });
 
   it("reads a reference range with only a low bound", () => {
@@ -196,7 +196,7 @@ describe("results, Tier-1 extraction", () => {
     const doc = parseCcda(xml);
     const range = doc.getResults()[0]?.results[0]?.referenceRange;
     expect(range?.text).toBe("12-16 g/dL");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.FREE_TEXT_REFERENCE_RANGE);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_FREE_TEXT_REFERENCE_RANGE);
   });
 
   it("yields an empty results array for a document with no results", () => {
@@ -248,7 +248,7 @@ describe("results, polymorphic observation value", () => {
     const doc = parseCcda(xml);
     expect(doc.getResults()[0]?.results[0]?.value?.kind).toBe("unsupported");
     // An untyped value carries no xsi:type to report, so nothing is flagged.
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.RESULT_VALUE_TYPE_UNHANDLED);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_RESULT_VALUE_TYPE_UNHANDLED);
   });
 
   it("reads a reference range expressed directly on referenceRange (no observationRange)", () => {
@@ -304,7 +304,7 @@ describe("vital signs, Tier-1 extraction", () => {
     if (vital?.value?.kind === "physicalQuantity") {
       expect(vital.value.quantity.unit).toBe("mmHg");
     }
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.NON_UCUM_UNIT);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_NON_UCUM_UNIT);
   });
 
   it("extracts a bare Vital Signs Organizer with every optional field absent", () => {
@@ -351,7 +351,7 @@ describe("immunizations, Tier-1 extraction", () => {
     );
     const doc = parseCcda(xml);
     expect(doc.getImmunizations()[0]?.refused).toBe(true);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.IMMUNIZATION_REFUSED);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_IMMUNIZATION_REFUSED);
   });
 
   it("flags an unexpected code system for the vaccine slot", () => {
@@ -359,7 +359,7 @@ describe("immunizations, Tier-1 extraction", () => {
       'codeSystem="2.16.840.1.113883.12.292"',
       'codeSystem="2.16.840.1.113883.6.96"',
     );
-    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.UNEXPECTED_CODE_SYSTEM);
+    expect(codes(parseCcda(xml).warnings)).toContain(WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
   });
 
   it("extracts a bare Immunization Activity with every optional field absent", () => {

@@ -124,14 +124,14 @@ describe("TS", () => {
     const c = ctx();
     const ts = parseTs(el(`<effectiveTime value="garbage"/>`), c);
     expect(ts?.date).toBeUndefined();
-    expect(c.warnings.map((w) => w.code)).toContain("MALFORMED_DATETIME");
+    expect(c.warnings.map((w) => w.code)).toContain("CCDA_MALFORMED_DATETIME");
   });
   it("warns on an offset hung on a value with no time-of-day (dropped-dash date)", () => {
     const c = ctx();
     const ts = parseTs(el(`<effectiveTime value="2026-0721"/>`), c);
     expect(ts?.date).toBeUndefined();
     expect(ts?.raw).toBe("2026-0721");
-    expect(c.warnings.map((w) => w.code)).toContain("MALFORMED_DATETIME");
+    expect(c.warnings.map((w) => w.code)).toContain("CCDA_MALFORMED_DATETIME");
   });
 });
 
@@ -207,7 +207,7 @@ describe("null flavors", () => {
    * The list is the whole HL7 v3 NullFlavor code system, transcribed from the
    * published HL7 Terminology `CodeSystem/v3-NullFlavor` (`content: complete`).
    * It held eight of the seventeen concepts through `0.0.4`, so a conforming
-   * `PINF` drew a false `INVALID_NULL_FLAVOR` and read `<withheld>` wherever the
+   * `PINF` drew a false `CCDA_INVALID_NULL_FLAVOR` and read `<withheld>` wherever the
    * bound in `ii.ts` / `ed.ts` tested membership. Pinned as a set rather than
    * spot-checked, so dropping a concept is a failing diff.
    */
@@ -236,17 +236,17 @@ describe("null flavors", () => {
   it("no longer calls a conforming token invalid", () => {
     // Each of these is a real concept of 2.16.840.1.113883.5.1008 that the
     // eight-token list rejected. `NP` is `status: retired` in THO and is a
-    // member all the same, which is what INVALID_NULL_FLAVOR asserts about.
+    // member all the same, which is what CCDA_INVALID_NULL_FLAVOR asserts about.
     for (const nf of ["PINF", "NINF", "TRC", "DER", "QS", "NP", "INV", "UNC", "NAVU"]) {
       const warnings: CcdaWarning[] = [];
       parsePq(el(`<doseQuantity nullFlavor="${nf}"/>`), { emit: (w) => warnings.push(w) });
-      expect(warnings.map((w) => w.code)).not.toContain(WARNING_CODES.INVALID_NULL_FLAVOR);
+      expect(warnings.map((w) => w.code)).not.toContain(WARNING_CODES.CCDA_INVALID_NULL_FLAVOR);
     }
   });
 
   it("still flags a token that is outside the code system", () => {
     const warnings: CcdaWarning[] = [];
     parsePq(el(`<doseQuantity nullFlavor="UNKOWN"/>`), { emit: (w) => warnings.push(w) });
-    expect(warnings.map((w) => w.code)).toContain(WARNING_CODES.INVALID_NULL_FLAVOR);
+    expect(warnings.map((w) => w.code)).toContain(WARNING_CODES.CCDA_INVALID_NULL_FLAVOR);
   });
 });

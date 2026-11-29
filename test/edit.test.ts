@@ -162,7 +162,7 @@ describe("editCcda, round-trip + byte-faithfulness", () => {
 });
 
 describe("editCcda, add / replace / upsert semantics", () => {
-  it("throws SECTION_ALREADY_PRESENT on add of an existing section", () => {
+  it("throws CCDA_EDIT_SECTION_ALREADY_PRESENT on add of an existing section", () => {
     const doc = sampleDoc();
     expect(() =>
       editCcda(doc, { sections: [{ kind: "problems", mode: "add", content: [] }] }),
@@ -171,18 +171,18 @@ describe("editCcda, add / replace / upsert semantics", () => {
       editCcda(doc, { sections: [{ kind: "problems", mode: "add", content: [] }] });
     } catch (err) {
       expect(err).toBeInstanceOf(CcdaEditError);
-      expect((err as CcdaEditError).code).toBe("SECTION_ALREADY_PRESENT");
+      expect((err as CcdaEditError).code).toBe("CCDA_EDIT_SECTION_ALREADY_PRESENT");
     }
   });
 
-  it("throws SECTION_ABSENT on replace of a missing section", () => {
+  it("throws CCDA_EDIT_SECTION_ABSENT on replace of a missing section", () => {
     const doc = sampleDoc();
     try {
       editCcda(doc, { sections: [{ kind: "familyHistory", mode: "replace", content: [] }] });
       throw new Error("expected throw");
     } catch (err) {
       expect(err).toBeInstanceOf(CcdaEditError);
-      expect((err as CcdaEditError).code).toBe("SECTION_ABSENT");
+      expect((err as CcdaEditError).code).toBe("CCDA_EDIT_SECTION_ABSENT");
     }
   });
 
@@ -219,8 +219,8 @@ describe("editCcda, fail-safe", () => {
     // Medications is a CCD SHALL section, it must still be present, as nullFlavor="NI".
     expect(revised.findSection("medications")).toBeDefined();
     expect(revised.getMedications()).toEqual([]);
-    // No REQUIRED_SECTION_MISSING warning on the re-parse.
-    expect(revised.warnings.map((w) => w.code)).not.toContain("REQUIRED_SECTION_MISSING");
+    // No CCDA_REQUIRED_SECTION_MISSING warning on the re-parse.
+    expect(revised.warnings.map((w) => w.code)).not.toContain("CCDA_REQUIRED_SECTION_MISSING");
   });
 
   it("propagates a builder guard (resolved problem without a resolution date is fine; contradiction throws)", () => {
@@ -238,7 +238,7 @@ describe("editCcda, fail-safe", () => {
     ).toThrow(TypeError);
   });
 
-  it("throws NO_SOURCE_DOCUMENT for a hand-constructed document with no retained XML", () => {
+  it("throws CCDA_EDIT_NO_SOURCE_DOCUMENT for a hand-constructed document with no retained XML", () => {
     // A CcdaDocument built directly (not via parseCcda) retains no source XML.
     const handBuilt = new CcdaDocument({
       templateIds: [],
@@ -265,7 +265,7 @@ describe("editCcda, fail-safe", () => {
       throw new Error("expected throw");
     } catch (err) {
       expect(err).toBeInstanceOf(CcdaEditError);
-      expect((err as CcdaEditError).code).toBe("NO_SOURCE_DOCUMENT");
+      expect((err as CcdaEditError).code).toBe("CCDA_EDIT_NO_SOURCE_DOCUMENT");
     }
   });
 });
@@ -308,11 +308,11 @@ const REPLACE_PROBLEMS = {
 
 describe("editCcda, edits under the rule set the document was parsed under", () => {
   // Through 0.1.3 `editCcda` read the SHALL set under the default R2.1 stamp whatever the source
-  // carried, so the first two cases threw REQUIRED_SECTION_MISSING for Vital Signs on documents
+  // carried, so the first two cases threw CCDA_EDIT_REQUIRED_SECTION_MISSING for Vital Signs on documents
   // whose parse never asserted it. The third is the control: under the R2.1 stamp the same edit is
   // still refused, so the first two pass because the rule set moved, not because the guard broke.
   const missing = (doc: CcdaDocument): readonly string[] =>
-    doc.warnings.filter((w) => w.code === "REQUIRED_SECTION_MISSING").map((w) => w.message);
+    doc.warnings.filter((w) => w.code === "CCDA_REQUIRED_SECTION_MISSING").map((w) => w.message);
 
   it("edits an R1.1-origin CCD (no stamp) under the reduced set its parse used", () => {
     const doc = ccdWithNestedVitals(undefined);
@@ -326,9 +326,9 @@ describe("editCcda, edits under the rule set the document was parsed under", () 
 
   it("does not evaluate the SHALL set for a CCD stamped for an unmodelled release", () => {
     const doc = ccdWithNestedVitals("1999-12-31");
-    expect(doc.warnings.map((w) => w.code)).toContain("REQUIRED_SECTIONS_NOT_EVALUATED");
+    expect(doc.warnings.map((w) => w.code)).toContain("CCDA_REQUIRED_SECTIONS_NOT_EVALUATED");
     const revised = editCcda(doc, REPLACE_PROBLEMS);
-    expect(revised.warnings.map((w) => w.code)).toContain("REQUIRED_SECTIONS_NOT_EVALUATED");
+    expect(revised.warnings.map((w) => w.code)).toContain("CCDA_REQUIRED_SECTIONS_NOT_EVALUATED");
     expect(missing(revised)).toEqual([]);
   });
 
@@ -336,14 +336,14 @@ describe("editCcda, edits under the rule set the document was parsed under", () 
     // C-CDA 5.0.0's CCD requires Vital Signs as R2.1's does, so the edit is refused under the
     // 5.0.0 set the parse used rather than passed as not evaluated.
     const doc = ccdWithNestedVitals("2024-05-01");
-    expect(doc.warnings.map((w) => w.code)).not.toContain("REQUIRED_SECTIONS_NOT_EVALUATED");
+    expect(doc.warnings.map((w) => w.code)).not.toContain("CCDA_REQUIRED_SECTIONS_NOT_EVALUATED");
     expect(missing(doc)).toEqual([]);
     try {
       editCcda(doc, REPLACE_PROBLEMS);
       throw new Error("expected throw");
     } catch (err) {
       expect(err).toBeInstanceOf(CcdaEditError);
-      expect((err as CcdaEditError).code).toBe("REQUIRED_SECTION_MISSING");
+      expect((err as CcdaEditError).code).toBe("CCDA_EDIT_REQUIRED_SECTION_MISSING");
       expect((err as CcdaEditError).message).toContain("vitalSigns");
     }
   });
@@ -356,7 +356,7 @@ describe("editCcda, edits under the rule set the document was parsed under", () 
       throw new Error("expected throw");
     } catch (err) {
       expect(err).toBeInstanceOf(CcdaEditError);
-      expect((err as CcdaEditError).code).toBe("REQUIRED_SECTION_MISSING");
+      expect((err as CcdaEditError).code).toBe("CCDA_EDIT_REQUIRED_SECTION_MISSING");
       expect((err as CcdaEditError).message).toContain("vitalSigns");
     }
   });
@@ -543,7 +543,7 @@ describe("editCcda, preserves unmodeled source content", () => {
     expect(revised.toString()).toContain("<consent>");
   });
 
-  it("throws NO_STRUCTURED_BODY when there are section edits but no structuredBody", () => {
+  it("throws CCDA_EDIT_NO_STRUCTURED_BODY when there are section edits but no structuredBody", () => {
     // A minimal nonXMLBody document has no sections to edit.
     const nonXml =
       '<?xml version="1.0"?><ClinicalDocument xmlns="urn:hl7-org:v3">' +
@@ -557,7 +557,7 @@ describe("editCcda, preserves unmodeled source content", () => {
       throw new Error("expected throw");
     } catch (err) {
       expect(err).toBeInstanceOf(CcdaEditError);
-      expect((err as CcdaEditError).code).toBe("NO_STRUCTURED_BODY");
+      expect((err as CcdaEditError).code).toBe("CCDA_EDIT_NO_STRUCTURED_BODY");
     }
   });
 });
@@ -686,7 +686,7 @@ describe("editCcda, edge-case coverage", () => {
       throw new Error("expected throw");
     } catch (err) {
       expect(err).toBeInstanceOf(CcdaEditError);
-      expect((err as CcdaEditError).code).toBe("SOURCE_MISSING_ID");
+      expect((err as CcdaEditError).code).toBe("CCDA_EDIT_SOURCE_MISSING_ID");
     }
   });
 
@@ -708,7 +708,7 @@ describe("editCcda, edge-case coverage", () => {
       throw new Error("expected throw");
     } catch (err) {
       expect(err).toBeInstanceOf(CcdaEditError);
-      expect((err as CcdaEditError).code).toBe("SOURCE_MISSING_ID");
+      expect((err as CcdaEditError).code).toBe("CCDA_EDIT_SOURCE_MISSING_ID");
     }
   });
 
@@ -807,14 +807,14 @@ describe("editCcda, edge-case coverage", () => {
     expect(revised.header.versionNumber).toBe(2);
   });
 
-  it("throws NO_STRUCTURED_BODY when the document has no component at all", () => {
+  it("throws CCDA_EDIT_NO_STRUCTURED_BODY when the document has no component at all", () => {
     const doc = parseCcda(rawCda({ id: '<id root="1.2" extension="D"/>', noComponent: true }));
     try {
       editCcda(doc, { sections: [{ kind: "problems", content: [] }] });
       throw new Error("expected throw");
     } catch (err) {
       expect(err).toBeInstanceOf(CcdaEditError);
-      expect((err as CcdaEditError).code).toBe("NO_STRUCTURED_BODY");
+      expect((err as CcdaEditError).code).toBe("CCDA_EDIT_NO_STRUCTURED_BODY");
     }
   });
 
@@ -830,14 +830,14 @@ describe("editCcda, edge-case coverage", () => {
 
 describe("editCcda, bring-your-own terminology adapter threading", () => {
   const has = (warnings: readonly CcdaWarning[]): boolean =>
-    warnings.some((w) => w.code === WARNING_CODES.SEMANTIC_CODE_INVALID);
+    warnings.some((w) => w.code === WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
 
   /** An adapter that rejects one specific code and confirms everything else. */
   const rejecting = (badCode: string): TerminologyAdapter => ({
     validateCode: (c) => ({ result: c.code !== badCode }),
   });
 
-  it("is opt-in: no adapter ⇒ the edited document carries no SEMANTIC_CODE_INVALID", () => {
+  it("is opt-in: no adapter ⇒ the edited document carries no CCDA_SEMANTIC_CODE_INVALID", () => {
     const revised = editCcda(sampleDoc(), {
       sections: [
         { kind: "problems", mode: "replace", content: [{ problem: DIABETES, status: "active" }] },
@@ -856,8 +856,8 @@ describe("editCcda, bring-your-own terminology adapter threading", () => {
     expect(has(revised.warnings)).toBe(true);
     // Never coerced: the grafted section still carries the verbatim rejected code.
     expect(revised.getProblems()[0]?.problems[0]?.value?.code).toBe(DIABETES.code);
-    // PHI-free: the SEMANTIC_CODE_INVALID message names the system OID, not the code.
-    const w = revised.warnings.find((x) => x.code === WARNING_CODES.SEMANTIC_CODE_INVALID);
+    // PHI-free: the CCDA_SEMANTIC_CODE_INVALID message names the system OID, not the code.
+    const w = revised.warnings.find((x) => x.code === WARNING_CODES.CCDA_SEMANTIC_CODE_INVALID);
     expect(w?.message).not.toContain(DIABETES.code);
   });
 

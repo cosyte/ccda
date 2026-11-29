@@ -31,10 +31,10 @@ this page says so instead of resolving it in your favor.
   three outcomes. A catalog section matched on its `templateId` (Advance Directives, Medical
   Equipment, Payers, Instructions, Nutrition, Goals, Interventions, and the rest) gets a stable `key` and no
   warning. A catalog section matched only by its LOINC code also gets its `key`, but raises
-  `SECTION_MATCHED_BY_LOINC_FALLBACK`; Reason for Visit and Chief Complaint carry no recognized
+  `CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK`; Reason for Visit and Chief Complaint carry no recognized
   `templateId` at all, so they always take this path. A section the catalog does not recognize
   (a Procedure Note's Complications Section among them) reads back with `key: undefined` and raises
-  `UNKNOWN_SECTION_CODE`, or, if it carries no section `code` to match on, silently. None of the
+  `CCDA_UNKNOWN_SECTION_CODE`, or, if it carries no section `code` to match on, silently. None of the
   three drops anything: the narrative and the raw structure are preserved, and the document still
   re-serializes faithfully. Five sections the builder writes are the exception to the third outcome:
   a section carrying the root of Hospital Course (`1.3.6.1.4.1.19376.1.5.3.1.3.5`), General Status
@@ -43,13 +43,13 @@ this page says so instead of resolving it in your favor.
   (`2.16.840.1.113883.10.20.22.2.13`), and matching nothing in the catalog, gets its key
   (`hospitalCourse`, `generalStatus`, `physicalExam`, `reviewOfSystems`,
   `chiefComplaintAndReasonForVisit`) and no warning. Each is matched by its root only, never by its
-  LOINC code, so a section carrying the code without the root still raises `UNKNOWN_SECTION_CODE`.
+  LOINC code, so a section carrying the code without the root still raises `CCDA_UNKNOWN_SECTION_CODE`.
 - **An entry another subject governs is withheld, not attributed.** CDA R2 makes `Section.subject` the
   "primary target of the entries recorded in a section" and C-CDA admits the same override on a
   clinical statement, so a document can carry a relative's or a donor's statement inside the patient's
   document. Wherever a `<subject>` governs a top-level `<entry>` (its own, one on a statement nested
   inside it, or one on an enclosing section) that WHOLE entry is withheld from every read path
-  documented as the record target's own data, and `SUBJECT_CONTEXT_OVERRIDE` is raised once for it,
+  documented as the record target's own data, and `CCDA_SUBJECT_CONTEXT_OVERRIDE` is raised once for it,
   naming the entry's bounded locus. The warning is safety-critical, so no profile can quiet it, and in
   strict mode it throws like any other. **Presence is the trigger**: nothing the declaration names is
   compared with the patient, so a document that redundantly restates the patient as an entry subject
@@ -63,17 +63,17 @@ this page says so instead of resolving it in your favor.
   active member of SNOMED CT / RxNorm / LOINC. That tier needs a licensed terminology service, so it
   is bring-your-own: pass a `TerminologyAdapter` to `parseCcda` or `buildCcda` and it is consulted
   at the five recognized coded slots (`problem`, `medication`, `allergen`, `route`, `vaccine`). A
-  code the adapter rejects is surfaced **verbatim** and flagged `SEMANTIC_CODE_INVALID`, never
+  code the adapter rejects is surfaced **verbatim** and flagged `CCDA_SEMANTIC_CODE_INVALID`, never
   rewritten to a "corrected" value; an adapter returning `undefined` has no opinion and produces no
   warning. With no adapter, behavior is recognition-only. A value at one of those slots that asserts
-  a `@code` with **no** `@codeSystem` is flagged `MISSING_CODE_SYSTEM` and is never handed to your
+  a `@code` with **no** `@codeSystem` is flagged `CCDA_MISSING_CODE_SYSTEM` and is never handed to your
   adapter (which validates a system + code pair): the parser flags it rather than inferring a system,
   because a code without its system is not a code. The mirror shape, a slot that is present but asserts
-  no usable `@code` **and** declares no `@nullFlavor`, is flagged `MISSING_CODE_VALUE`. A
+  no usable `@code` **and** declares no `@nullFlavor`, is flagged `CCDA_MISSING_CODE_VALUE`. A
   `nullFlavor`-only value stays silent (a complete statement of "unknown"), and so does an absent
   element, there is nothing to judge.
   **Those five slots are the whole of it, so read a silent document carefully.** Every other coded
-  value is never handed to your adapter and therefore can never raise `SEMANTIC_CODE_INVALID`: the
+  value is never handed to your adapter and therefore can never raise `CCDA_SEMANTIC_CODE_INVALID`: the
   Results and Vital Signs LOINC codes, the procedure, encounter, and family-history codes, the
   planned-item codes for the five variants whose `code` is the planned act (the other two are
   exceptions: a planned **medication**'s `code` is the drug and a planned **immunization**'s is the
@@ -85,7 +85,7 @@ this page says so instead of resolving it in your favor.
   slots passed, not that the document's terminology was verified.
 - **A `nullFlavor` beside a value is a contradiction, and the parser resolves it against the number.**
   `<doseQuantity nullFlavor="UNK" value="10" unit="mg"/>` asserts both "unknown" and "10 mg". Every v3
-  datatype flags this `CONTRADICTORY_NULL_FLAVOR` (safety-critical, so no profile can quiet it),
+  datatype flags this `CCDA_CONTRADICTORY_NULL_FLAVOR` (safety-critical, so no profile can quiet it),
   including the `INT` and `ST` arms of an observation `<value>`, and on `PQ`, `TS`, and an `integer`
   observation value the derived reading is **withheld**: `dose.value` is `undefined`, while `dose.raw`
   (`"10"`), `dose.unit` and `dose.nullFlavor` are all preserved. If you were reading `.value` and now
@@ -107,30 +107,30 @@ this page says so instead of resolving it in your favor.
   entry-level ids) are unchanged and still report the document verbatim; `templateId` is the stated
   exception, a null-marked one still resolves the document type, deliberately, since it asserts a
   document shape rather than a person. On the emit side, `editCcda` refuses to stamp an `RPLC`
-  revision from a null-marked `ClinicalDocument.id` (`CcdaEditError` `SOURCE_MISSING_ID`), because
+  revision from a null-marked `ClinicalDocument.id` (`CcdaEditError` `CCDA_EDIT_SOURCE_MISSING_ID`), because
   copying `root`/`extension` into the `parentDocument` would drop the marking.
 - **A medication or vaccine product is read from either `ManufacturedProduct` arm.**
   `manufacturedMaterial` is silent; `manufacturedLabeledDrug` is read too and flagged
-  `MEDICATION_PRODUCT_ARM_UNEXPECTED`. That one is tolerable by a profile, and the reason is
+  `CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED`. That one is tolerable by a profile, and the reason is
   conditional rather than absolute: wherever it fires **alone** a `<code>` element was selected and
   read exactly as a single-arm document's would have been, and wherever **no product identity comes
-  back** it is **not** alone, because `MEDICATION_PRODUCT_ARM_CONFLICT` (the arms disagreed),
-  `MISSING_PRODUCT_CODE` (no arm carried a `<code>` at all, which is what a name-only `LabeledDrug`
-  produces) or `MISSING_CODE_VALUE` (an element was selected and asserts neither a symbol nor a
+  back** it is **not** alone, because `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT` (the arms disagreed),
+  `CCDA_MISSING_PRODUCT_CODE` (no arm carried a `<code>` at all, which is what a name-only `LabeledDrug`
+  produces) or `CCDA_MISSING_CODE_VALUE` (an element was selected and asserts neither a symbol nor a
   `nullFlavor`) fires beside it, and all three are safety-critical and unquietable by a profile. The
   third was missing from this list until `0.0.3`: it covered the shapes where _selection_ failed, not
   every shape where _identity_ is absent. So tolerating the presence warning can never buy silence
   about an absent or withheld drug. No arm yielding a code is
-  `MISSING_PRODUCT_CODE` and is safety-critical, because dose, route, and timing all survive a
+  `CCDA_MISSING_PRODUCT_CODE` and is safety-critical, because dose, route, and timing all survive a
   missing consumable and would otherwise make the record read as a complete medication with no drug.
   Both apply at every consumable call site: a performed Medication Activity, an Immunization
   Activity, a Planned Medication Activity, and a Planned Immunization Activity. A document whose arms name **different** products
-  draws `MEDICATION_PRODUCT_ARM_CONFLICT` (safety-critical) and no product code is selected at all:
+  draws `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT` (safety-critical) and no product code is selected at all:
   two drugs on one medication is a contradictory document, nothing in it ranks the arms, and picking
   one would be the parser inventing an answer. That covers both arms of the choice **and a repeated
   arm of one kind** (two sibling `manufacturedMaterial`s naming different drugs is the same silent
   pick). If `med.drug` is `undefined` and you see this code, read `doc.toString()`, every arm
-  survives serialization byte-for-byte. `MISSING_PRODUCT_CODE` is suppressed behind it because "no
+  survives serialization byte-for-byte. `CCDA_MISSING_PRODUCT_CODE` is suppressed behind it because "no
   arm yielded a code" would be false, and so are the code-system checks, since there is no code to
   check, which is why the conflict warning is safety-critical. Arms naming the **same** product are
   redundant rather than contradictory, so the material arm is read as before. An arm asserting no
@@ -138,7 +138,7 @@ this page says so instead of resolving it in your favor.
   product and never conflicts with one that does, so whichever arm names the drug is read.
 - **An arm that asserts no `@code` names what its `<translation>` alternates name.** If you have a
   `nullFlavor="OTH"` arm whose `<translation>` carries the real RxNorm code, that arm now names a
-  drug: where it disagrees with the other arm you will get `MEDICATION_PRODUCT_ARM_CONFLICT` and
+  drug: where it disagrees with the other arm you will get `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT` and
   `med.drug === undefined` where you previously got the other arm's code in silence. **The
   translations are a fallback, never an addition**, so two arms that both assert a `@code` are
   compared on those and nothing else, exactly as before. That direction is deliberate: a translation
@@ -167,7 +167,7 @@ this page says so instead of resolving it in your favor.
   the document names one product in a primary and two others in translations, and the parser now
   declines to pick. Read `doc.toString()` for every arm verbatim.
 - **A product named only in a `<translation>` now says so
-  (`MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY`, safety-critical).** If no arm asserts a primary
+  (`CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY`, safety-critical).** If no arm asserts a primary
   `@code` and one of them carries the real coding in a `<translation>`, you get this code and
   `med.drug?.code === undefined`. That is not a change of reading, it is the same reading with the
   silence removed. **Where to find the coding depends on which arm holds it, and the warning's
@@ -178,41 +178,41 @@ this page says so instead of resolving it in your favor.
   neither asserting a primary, the translation on the one that was not selected), `med.drug` is the
   other arm's `CD` and no product-naming coding is on it, so read `doc.toString()`, which re-emits
   every arm byte-for-byte. No profile may quiet it: on the
-  `nullFlavor`-marked idiom nothing else fires at all (`MISSING_PRODUCT_CODE` would be false, an arm
+  `nullFlavor`-marked idiom nothing else fires at all (`CCDA_MISSING_PRODUCT_CODE` would be false, an arm
   did carry a `<code>`, and the code-system checks are silent by design on a slot whose only
   assertion is a `nullFlavor`), and on the variant that asserts neither a symbol nor a `nullFlavor`
-  the companion is `MISSING_CODE_VALUE`, which is itself safety-critical, at every consumable call
+  the companion is `CCDA_MISSING_CODE_VALUE`, which is itself safety-critical, at every consumable call
   site alike: a performed medication, an immunization, a planned medication's drug, and a planned
   vaccination's vaccine (see the Plan of Treatment bullet below). Behind
-  `MEDICATION_PRODUCT_ARM_CONFLICT` it stands down, the same way `MISSING_PRODUCT_CODE` does. **Its
+  `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT` it stands down, the same way `CCDA_MISSING_PRODUCT_CODE` does. **Its
   precondition is about each arm's LEAD `<code>`, not the arm**: selection reads the first `<code>`
   on an arm and no other, so an arm whose _second_ `<code>` asserts a primary is still a slot with no
-  selected product and still draws this code, with `MEDICATION_PRODUCT_CODE_REPEATED` beside it. The
+  selected product and still draws this code, with `CCDA_MEDICATION_PRODUCT_CODE_REPEATED` beside it. The
   message said "no arm asserts a primary `@code`" and called the translation the _only_ place the
   product was named until `0.0.3`; both were false on precisely that shape.
 - **A repeated arm is reported even when the repeats agree
-  (`MEDICATION_PRODUCT_ARM_REPEATED`).** `ManufacturedProduct` models a choice of one participant, so
+  (`CCDA_MEDICATION_PRODUCT_ARM_REPEATED`).** `ManufacturedProduct` models a choice of one participant, so
   two `manufacturedMaterial`s (or two `manufacturedLabeledDrug`s) is outside the model whatever they
   say. Disagreeing repeats are still refused; agreeing repeats used to be reduced to one silently, so
   a document asserting the same product three times looked exactly like one asserting it once. It is
   keyed to the arms rather than to their codings, so an arm with no `<code>` counts, and it is
   tolerable by a profile: where it fires alone a `<code>` was selected and read exactly as any
   single-arm document's would be, and each state where that would not be enough carries an
-  unquietable companion (`MEDICATION_PRODUCT_ARM_CONFLICT`, `MISSING_PRODUCT_CODE`,
-  `MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY`, or `MISSING_CODE_VALUE` where the selected `<code>`
+  unquietable companion (`CCDA_MEDICATION_PRODUCT_ARM_CONFLICT`, `CCDA_MISSING_PRODUCT_CODE`,
+  `CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY`, or `CCDA_MISSING_CODE_VALUE` where the selected `<code>`
   asserts neither a symbol nor a `nullFlavor`, which is exactly what two empty-`<code/>` material arms
   produce). That fourth one was missing from this list until `0.0.3`.
 - **A repeated `<code>` on ONE arm is reported too, and its second `<code>` is no longer dropped from
-  the comparison (`MEDICATION_PRODUCT_CODE_REPEATED`, safety-critical).** `Material.code` and
+  the comparison (`CCDA_MEDICATION_PRODUCT_CODE_REPEATED`, safety-critical).** `Material.code` and
   `LabeledDrug.code` are each at most one in CDA R2, and only the first was ever read, so an arm
   writing an RxNorm code for Lisinopril and a second one for Aspirin handed back Lisinopril and said
   nothing at all. Every `<code>` on every arm now reaches the comparison, so that document raises
-  `MEDICATION_PRODUCT_ARM_CONFLICT` and `med.drug` is `undefined`. This code is reported **per arm**,
+  `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT` and `med.drug` is `undefined`. This code is reported **per arm**,
   and its `position` names which arm carries the repeat, so two offending arms give you two warnings
   at two places rather than one that points at only one of them. **What you read does not change**:
   selection still takes each arm's first `<code>` and nothing else, deliberately, because a
   newly-visible sibling sits earlier in document order and would displace an equally-symboled but
-  richer coding, taking `CODE_NARRATIVE_MISMATCH`, `MISSING_CODE_VALUE`, or a `<translation>` list
+  richer coding, taking `CCDA_CODE_NARRATIVE_MISMATCH`, `CCDA_MISSING_CODE_VALUE`, or a `<translation>` list
   with it in exchange for a symbol that was already identical. **No profile can quiet this one**, and
   that is why: on the shape where the arm's first `<code>` asserts a `nullFlavor` and its sibling
   names the drug, `med.drug?.code` is `undefined` over a document that names the drug one element
@@ -228,36 +228,36 @@ this page says so instead of resolving it in your favor.
   `ActSubstanceAdministrationCode`, the **kind of administration act**, while the substance
   participates through `consumable/manufacturedProduct`, so that code was never a drug and reading it
   into the drug slot short-circuited the entire product path. **Every product warning on this page
-  was unreachable on that variant**, `MEDICATION_PRODUCT_ARM_CONFLICT` above all, so a planned
+  was unreachable on that variant**, `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT` above all, so a planned
   medication whose two `manufacturedProduct` arms named two different drugs was reported with no
   warning of any kind, on the section that says what a patient is about to be given.
-  `CODE_NARRATIVE_MISMATCH` was reachable but useless there, comparing an act type's label against a
+  `CCDA_CODE_NARRATIVE_MISMATCH` was reachable but useless there, comparing an act type's label against a
   narrative that names a drug, so it fired on well-formed documents and stayed quiet about the
   structured drug contradicting the narrative. All of that is fixed in `0.0.3`. The act `<code>` is
   not on the model for this variant, as it is not for a performed Medication Activity or an
   Immunization Activity; read `doc.toString()` if you need it.
   **The code-system and terminology checks reach it too, as of `0.0.3`.** Because that `code` is the
   drug, it is checked against the `medication` binding exactly as a performed Medication Activity's
-  `drug` is, so `MISSING_CODE_VALUE`, `MISSING_CODE_SYSTEM`, `UNEXPECTED_CODE_SYSTEM`, and (with a
-  `TerminologyAdapter`) `SEMANTIC_CODE_INVALID` fire on a planned drug, code for code with its
+  `drug` is, so `CCDA_MISSING_CODE_VALUE`, `CCDA_MISSING_CODE_SYSTEM`, `CCDA_UNEXPECTED_CODE_SYSTEM`, and (with a
+  `TerminologyAdapter`) `CCDA_SEMANTIC_CODE_INVALID` fire on a planned drug, code for code with its
   performed twin. On `0.0.2` and earlier none of them could: a planned drug asserting a `@code` with
   no `@codeSystem`, an empty `<code/>`, or an OID outside RxNorm/NDC came back read and unremarked.
-  `DEPRECATED_CODE_SYSTEM` is the one that does not apply, and it does not apply to a performed drug
+  `CCDA_DEPRECATED_CODE_SYSTEM` is the one that does not apply, and it does not apply to a performed drug
   either: the `medication` binding declares no deprecated systems, so an ICD-9-CM OID on a drug is
-  `UNEXPECTED_CODE_SYSTEM` in both places.
-  **What that changed for the tolerable product codes.** `MEDICATION_PRODUCT_ARM_UNEXPECTED` and
-  `MEDICATION_PRODUCT_ARM_REPEATED` are profile-tolerable, and their tolerability rests on an
+  `CCDA_UNEXPECTED_CODE_SYSTEM` in both places.
+  **What that changed for the tolerable product codes.** `CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED` and
+  `CCDA_MEDICATION_PRODUCT_ARM_REPEATED` are profile-tolerable, and their tolerability rests on an
   unquietable companion firing wherever no `<code>` was selected and read normally. On the
-  empty-`<code>` shape that companion is `MISSING_CODE_VALUE`, which could not fire here, so on
+  empty-`<code>` shape that companion is `CCDA_MISSING_CODE_VALUE`, which could not fire here, so on
   `0.0.2` a planned medication whose single arm was
   `<manufacturedLabeledDrug><code/></manufacturedLabeledDrug>` had no drug identity at all and drew
-  `MEDICATION_PRODUCT_ARM_UNEXPECTED` alone, and two empty-`<code/>` material arms drew
-  `MEDICATION_PRODUCT_ARM_REPEATED` alone. Apply a vendor profile, filter the expected noise as this
+  `CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED` alone, and two empty-`<code/>` material arms drew
+  `CCDA_MEDICATION_PRODUCT_ARM_REPEATED` alone. Apply a vendor profile, filter the expected noise as this
   documentation elsewhere suggests, and that document reached you silent. Both shapes now carry
-  `MISSING_CODE_VALUE`, which no profile can quiet. **The other five planned kinds are still not
+  `CCDA_MISSING_CODE_VALUE`, which no profile can quiet. **The other five planned kinds are still not
   slot-checked.** That is a **choice**, and it used to be stated as a necessity ("binding them would
-  mean inventing a value set"), which is true only of the system checks: `MISSING_CODE_VALUE` and
-  `MISSING_CODE_SYSTEM` are raised before any binding is read, so they could be raised on an act-coded
+  mean inventing a value set"), which is true only of the system checks: `CCDA_MISSING_CODE_VALUE` and
+  `CCDA_MISSING_CODE_SYSTEM` are raised before any binding is read, so they could be raised on an act-coded
   planned `<code>` without citing a value set. They are not, deliberately, and changing that would be
   its own decision. **So do not treat a quiet `getPlannedItems()` as a checked one**: test
   `item.code?.code`, not `item.code`.
@@ -271,7 +271,7 @@ this page says so instead of resolving it in your favor.
   `kind: "immunizationActivity"`, and, exactly like a planned medication, its `code` is the **product
   from the `consumable`** rather than the `substanceAdministration`'s own `<code>`, so every product
   warning on this page applies to it. It is slot-checked against the **`vaccine`** binding, which is
-  **CVX only**: an NDC-coded planned vaccine draws `UNEXPECTED_CODE_SYSTEM` where an NDC-coded planned
+  **CVX only**: an NDC-coded planned vaccine draws `CCDA_UNEXPECTED_CODE_SYSTEM` where an NDC-coded planned
   drug does not, because each variant matches its own performed twin rather than the other variant.
   If you kept a workaround that read these entries out of `doc.toString()`, you can drop it. **What
   `getPlannedItems()` returns is still not everything a Plan of Treatment section can hold**: the
@@ -281,7 +281,7 @@ this page says so instead of resolving it in your favor.
   parser calls neither performed nor planned. Their narrative and structure are preserved and they
   re-serialize faithfully, and they are still not planned items. **Three of the four are no longer
   silent**: Instruction, Handoff Communication Participants, and Nutrition Recommendation each draw
-  `PLAN_ENTRY_NOT_MODELED` where planned items are read, once per matching root, so a consumer has a
+  `CCDA_PLAN_ENTRY_NOT_MODELED` where planned items are read, once per matching root, so a consumer has a
   code to filter on instead of an entry that vanishes **in the places the report covers**.
   Reporting is not modeling: nothing about the returned list changed. A direct entry is reported in
   **two** sections, Plan of Treatment and the **Interventions Section (V3)** (`…21.2.3`, which admits
@@ -313,14 +313,14 @@ this page says so instead of resolving it in your favor.
   (`…22.4.130`) inline-holds six of the seven planned templates, and an Intervention Act (`…22.4.131`)
   inline-holds a Planned Intervention Act; a planned entry in either still comes back as nothing,
   exactly as it did before. What changed is only that the Nutrition Recommendation **container** now
-  draws `PLAN_ENTRY_NOT_MODELED` (it is one of the three named above); what it holds is still not
+  draws `CCDA_PLAN_ENTRY_NOT_MODELED` (it is one of the three named above); what it holds is still not
   reached, and the Intervention Act is still silent end to end. Read `doc.toString()` if your senders
   nest that way. A
   returned item does not say whether it was direct or nested, either: the intervention itself is not
   modeled, so the grouping toward the goal is available only from `doc.toString()`.
 - **UCUM validation is grammatical, on a curated atom subset.** The validator checks well-formed UCUM
   against the prefixes/atoms that appear in lab Results and Vital Signs, not the full UCUM registry. A
-  valid-but-uncurated atom may read as `NON_UCUM_UNIT`; the raw unit is always preserved. It does not
+  valid-but-uncurated atom may read as `CCDA_NON_UCUM_UNIT`; the raw unit is always preserved. It does not
   convert or dimension-check units.
 - **`nonXMLBody` base64 is left inert.** An Unstructured Document's wrapped payload is exposed but never
   decoded: decoding an arbitrary embedded blob is a needless attack surface and a PHI decision the
@@ -331,7 +331,7 @@ this page says so instead of resolving it in your favor.
   also bound to the XML Schema instance namespace, declared on the element or above it. The DOM
   library under the parser keeps the later of the two and drops the earlier with no error, so up to
   this release such a document was read with one value missing and nothing said. `parseCcda` and
-  `parseSecureXml` now throw `NOT_WELL_FORMED_XML` for it, like any other text that is not XML. One
+  `parseSecureXml` now throw `CCDA_NOT_WELL_FORMED_XML` for it, like any other text that is not XML. One
   local name in two different namespaces, or an unprefixed attribute beside a prefixed one, is
   allowed and read as before.
 - **Line endings are read as XML 1.0 reads them.** A carriage return followed by a line feed, and a
@@ -342,7 +342,7 @@ this page says so instead of resolving it in your favor.
   (and, in an attribute value, a space) without a warning. XML 1.0 does not read them as white
   space, so one between the parts of a tag, in an end tag, in a processing instruction's target or
   the XML declaration, or outside the root element makes the text not well formed: `parseCcda`
-  and `parseSecureXml` throw `NOT_WELL_FORMED_XML` for it, as libxml2 does.
+  and `parseSecureXml` throw `CCDA_NOT_WELL_FORMED_XML` for it, as libxml2 does.
 - **Markup holds only XML 1.0's white space and name characters.** The same refusal covers every
   character outside ASCII that XML 1.0 allows in a document but neither as white space (production
   [3]: space, tab, line feed, carriage return) nor in a name (production [4a]): U+0080 to U+00BF
@@ -356,7 +356,7 @@ this page says so instead of resolving it in your favor.
   could gain a wrong attribute split or turn into narrative text without a warning.
 - **Vendor profiles only quiet benign noise.** `parseCcda(xml, { profile })` (or a process default via
   `setDefaultCcdaProfile`) applies a `CcdaProfile` that downgrades the non-safety-critical deviations it
-  expects to `PROFILE_QUIRK_APPLIED` (flagged `expected`, carrying the original `toleratedCode`). It
+  expects to `CCDA_PROFILE_QUIRK_APPLIED` (flagged `expected`, carrying the original `toleratedCode`). It
   never drops a warning and never touches an extracted value. A profile **cannot** tolerate a
   safety-critical warning (dose, unit, allergen, identity, wrong or missing code system, malformed
   datetime, …);
@@ -393,7 +393,7 @@ this page says so instead of resolving it in your favor.
   re-deriving it.
 
   This under-warns rather than over-warns: a document of a `traced-partial` type that is missing a
-  section its type requires can still parse clean, with no `REQUIRED_SECTION_MISSING`. Read an empty
+  section its type requires can still parse clean, with no `CCDA_REQUIRED_SECTION_MISSING`. Read an empty
   asserted set through its state, never as "this type has no requirements," and do not treat a quiet
   parse as a conformance result.
 
@@ -455,7 +455,7 @@ this page says so instead of resolving it in your favor.
   Visit section (`2.16.840.1.113883.10.20.22.2.13`) the builder writes for its chief-complaint
   choice: each is recognized by its root (`findSection("physicalExam")` resolves), and none is
   asserted. A third-party document carrying one of these four sections no longer draws
-  `UNKNOWN_SECTION_CODE` for it.
+  `CCDA_UNKNOWN_SECTION_CODE` for it.
 - **Content you supply is emitted or refused, never dropped.** A Discharge Summary emits the
   `problems` and `medications` you hand it, the medications in the Medications Section (it never
   emits the Discharge Medications Section, which would assert they are discharge medications).
@@ -547,7 +547,7 @@ this page says so instead of resolving it in your favor.
   Status Observation. Supply `selfCareActivities` on the organizer and it is written with its
   categorization code and `effectiveTime`; supply none and the findings are written as standalone
   Functional Status Observations (all present, all read back unchanged) and the returned document
-  carries `MISSING_SELF_CARE_ACTIVITY`. The builder writes neither a fabricated activity nor an
+  carries `CCDA_MISSING_SELF_CARE_ACTIVITY`. The builder writes neither a fabricated activity nor an
   organizer claiming a template it does not satisfy.
 - **`serializeCcda` / `toString()` need a parsed or built document.** `buildCcda` returns the parse of
   the XML it just emitted, so a built document serializes. A hand-constructed `CcdaDocument` retains
@@ -571,17 +571,17 @@ this page says so instead of resolving it in your favor.
   plus `setId` / `versionNumber`), or no revision at all with `revision: false`. The `APND` (append)
   and `XFRM` (transform) document relationships are not emitted.
 - **An edit needs a parsed source, and a section edit needs a `structuredBody`.** A hand-constructed
-  document throws `CcdaEditError` (`NO_SOURCE_DOCUMENT`), and so does any value that is not a
+  document throws `CcdaEditError` (`CCDA_EDIT_NO_SOURCE_DOCUMENT`), and so does any value that is not a
   `CcdaDocument`, such as a plain object or the XML text itself. A document with no
-  `structuredBody`, such as an Unstructured Document, throws `NO_STRUCTURED_BODY` **only when you
+  `structuredBody`, such as an Unstructured Document, throws `CCDA_EDIT_NO_STRUCTURED_BODY` **only when you
   actually pass a section edit**: with no `sections`, `editCcda` just stamps the revision and
   returns, so a revision-only edit of an Unstructured Document succeeds. A revision of a source
-  carrying no `ClinicalDocument.id` throws `SOURCE_MISSING_ID` rather than inventing the id the
+  carrying no `ClinicalDocument.id` throws `CCDA_EDIT_SOURCE_MISSING_ID` rather than inventing the id the
   `RPLC` link has to name, and an edit that would drop a SHALL required section throws
-  `REQUIRED_SECTION_MISSING` instead of emitting a non-conformant document.
+  `CCDA_REQUIRED_SECTION_MISSING` instead of emitting a non-conformant document.
 - **On this path the terminology adapter validates but does not translate.** `editCcda` forwards a
   supplied adapter to its final re-parse, so a rejected code in the edited document is still flagged
-  `SEMANTIC_CODE_INVALID`. It does not emit `<translation>` alternates into the section it rebuilds;
+  `CCDA_SEMANTIC_CODE_INVALID`. It does not emit `<translation>` alternates into the section it rebuilds;
   only `buildCcda` does that.
 
 ## Related

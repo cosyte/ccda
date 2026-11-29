@@ -2,7 +2,7 @@
  * Per-document-type **required-section** (SHALL) tables for C-CDA R2.1 and C-CDA
  * 5.0.0, traced to each release's document-level templates. Each of the thirteen
  * recognized {@link DocumentType}s maps to the catalog section keys it SHALL
- * contain, used by the parser to emit `REQUIRED_SECTION_MISSING` (a Tier-2
+ * contain, used by the parser to emit `CCDA_REQUIRED_SECTION_MISSING` (a Tier-2
  * **warning**, never a fatal: a missing required section never blocks reading
  * the data that *is* present).
  *
@@ -36,7 +36,7 @@
  *   General Status, Physical Exam and Review of Systems Sections, each framed by
  *   its root (see `FRAMING_ONLY_SECTIONS` in `./templates.ts`) so that a
  *   document carrying it no longer warns about it. Asserting one would newly
- *   report `REQUIRED_SECTION_MISSING` on a document this parser reads without
+ *   report `CCDA_REQUIRED_SECTION_MISSING` on a document this parser reads without
  *   that warning today, and under `strict: true` refuse it, so each is
  *   enumerated with its own reason rather than asserted as a side effect of
  *   being recognized.
@@ -64,7 +64,7 @@
  * `2015-08-01` and `2024-05-01`), or a `2024-05-01` document of a type 5.0.0 does
  * not publish (Diagnostic Imaging Report, removed in 3.0.0), is outside every
  * table. It is reported `not-evaluated` ({@link RequiredSectionEvaluation}) and
- * draws no `REQUIRED_SECTION_MISSING` at all; it emphatically does **not** fall
+ * draws no `CCDA_REQUIRED_SECTION_MISSING` at all; it emphatically does **not** fall
  * back to the R1.1-origin reduction, which is a reading of a document that
  * carries no stamp and which silently dropped Social History and Vital Signs
  * from a `2024-05-01` CCD through `0.0.15`.
@@ -119,7 +119,7 @@ const REQUIRED_SECTIONS: Readonly<Record<DocumentType, readonly string[]>> = {
   // assert, so it is enumerated rather than asserted (see the module note).
   // **Discharge Medications is NOT a SHALL
   // here**: the source puts it in the document's *warnings* rule as a SHOULD
-  // (CONF:1198-30525), so asserting it drew a false REQUIRED_SECTION_MISSING on
+  // (CONF:1198-30525), so asserting it drew a false CCDA_REQUIRED_SECTION_MISSING on
   // a conformant Discharge Summary that omits it. It was withdrawn for that
   // reason and Plan of Treatment, which the errors rule does require, added.
   dischargeSummary: ["allergies", "hospitalDischargeDiagnosis", "planOfTreatment"],
@@ -207,7 +207,7 @@ const REQUIRED_SECTIONS: Readonly<Record<DocumentType, readonly string[]>> = {
  * `cda:ClinicalDocument[cda:templateId[@root='…22.1.2' and @extension='2015-08-01']]`.
  * They bind an R2.1-stamped CCD and say nothing at all about a document carrying
  * the same root with **no** extension (an R1.1-origin CCD, exactly the shape that
- * raises `TEMPLATE_EXTENSION_ABSENT`). Reading the asserts without their context
+ * raises `CCDA_TEMPLATE_EXTENSION_ABSENT`). Reading the asserts without their context
  * asserts a named clause against a document that clause does not reach.
  *
  * **Only the keys this package NEWLY asserted are scoped**, not all six.
@@ -278,7 +278,7 @@ export interface RequiredSectionOptions {
    * Whether the document carries the R2.1 `@extension="2015-08-01"` stamp on its
    * document-level `templateId`. Defaults to `true`, because these tables are
    * written against C-CDA R2.1. Pass `false` for an R1.1-origin document (the
-   * condition that raises `TEMPLATE_EXTENSION_ABSENT`) to drop the SHALL keys
+   * condition that raises `CCDA_TEMPLATE_EXTENSION_ABSENT`) to drop the SHALL keys
    * whose normative constraint is scoped to the R2.1 stamp.
    *
    * **It cannot describe a document from a later release**, which is what
@@ -390,7 +390,7 @@ export function requiredSectionKeys(
  * The SHALL section keys a {@link DocumentType} requires that are **absent** from
  * `presentKeys`, preserving the type's declared order. The parser passes the set
  * of recognized section keys it framed; each returned key becomes one
- * `REQUIRED_SECTION_MISSING` warning. Returns an empty array when every required
+ * `CCDA_REQUIRED_SECTION_MISSING` warning. Returns an empty array when every required
  * section is present (or the type asserts none).
  *
  * @example
@@ -499,7 +499,7 @@ export interface TracedRequiredSection {
  *   documents.
  * - `assertion-would-tighten-parse`: the parser recognizes the section when a
  *   document carries it, and the source requires it unconditionally, but
- *   asserting it would newly report `REQUIRED_SECTION_MISSING` on documents this
+ *   asserting it would newly report `CCDA_REQUIRED_SECTION_MISSING` on documents this
  *   parser reads without that warning today (and, under `strict: true`, refuse
  *   them). Making the parser stricter is its own change with its own blast
  *   radius, so it is not taken as a side effect of recognizing a section. Four

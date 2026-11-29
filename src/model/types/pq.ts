@@ -34,7 +34,7 @@ export interface PQ {
  * **A `@nullFlavor` beside a populated `@value` is a contradiction, and the
  * parser resolves it against the number.** `<doseQuantity nullFlavor="UNK"
  * value="10" unit="mg"/>` asserts both "this quantity is unknown" and "this
- * quantity is 10 mg". The parser emits `CONTRADICTORY_NULL_FLAVOR`, preserves
+ * quantity is 10 mg". The parser emits `CCDA_CONTRADICTORY_NULL_FLAVOR`, preserves
  * `raw` (`"10"`), `unit` (`"mg"`) and `nullFlavor` (`"UNK"`) verbatim, and
  * **omits `value`**, so `med.dose.value` is `undefined` rather than `10`.
  *
@@ -48,7 +48,7 @@ export interface PQ {
  * interpreting `raw`, and `raw` is still right there. So nothing the document
  * said is lost, and the type now forces a caller to look at what it said.
  *
- * That is also exactly what `MALFORMED_DATETIME` already does one datatype
+ * That is also exactly what `CCDA_MALFORMED_DATETIME` already does one datatype
  * over, `TS` keeps `raw` and drops the parsed `date`, so this is the existing
  * rule applied to a second reason for not trusting an interpretation, not a new
  * one.
@@ -61,11 +61,11 @@ export interface PQ {
  * what the document said rather than decline to embellish it. Those datatypes
  * therefore warn and keep the field: a naive consumer reading
  * `allergy.allergen.code` still gets the code, with `nullFlavor` on the same
- * object and `CONTRADICTORY_NULL_FLAVOR` in `warnings`.
+ * object and `CCDA_CONTRADICTORY_NULL_FLAVOR` in `warnings`.
  *
  * One consequence worth naming: a contradictory PQ no longer reaches
- * `MISSING_UNIT_ON_PQ` (which keys off a defined `value`). That is not a new
- * silence, the stronger `CONTRADICTORY_NULL_FLAVOR` fires in its place, and a
+ * `CCDA_MISSING_UNIT_ON_PQ` (which keys off a defined `value`). That is not a new
+ * silence, the stronger `CCDA_CONTRADICTORY_NULL_FLAVOR` fires in its place, and a
  * missing unit on a value the document declared null is moot.
  *
  * @example

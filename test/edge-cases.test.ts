@@ -124,7 +124,7 @@ describe("datatype nullFlavor / absent-field branches", () => {
     expect(ivl?.center?.value).toBeUndefined();
     expect(ivl?.width?.raw).toBe("2");
     expect(ivl?.width?.value).toBeUndefined();
-    expect(c.warnings.map((w) => w.code)).toEqual([WARNING_CODES.CONTRADICTORY_NULL_FLAVOR]);
+    expect(c.warnings.map((w) => w.code)).toEqual([WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR]);
   });
 
   it("TS captures a nullFlavor", () => {
@@ -137,7 +137,7 @@ describe("datatype nullFlavor / absent-field branches", () => {
     const ivl = parseIvlTs(el(`<effectiveTime value="bad"/>`), c);
     expect(ivl?.value?.date).toBeUndefined();
     expect(ivl?.value?.raw).toBe("bad");
-    expect(c.warnings.map((w) => w.code)).toContain(WARNING_CODES.MALFORMED_DATETIME);
+    expect(c.warnings.map((w) => w.code)).toContain(WARNING_CODES.CCDA_MALFORMED_DATETIME);
   });
 
   it("ED captures a nullFlavor and tolerates a reference with no value", () => {
@@ -212,14 +212,14 @@ describe("DOM helpers", () => {
 describe("warning factory, unknownNamespacePrefix", () => {
   it("names no prefix at all, only the position it was given", () => {
     const w = unknownNamespacePrefix({ path: "value" });
-    expect(w.code).toBe(WARNING_CODES.UNKNOWN_NAMESPACE_PREFIX);
+    expect(w.code).toBe(WARNING_CODES.CCDA_UNKNOWN_NAMESPACE_PREFIX);
     expect(w.message).not.toContain("zz");
     expect(w.position).toEqual({ path: "value" });
   });
 });
 
 /**
- * The foreign-namespace sweep. `UNKNOWN_NAMESPACE_PREFIX` was declared,
+ * The foreign-namespace sweep. `CCDA_UNKNOWN_NAMESPACE_PREFIX` was declared,
  * exported and constructed by nothing through `0.0.4`: the model layer's child
  * lookups are scoped to `urn:hl7-org:v3`, so a foreign element was invisible to
  * every stage that could have reported it. The DOM walk in `secure-xml.ts` is
@@ -234,7 +234,7 @@ describe("foreign-namespace sweep", () => {
     }).replace(`<languageCode code="en-US"/>`, `<languageCode code="en-US"/>${extra}`);
 
   const foreign = (xml: string): readonly CcdaWarning[] =>
-    parseCcda(xml).warnings.filter((w) => w.code === WARNING_CODES.UNKNOWN_NAMESPACE_PREFIX);
+    parseCcda(xml).warnings.filter((w) => w.code === WARNING_CODES.CCDA_UNKNOWN_NAMESPACE_PREFIX);
 
   it("says nothing about a document that stays inside v3 / xsi / sdtc", () => {
     expect(foreign(buildCcda())).toHaveLength(0);
@@ -297,7 +297,7 @@ describe("foreign-namespace sweep", () => {
   });
 
   it("never takes a safety-critical code's place under strict mode", () => {
-    // The problem observation's value loses its @codeSystem: MISSING_CODE_SYSTEM,
+    // The problem observation's value loses its @codeSystem: CCDA_MISSING_CODE_SYSTEM,
     // safety-critical and unquietable. The vendor block must not throw first.
     const xml = buildCcda({
       docTypeOid: NO_REQUIRED_SECTIONS_DOC_OID,
@@ -314,8 +314,8 @@ describe("foreign-namespace sweep", () => {
 
     // Lenient mode still reports both, with the namespace warning replayed last.
     const codes = parseCcda(xml).warnings.map((w) => w.code);
-    expect(codes).toContain(WARNING_CODES.MISSING_CODE_SYSTEM);
-    expect(codes.at(-1)).toBe(WARNING_CODES.UNKNOWN_NAMESPACE_PREFIX);
+    expect(codes).toContain(WARNING_CODES.CCDA_MISSING_CODE_SYSTEM);
+    expect(codes.at(-1)).toBe(WARNING_CODES.CCDA_UNKNOWN_NAMESPACE_PREFIX);
   });
 });
 
@@ -390,7 +390,7 @@ describe("header / section / document structural edge cases", () => {
     const doc = parseCcda(buildCcda({ mrnAssigningAuthority: true }));
     expect(doc.getMrn()).toBe("MRN001");
     expect(doc.warnings.map((w) => w.code)).not.toContain(
-      WARNING_CODES.MISSING_ASSIGNING_AUTHORITY,
+      WARNING_CODES.CCDA_MISSING_ASSIGNING_AUTHORITY,
     );
   });
 
@@ -430,19 +430,19 @@ describe("header / section / document structural edge cases", () => {
     expect(parseCcda(buildCcda({ sections })).documentType).toBe("ccd");
   });
 
-  it("emits UNKNOWN_DOCUMENT_TEMPLATE with an empty observed OID when no templateId has a root", () => {
+  it("emits CCDA_UNKNOWN_DOCUMENT_TEMPLATE with an empty observed OID when no templateId has a root", () => {
     const xml = buildCcda({ includeHeaderTemplate: false, includeDocTemplate: false }).replace(
       "<id root=",
       "<templateId/>\n  <id root=",
     );
     const doc = parseCcda(xml);
     expect(doc.documentType).toBeUndefined();
-    expect(doc.warnings.map((w) => w.code)).toContain(WARNING_CODES.UNKNOWN_DOCUMENT_TEMPLATE);
+    expect(doc.warnings.map((w) => w.code)).toContain(WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE);
   });
 });
 
 /**
- * The residual `#56` argued rather than closed: `CONTRADICTORY_NULL_FLAVOR`
+ * The residual `#56` argued rather than closed: `CCDA_CONTRADICTORY_NULL_FLAVOR`
  * warns on an `<id nullFlavor="UNK" extension="X"/>`, but `pickMrn` still
  * handed `X` back as the patient's MRN. A misfiled patient identifier is the
  * third harm `CLAUDE.md` names, and unlike a wrong dose it is silent,
@@ -458,7 +458,7 @@ describe("identifiers, a nullFlavor asserted on a patientRole/id", () => {
     // Before: doc.getMrn() === "MRN001", warned but reassuring.
     const doc = parseCcda(buildCcda({ mrnNullFlavor: "UNK" }));
     expect(doc.getMrn()).toBeUndefined();
-    expect(doc.warnings.map((w) => w.code)).toContain(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR);
+    expect(doc.warnings.map((w) => w.code)).toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
   });
 
   it("keeps the verbatim extension reachable beside its nullFlavor", () => {
@@ -505,7 +505,7 @@ describe("identifiers, a nullFlavor asserted on a patientRole/id", () => {
   it("leaves every other II slot reporting the document verbatim", () => {
     // The distinction that decides the whole design: these slots are only ever
     // handed back as the whole datatype, with the nullFlavor attached and
-    // CONTRADICTORY_NULL_FLAVOR in warnings, so there is no naked-string
+    // CCDA_CONTRADICTORY_NULL_FLAVOR in warnings, so there is no naked-string
     // affordance to close and nothing is withheld.
     const xml = buildCcda()
       .replace('<id root="2.16.840.1.113883.19.5.99999.1" extension="DOC123"/>', "")
@@ -516,7 +516,7 @@ describe("identifiers, a nullFlavor asserted on a patientRole/id", () => {
     const doc = parseCcda(xml);
     expect(doc.header.documentId?.extension).toBe("DOC123");
     expect(doc.header.documentId?.nullFlavor).toBe("UNK");
-    expect(doc.warnings.map((w) => w.code)).toContain(WARNING_CODES.CONTRADICTORY_NULL_FLAVOR);
+    expect(doc.warnings.map((w) => w.code)).toContain(WARNING_CODES.CCDA_CONTRADICTORY_NULL_FLAVOR);
   });
 });
 
@@ -538,8 +538,8 @@ describe("a degenerate @extension on the resolving templateId", () => {
   }
 
   const STAMP_CODES: readonly string[] = [
-    WARNING_CODES.TEMPLATE_EXTENSION_ABSENT,
-    WARNING_CODES.TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+    WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
+    WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
   ];
 
   const ROWS: readonly { readonly name: string; readonly attrs: string }[] = [
@@ -575,11 +575,11 @@ describe("a degenerate @extension on the resolving templateId", () => {
       return `${name}: ${stamp?.code ?? "silent"}`;
     });
     expect(seen).toEqual([
-      "empty: TEMPLATE_EXTENSION_ABSENT",
-      "one space: TEMPLATE_EXTENSION_UNMODELED_RELEASE",
-      "whitespace only: TEMPLATE_EXTENSION_UNMODELED_RELEASE",
-      "tab and newline: TEMPLATE_EXTENSION_UNMODELED_RELEASE",
-      "absent: TEMPLATE_EXTENSION_ABSENT",
+      "empty: CCDA_TEMPLATE_EXTENSION_ABSENT",
+      "one space: CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE",
+      "whitespace only: CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE",
+      "tab and newline: CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE",
+      "absent: CCDA_TEMPLATE_EXTENSION_ABSENT",
     ]);
   });
 

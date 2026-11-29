@@ -22,7 +22,7 @@
  * Plan of Treatment can carry a Planned Medication Activity short the
  * `effectiveTime` its template SHALLs (`…22.4.42`, CONF:1098-30468), because that
  * field is optional on a published input type. The returned document reports it
- * (`MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME`), appended after the re-parse's
+ * (`CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME`), appended after the re-parse's
  * warnings, and the emitted XML is unchanged: no date is invented and no
  * `nullFlavor` is written in its place. It is read off the **surviving** grafted
  * components, so an edit whose offending content a later edit in the same call
@@ -198,8 +198,8 @@ const AFTER_RELATED_DOCUMENT: readonly string[] = ["authorization", "componentOf
 /**
  * How a {@link SectionEdit} reconciles with the section already in the document:
  * `"add"` requires the section be **absent** (else {@link CcdaEditError}
- * `SECTION_ALREADY_PRESENT`), `"replace"` requires it be **present** (else
- * `SECTION_ABSENT`), and `"upsert"` (the default) replaces it when present and
+ * `CCDA_EDIT_SECTION_ALREADY_PRESENT`), `"replace"` requires it be **present** (else
+ * `CCDA_EDIT_SECTION_ABSENT`), and `"upsert"` (the default) replaces it when present and
  * adds it when absent.
  *
  * @example
@@ -286,7 +286,7 @@ export interface EditCcdaOptions {
   /**
    * An optional consumer-supplied bring-your-own {@link TerminologyAdapter},
    * forwarded to the final re-parse of the edited document so it surfaces
-   * `SEMANTIC_CODE_INVALID` for any coded value the adapter rejects, the same
+   * `CCDA_SEMANTIC_CODE_INVALID` for any coded value the adapter rejects, the same
    * semantic-validation tier `parseCcda` and `buildCcda` already offer, now
    * reaching the edited output. `editCcda` never coerces a code to satisfy the
    * adapter (it emits every value verbatim, byte-faithful on untouched sections
@@ -298,22 +298,43 @@ export interface EditCcdaOptions {
 }
 
 /**
- * Stable string codes for every failure {@link editCcda} raises. Consumers
- * narrow on `err.code`.
+ * Stable string codes for every failure {@link editCcda} raises, one entry per
+ * code with the key equal to the value, so `Object.values` lists the whole set.
+ * Consumers narrow on `err.code`. The set is open: a release may add a code, so
+ * a `switch` over it keeps a `default` branch.
+ *
+ * @example
+ * ```ts
+ * import { editCcda, CcdaEditError, CCDA_EDIT_ERROR_CODES } from "@cosyte/ccda";
+ * try {
+ *   editCcda(doc, { sections: [] });
+ * } catch (err) {
+ *   if (err instanceof CcdaEditError && err.code === CCDA_EDIT_ERROR_CODES.CCDA_EDIT_SECTION_ABSENT) {
+ *     // the section to replace is not there
+ *   }
+ * }
+ * ```
+ */
+export const CCDA_EDIT_ERROR_CODES = {
+  CCDA_EDIT_NO_SOURCE_DOCUMENT: "CCDA_EDIT_NO_SOURCE_DOCUMENT",
+  CCDA_EDIT_NO_STRUCTURED_BODY: "CCDA_EDIT_NO_STRUCTURED_BODY",
+  CCDA_EDIT_SECTION_ALREADY_PRESENT: "CCDA_EDIT_SECTION_ALREADY_PRESENT",
+  CCDA_EDIT_SECTION_ABSENT: "CCDA_EDIT_SECTION_ABSENT",
+  CCDA_EDIT_REQUIRED_SECTION_MISSING: "CCDA_EDIT_REQUIRED_SECTION_MISSING",
+  CCDA_EDIT_SOURCE_MISSING_ID: "CCDA_EDIT_SOURCE_MISSING_ID",
+} as const;
+
+/**
+ * The code a {@link CcdaEditError} carries: the union of the values of
+ * {@link CCDA_EDIT_ERROR_CODES}.
  *
  * @example
  * ```ts
  * import type { CcdaEditErrorCode } from "@cosyte/ccda";
- * const code: CcdaEditErrorCode = "REQUIRED_SECTION_MISSING";
+ * const code: CcdaEditErrorCode = "CCDA_EDIT_REQUIRED_SECTION_MISSING";
  * ```
  */
-export type CcdaEditErrorCode =
-  | "NO_SOURCE_DOCUMENT"
-  | "NO_STRUCTURED_BODY"
-  | "SECTION_ALREADY_PRESENT"
-  | "SECTION_ABSENT"
-  | "REQUIRED_SECTION_MISSING"
-  | "SOURCE_MISSING_ID";
+export type CcdaEditErrorCode = (typeof CCDA_EDIT_ERROR_CODES)[keyof typeof CCDA_EDIT_ERROR_CODES];
 
 /**
  * The typed error {@link editCcda} throws when an edit cannot be applied safely
@@ -329,7 +350,7 @@ export type CcdaEditErrorCode =
  * try {
  *   editCcda(doc, { sections: [{ kind: "problems", mode: "add", content: [] }] });
  * } catch (err) {
- *   if (err instanceof CcdaEditError && err.code === "SECTION_ALREADY_PRESENT") {
+ *   if (err instanceof CcdaEditError && err.code === "CCDA_EDIT_SECTION_ALREADY_PRESENT") {
  *     // the document already has a Problems section, use "replace" or "upsert"
  *   }
  * }
@@ -361,20 +382,20 @@ export class CcdaEditError extends Error {
  *
  * @param source - A document produced by {@link parseCcda} or `buildCcda`
  *   (it must retain its source XML: a hand-constructed document, or a value that
- *   is not a `CcdaDocument` at all, throws `NO_SOURCE_DOCUMENT`).
+ *   is not a `CcdaDocument` at all, throws `CCDA_EDIT_NO_SOURCE_DOCUMENT`).
  * @param options - The section edits to apply, the revision behavior, and an
  *   optional bring-your-own `terminology` adapter forwarded to the final re-parse
- *   so the edited document flags adapter-rejected codes (`SEMANTIC_CODE_INVALID`).
+ *   so the edited document flags adapter-rejected codes (`CCDA_SEMANTIC_CODE_INVALID`).
  * @returns A new {@link CcdaDocument}, the re-parse of the edited XML, plus any
  *   emit-time diagnostic about what this call grafted (today only
- *   `MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME`, appended last). The `source` is
+ *   `CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME`, appended last). The `source` is
  *   never mutated.
  * @throws {CcdaEditError} when the source is not a `CcdaDocument` or has
  *   no retained XML, has no
  *   `structuredBody` to edit, violates an add/replace precondition, would drop a
  *   SHALL required section, or (when stamping a revision) has no usable
  *   `ClinicalDocument.id` for the RPLC link to name, absent or `nullFlavor`-marked
- *   (`SOURCE_MISSING_ID`).
+ *   (`CCDA_EDIT_SOURCE_MISSING_ID`).
  * @throws {TypeError} when a section's content violates a builder guard (an
  *   invalid timestamp, a resolved problem without a resolution date, …).
  * @example
@@ -398,7 +419,7 @@ export function editCcda(source: CcdaDocument, options: EditCcdaOptions = {}): C
   // Re-parse the edited XML into the returned document. When the caller supplied
   // a terminology adapter, forward it so the edited document reaches the same
   // semantic-validation tier `parseCcda`/`buildCcda` offer, surfacing
-  // `SEMANTIC_CODE_INVALID` for any coded value the adapter rejects (in a grafted
+  // `CCDA_SEMANTIC_CODE_INVALID` for any coded value the adapter rejects (in a grafted
   // section or an untouched one). The edit still emits every code **verbatim**; the
   // adapter can only ever add a flag, never coerce a value.
   //
@@ -518,8 +539,11 @@ function editDom(
   if (root === null) {
     // Unreachable: sourceXml refuses anything that is not a CcdaDocument, a CcdaDocument retains the
     // XML its parse read (which had a root element), and parseSecureDom throws
-    // NOT_WELL_FORMED_XML for XML with none in any case.
-    throw new CcdaEditError("NO_SOURCE_DOCUMENT", "editCcda: source produced no document element.");
+    // CCDA_NOT_WELL_FORMED_XML for XML with none in any case.
+    throw new CcdaEditError(
+      "CCDA_EDIT_NO_SOURCE_DOCUMENT",
+      "editCcda: source produced no document element.",
+    );
   }
   const diagnostics = editOn(new DomSurface(dom, root), source, options);
   reportPath("dom");
@@ -573,7 +597,7 @@ function editOn(
 }
 
 /**
- * Recover the source XML a parsed document retains, or throw `NO_SOURCE_DOCUMENT`. Anything that is
+ * Recover the source XML a parsed document retains, or throw `CCDA_EDIT_NO_SOURCE_DOCUMENT`. Anything that is
  * not a {@link CcdaDocument} is refused before it is read: its `toString` is not this package's, so
  * what it returns is not XML this package emitted (a plain object gives `"[object Object]"`). @internal
  */
@@ -582,7 +606,7 @@ function sourceXml(source: CcdaDocument): string {
   const value: unknown = source;
   if (!isCcdaDocument(value)) {
     throw new CcdaEditError(
-      "NO_SOURCE_DOCUMENT",
+      "CCDA_EDIT_NO_SOURCE_DOCUMENT",
       "editCcda: the source is not a CcdaDocument. Pass a document produced by parseCcda or " +
         "buildCcda.",
     );
@@ -591,7 +615,7 @@ function sourceXml(source: CcdaDocument): string {
     return source.toString();
   } catch {
     throw new CcdaEditError(
-      "NO_SOURCE_DOCUMENT",
+      "CCDA_EDIT_NO_SOURCE_DOCUMENT",
       "editCcda: the source document retains no XML to edit. Only a document produced by " +
         "parseCcda can be edited; construct one with buildCcda or parse existing XML first.",
     );
@@ -619,7 +643,7 @@ function applySectionEdits(
   const structuredBody = findStructuredBody(surface.root);
   if (structuredBody === undefined) {
     throw new CcdaEditError(
-      "NO_STRUCTURED_BODY",
+      "CCDA_EDIT_NO_STRUCTURED_BODY",
       "editCcda: the document has no structuredBody to edit (an unstructured / nonXMLBody " +
         "document carries no sections).",
     );
@@ -651,7 +675,7 @@ function applySectionEdits(
     const newlyMissing = missingAfter.filter((key) => !requiredBefore.has(key));
     if (newlyMissing.length > 0) {
       throw new CcdaEditError(
-        "REQUIRED_SECTION_MISSING",
+        "CCDA_EDIT_REQUIRED_SECTION_MISSING",
         `editCcda: the edit would drop the SHALL required section(s) [${newlyMissing.join(", ")}] ` +
           `a ${documentType} document must contain.`,
       );
@@ -679,14 +703,14 @@ function applyOneSectionEdit(
 
   if (mode === "add" && existing !== undefined) {
     throw new CcdaEditError(
-      "SECTION_ALREADY_PRESENT",
+      "CCDA_EDIT_SECTION_ALREADY_PRESENT",
       `editCcda: a "${edit.kind}" section (${meta.base}) is already present, use ` +
         `mode "replace" or "upsert" to overwrite it.`,
     );
   }
   if (mode === "replace" && existing === undefined) {
     throw new CcdaEditError(
-      "SECTION_ABSENT",
+      "CCDA_EDIT_SECTION_ABSENT",
       `editCcda: no "${edit.kind}" section (${meta.base}) is present to replace, use ` +
         `mode "add" or "upsert" to add it.`,
     );
@@ -830,7 +854,7 @@ function stampRevision(
   // that only want an in-place edit pass `revision: false` (this path never runs).
   if (oldIdEl === undefined) {
     throw new CcdaEditError(
-      "SOURCE_MISSING_ID",
+      "CCDA_EDIT_SOURCE_MISSING_ID",
       "editCcda: the source ClinicalDocument has no <id>, so a CDA R2 RPLC revision " +
         "cannot name the prior version it replaces (ParentDocument.id is required 1..*). " +
         "Pass revision: false to edit in place, or give the source an id before revising.",
@@ -849,7 +873,7 @@ function stampRevision(
   // and which our own parser would flag on the way back in.
   if (attr(oldIdEl, "nullFlavor") !== undefined) {
     throw new CcdaEditError(
-      "SOURCE_MISSING_ID",
+      "CCDA_EDIT_SOURCE_MISSING_ID",
       "editCcda: the source ClinicalDocument's <id> carries a nullFlavor, so it names no " +
         "prior version for a CDA R2 RPLC revision to replace (ParentDocument.id is required " +
         "1..*, and copying root/extension forward would drop the nullFlavor and assert an " +

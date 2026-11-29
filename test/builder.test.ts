@@ -678,8 +678,8 @@ describe("buildCcda, medications round-trip", () => {
       medications: [{ drug: { code: "314076", displayName: "Lisinopril 10 MG Oral Tablet" } }],
     });
     const codes = doc.warnings.map((w) => w.code).sort();
-    expect(codes).toContain("MISSING_DOSE_QUANTITY");
-    expect(codes).toContain("MISSING_ROUTE_CODE");
+    expect(codes).toContain("CCDA_MISSING_DOSE_QUANTITY");
+    expect(codes).toContain("CCDA_MISSING_ROUTE_CODE");
     const med = doc.getMedications()[0];
     expect(med?.dose).toBeUndefined();
     expect(med?.route).toBeUndefined();
@@ -704,7 +704,7 @@ describe("buildCcda, results round-trip", () => {
     expect(glucose?.interpretation?.code).toBe("N");
   });
 
-  it("keeps a valid UCUM unit clean (no NON_UCUM_UNIT warning)", () => {
+  it("keeps a valid UCUM unit clean (no CCDA_NON_UCUM_UNIT warning)", () => {
     expect(buildCcda(RICH_INIT).warnings).toEqual([]);
   });
 
@@ -800,7 +800,7 @@ describe("buildCcda, vital signs round-trip", () => {
       ],
     });
     // "Kg" is a case slip of "kg", surfaced, never silently accepted.
-    expect(doc.warnings.map((w) => w.code)).toContain("UCUM_CASE_SUSPECT");
+    expect(doc.warnings.map((w) => w.code)).toContain("CCDA_UCUM_CASE_SUSPECT");
   });
 });
 
@@ -853,7 +853,7 @@ describe("buildCcda, immunizations round-trip", () => {
     expect(shot?.refused).toBe(true);
     expect(shot?.nullFlavor).toBeUndefined();
     // The refusal is clinically load-bearing, surfaced, never silently dropped.
-    expect(doc.warnings.map((w) => w.code)).toContain("IMMUNIZATION_REFUSED");
+    expect(doc.warnings.map((w) => w.code)).toContain("CCDA_IMMUNIZATION_REFUSED");
   });
 
   it("does NOT emit an Immunizations section when none are supplied", () => {
@@ -1064,7 +1064,7 @@ describe("buildCcda, social history (smoking status) round-trip", () => {
     expect(status?.value?.nullFlavor).toBe("UNK");
     expect(status?.value?.code).toBeUndefined();
     // The explicit-unknown is surfaced, not silently dropped or read as "never smoker".
-    expect(doc.warnings.map((w) => w.code)).toContain("SMOKING_STATUS_UNKNOWN");
+    expect(doc.warnings.map((w) => w.code)).toContain("CCDA_SMOKING_STATUS_UNKNOWN");
     const xml = serializeCcda(doc);
     expect(xml).toContain('xsi:type="CD"');
     expect(xml).toContain('nullFlavor="UNK"');
@@ -1119,7 +1119,7 @@ describe("buildCcda, social history (smoking status) round-trip", () => {
 
   it("does not flag the smoking-status entry as misplaced (it homes to Social History)", () => {
     const doc = buildCcda(RICH_INIT);
-    expect(doc.warnings.map((w) => w.code)).not.toContain("SECTION_PLACEMENT_SUSPECT");
+    expect(doc.warnings.map((w) => w.code)).not.toContain("CCDA_SECTION_PLACEMENT_SUSPECT");
   });
 
   it("is a serialization fixed point with a Social History section present", () => {
@@ -1207,7 +1207,7 @@ describe("buildCcda, functional status round-trip", () => {
 
   it("does not flag the functional-status entry as misplaced (it homes to Functional Status)", () => {
     const doc = buildCcda(RICH_INIT);
-    expect(doc.warnings.map((w) => w.code)).not.toContain("SECTION_PLACEMENT_SUSPECT");
+    expect(doc.warnings.map((w) => w.code)).not.toContain("CCDA_SECTION_PLACEMENT_SUSPECT");
   });
 
   it("is a serialization fixed point with a Functional Status section present", () => {
@@ -1321,7 +1321,7 @@ describe("buildCcda, mental status round-trip", () => {
 
   it("does not flag the mental-status entry as misplaced (it homes to Mental Status)", () => {
     const doc = buildCcda(MENTAL_INIT);
-    expect(doc.warnings.map((w) => w.code)).not.toContain("SECTION_PLACEMENT_SUSPECT");
+    expect(doc.warnings.map((w) => w.code)).not.toContain("CCDA_SECTION_PLACEMENT_SUSPECT");
   });
 
   it("is a serialization fixed point with a Mental Status section present", () => {
@@ -1403,7 +1403,7 @@ describe("buildCcda, functional/mental status organizers", () => {
     // IADL) observation (CONF:1098-31432). With none supplied there is no conformant
     // organizer to write, and neither fabricating the activity nor claiming the template
     // anyway is available to an emitter that never invents content: the findings go out
-    // standalone and the document carries MISSING_SELF_CARE_ACTIVITY.
+    // standalone and the document carries CCDA_MISSING_SELF_CARE_ACTIVITY.
     const doc = buildCcda({
       patient: { mrn: "M" },
       functionalStatusOrganizers: [
@@ -1417,7 +1417,7 @@ describe("buildCcda, functional/mental status organizers", () => {
         },
       ],
     });
-    expect(doc.warnings.map((w) => w.code)).toEqual(["MISSING_SELF_CARE_ACTIVITY"]);
+    expect(doc.warnings.map((w) => w.code)).toEqual(["CCDA_MISSING_SELF_CARE_ACTIVITY"]);
     const xml = serializeCcda(doc);
     expect(xml).not.toContain("2.16.840.1.113883.10.20.22.4.66");
     expect(xml).not.toContain("<organizer");
@@ -1524,7 +1524,7 @@ describe("buildCcda, functional/mental status organizers", () => {
 
   it("does not flag organizer members as misplaced (they home to their status section)", () => {
     const doc = buildCcda(ORG_INIT);
-    expect(doc.warnings.map((w) => w.code)).not.toContain("SECTION_PLACEMENT_SUSPECT");
+    expect(doc.warnings.map((w) => w.code)).not.toContain("CCDA_SECTION_PLACEMENT_SUSPECT");
   });
 });
 
@@ -1606,7 +1606,7 @@ describe("buildCcda, direct-entry assessment scales", () => {
 
   it("does not flag the direct-entry scale as misplaced in either section", () => {
     const doc = buildCcda(SCALE_INIT);
-    expect(doc.warnings.map((w) => w.code)).not.toContain("SECTION_PLACEMENT_SUSPECT");
+    expect(doc.warnings.map((w) => w.code)).not.toContain("CCDA_SECTION_PLACEMENT_SUSPECT");
   });
 
   it("is a serialization fixed point with direct-entry scales present", () => {
@@ -1734,7 +1734,7 @@ describe("buildCcda, past medical history round-trip", () => {
 
   it("does not flag the bare past-problem observation as misplaced", () => {
     const doc = buildCcda(PMH_INIT);
-    expect(doc.warnings.map((w) => w.code)).not.toContain("SECTION_PLACEMENT_SUSPECT");
+    expect(doc.warnings.map((w) => w.code)).not.toContain("CCDA_SECTION_PLACEMENT_SUSPECT");
   });
 
   it("is a serialization fixed point with a Past Medical History section present", () => {
@@ -1768,7 +1768,7 @@ describe("buildCcda, plan of treatment round-trip", () => {
         mood: "RQO",
         // SHALL [1..1] on `…22.4.42` (CONF:1098-30468). Supplied here so this
         // fixture stays the *clean* one; omitting it is now reported
-        // (MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME) and has its own tests
+        // (CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME) and has its own tests
         // below, rather than riding along in every assertion that uses
         // PLAN_INIT. Before this it was absent and the fixture asserted
         // "warning-free" over a document short a SHALL element.
@@ -1897,7 +1897,7 @@ describe("buildCcda, plan of treatment round-trip", () => {
 
   it("does not flag the planned entries as misplaced (they home to Plan of Treatment)", () => {
     const doc = buildCcda(PLAN_INIT);
-    expect(doc.warnings.map((w) => w.code)).not.toContain("SECTION_PLACEMENT_SUSPECT");
+    expect(doc.warnings.map((w) => w.code)).not.toContain("CCDA_SECTION_PLACEMENT_SUSPECT");
   });
 
   it("forbids appointment moods on medication/supply/observation at the type level", () => {
@@ -1978,7 +1978,7 @@ describe("planned medication effectiveTime diagnostic, on both writers", () => {
   it("reports the omission rather than refusing the build or fabricating a date", () => {
     const doc = buildCcda(noTime);
     expect(doc.warnings.map((w) => w.code)).toStrictEqual([
-      "MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
+      "CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
     ]);
     // The emitted document is EXACTLY what it was before the diagnostic existed:
     // short the element, with nothing invented in its place. A nullFlavor here
@@ -2019,8 +2019,8 @@ describe("planned medication effectiveTime diagnostic, on both writers", () => {
       ],
     });
     expect(doc.warnings.map((w) => w.code)).toStrictEqual([
-      "MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
-      "MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
+      "CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
+      "CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
     ]);
   });
 
@@ -2039,17 +2039,17 @@ describe("planned medication effectiveTime diagnostic, on both writers", () => {
   it("appends after the parse warnings rather than interleaving with them", () => {
     // Forced with a real parse warning beside the build diagnostic: a
     // terminology adapter that rejects the drug makes the re-parse raise
-    // SEMANTIC_CODE_INVALID, so there is something for the ordering to be
+    // CCDA_SEMANTIC_CODE_INVALID, so there is something for the ordering to be
     // relative to. Asserting `.at(-1)` on a single-warning document would be a
     // probe that cannot fail.
     const rejectAll: TerminologyAdapter = { validateCode: () => ({ result: false }) };
     const doc = buildCcda(noTime, { terminology: rejectAll });
     const codes = doc.warnings.map((w) => w.code);
-    expect(codes).toContain("SEMANTIC_CODE_INVALID");
-    expect(codes.indexOf("SEMANTIC_CODE_INVALID")).toBeLessThan(
-      codes.indexOf("MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME"),
+    expect(codes).toContain("CCDA_SEMANTIC_CODE_INVALID");
+    expect(codes.indexOf("CCDA_SEMANTIC_CODE_INVALID")).toBeLessThan(
+      codes.indexOf("CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME"),
     );
-    expect(codes.at(-1)).toBe("MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME");
+    expect(codes.at(-1)).toBe("CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME");
   });
 
   /** The offending planned order, and its conformant twin. */
@@ -2070,7 +2070,7 @@ describe("planned medication effectiveTime diagnostic, on both writers", () => {
     // can be short the same SHALL element; it now says so, with the same code.
     const grafted = editCcda(buildCcda({ patient: { mrn: "M" } }), planEdit(ORDER_NO_TIME));
     expect(grafted.warnings.map((w) => w.code)).toStrictEqual([
-      "MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
+      "CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
     ]);
     // The emitted XML is unchanged by the diagnostic, exactly as on the builder:
     // the document really is short the element, with nothing invented in its
@@ -2112,7 +2112,7 @@ describe("planned medication effectiveTime diagnostic, on both writers", () => {
       planEdit(ORDER_WITH_TIME, ORDER_NO_TIME),
     );
     expect(revised.warnings.map((w) => w.code)).toStrictEqual([
-      "MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
+      "CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
     ]);
     expect(revised.toString()).not.toContain("20240801");
   });
@@ -2130,7 +2130,7 @@ describe("planned medication effectiveTime diagnostic, on both writers", () => {
       sections: [{ kind: "medications", mode: "upsert", content: [] }],
     });
     expect(revised.warnings.map((w) => w.code)).not.toContain(
-      "MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
+      "CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
     );
     const sbadm = revised.toString().slice(revised.toString().indexOf("22.4.42"));
     expect(sbadm.slice(0, sbadm.indexOf("</substanceAdministration>"))).not.toContain(
@@ -2181,7 +2181,7 @@ describe("planned medication effectiveTime diagnostic, on both writers", () => {
     });
     expect(revised.toString()).toContain("20240801");
     expect(revised.warnings.map((w) => w.code)).not.toContain(
-      "MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
+      "CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
     );
     // The library's own re-parse of the same bytes agrees the document is clean.
     expect(parseCcda(revised.toString()).warnings).toEqual([]);
@@ -2195,7 +2195,7 @@ describe("planned medication effectiveTime diagnostic, on both writers", () => {
     const built = buildCcda(noTime);
     const reparsed = parseCcda(built.toString());
     expect(reparsed.warnings.map((w) => w.code)).not.toContain(
-      "MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
+      "CCDA_MISSING_PLANNED_MEDICATION_EFFECTIVE_TIME",
     );
     expect(reparsed.warnings).toEqual([]);
   });
@@ -2483,7 +2483,9 @@ describe("buildCcda, SHALL effectiveTime conformance (all sections)", () => {
 
   it("always emits the Medication Activity IVL_TS duration (nullFlavor low), no timing ambiguity", () => {
     const doc = buildCcda(NO_TIMES);
-    expect(doc.warnings.map((w) => w.code)).not.toContain("MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED");
+    expect(doc.warnings.map((w) => w.code)).not.toContain(
+      "CCDA_MULTIPLE_EFFECTIVE_TIMES_UNRESOLVED",
+    );
     const med = doc.getMedications()[0];
     expect(med?.duration?.low?.nullFlavor).toBe("UNK");
     expect(med?.duration?.low?.date).toBeUndefined();
@@ -3537,7 +3539,7 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
       // (the builder's own reparse) and an independent reparse of the emitted string are read.
       // The Discharge Summary carries a Hospital Course Section (CONF:1198-30522), an IHE PCC
       // template the parser now frames by its root, so the section it emits draws no
-      // UNKNOWN_SECTION_CODE; the harness's populated case, which carries problems and
+      // CCDA_UNKNOWN_SECTION_CODE; the harness's populated case, which carries problems and
       // medications too, is in the set.
       expect(summaries.length).toBeGreaterThan(2);
       const inits: BuildCcdaInit[] = [
@@ -3570,7 +3572,7 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
     // synthetically from this suite's own Discharge Summary (`phi-safety` P2). Each asserts what
     // the parser did BEFORE the section was framed: the one outcome allowed to move is a
     // section carrying the root and resolving by nothing else, which loses its
-    // UNKNOWN_SECTION_CODE (the AC-1 tests above).
+    // CCDA_UNKNOWN_SECTION_CODE (the AC-1 tests above).
     const HC_TEMPLATE = `<templateId root="${HOSPITAL_COURSE_ROOT}"/>`;
     const HC_CODE = `<code code="${HOSPITAL_COURSE_LOINC}" codeSystem="2.16.840.1.113883.6.1" displayName="Hospital Course" codeSystemName="LOINC"/>`;
     const ASSESSMENT_TEMPLATE = '<templateId root="2.16.840.1.113883.10.20.22.2.8"/>';
@@ -3604,11 +3606,11 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
       expect(PROBLEM_ENTRY.endsWith("</act></entry>")).toBe(true);
     });
 
-    it("S0352 AC-1: the code WITHOUT the root still draws UNKNOWN_SECTION_CODE, and no key", () => {
+    it("S0352 AC-1: the code WITHOUT the root still draws CCDA_UNKNOWN_SECTION_CODE, and no key", () => {
       // No LOINC fallback onto the framing-only entry: a sender coding 8648-8 under some other
-      // template gets exactly what it got before, not SECTION_MATCHED_BY_LOINC_FALLBACK.
+      // template gets exactly what it got before, not CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK.
       const doc = withCourse(`<section>${HC_CODE}${BODY}</section>`);
-      expect(codes(doc)).toEqual(["UNKNOWN_SECTION_CODE"]);
+      expect(codes(doc)).toEqual(["CCDA_UNKNOWN_SECTION_CODE"]);
       expect(doc.findSection("hospitalCourse")).toBeUndefined();
     });
 
@@ -3627,27 +3629,27 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
       const doc = withCourse(`<section>${HC_TEMPLATE}${ASSESSMENT_CODE}${BODY}</section>`);
       expect(doc.findSection("assessment")?.recognizedBy).toBe("loinc");
       expect(doc.findSection("hospitalCourse")).toBeUndefined();
-      expect(codes(doc)).toEqual(["SECTION_MATCHED_BY_LOINC_FALLBACK"]);
+      expect(codes(doc)).toEqual(["CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK"]);
     });
 
     it("S0352 AC-1: an entry inside a Hospital Course Section is not newly flagged as misplaced", () => {
       // The entry layer does not see the framing-only entry, so a Problem Concern Act a sender
       // put in its Hospital Course Section is extracted exactly as before and draws no
-      // SECTION_PLACEMENT_SUSPECT, which an unrecognized section never drew either. The control
+      // CCDA_SECTION_PLACEMENT_SUSPECT, which an unrecognized section never drew either. The control
       // proves the check is live: the same entry in a catalog narrative section IS flagged.
       const course = withCourse(
         `<section>${HC_TEMPLATE}${HC_CODE}${BODY}${PROBLEM_ENTRY}</section>`,
       );
-      expect(codes(course)).not.toContain("SECTION_PLACEMENT_SUSPECT");
+      expect(codes(course)).not.toContain("CCDA_SECTION_PLACEMENT_SUSPECT");
       expect(course.getProblems()).toHaveLength(1);
       const control = withCourse(
         `<section>${ASSESSMENT_TEMPLATE}${ASSESSMENT_CODE}${BODY}${PROBLEM_ENTRY}</section>`,
       );
-      expect(codes(control)).toContain("SECTION_PLACEMENT_SUSPECT");
+      expect(codes(control)).toContain("CCDA_SECTION_PLACEMENT_SUSPECT");
     });
 
     it("S0352 AC-1: a Discharge Summary with no Hospital Course Section is not reported for it", () => {
-      // Framed, and still not asserted: asserting it would put REQUIRED_SECTION_MISSING on this
+      // Framed, and still not asserted: asserting it would put CCDA_REQUIRED_SECTION_MISSING on this
       // document, and under `strict: true` refuse it, where it parses clean today.
       const without = built.replace(`<component>${COURSE}</component>`, "");
       expect(without).not.toContain(HOSPITAL_COURSE_ROOT);
@@ -3963,7 +3965,7 @@ describe("buildCcda emits an inpatient Discharge Summary", () => {
       expect(serializeCcda(doc)).toContain(
         `<templateId root="${DISCHARGE_SUMMARY_TEMPLATE}" extension="2015-08-01"/>`,
       );
-      expect(doc.warnings.some((w) => w.code === "REQUIRED_SECTION_MISSING")).toBe(false);
+      expect(doc.warnings.some((w) => w.code === "CCDA_REQUIRED_SECTION_MISSING")).toBe(false);
     });
   });
 

@@ -165,7 +165,7 @@ function statedTs(value: TS | null | undefined): StatedTs | undefined {
   const raw = value.raw;
   if (raw === undefined) return undefined;
 
-  // A nullFlavor asserted beside a populated @value is CONTRADICTORY_NULL_FLAVOR: the document
+  // A nullFlavor asserted beside a populated @value is CCDA_CONTRADICTORY_NULL_FLAVOR: the document
   // says both "there is no value here" and "the value is this". `parseTs` withholds its derived
   // `date` on exactly these grounds, and a derived reading withheld there cannot be honest here.
   if (value.nullFlavor !== undefined) return undefined;

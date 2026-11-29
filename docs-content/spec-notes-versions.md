@@ -33,15 +33,15 @@ document whose document-type `templateId` carries a later stamp and **no** `temp
 root carries the R2.1 stamp; a document that carries both is read as R2.1
 ([the stamps we recognize](#the-stamps-we-recognize)).
 
-| Part of the target                                       | What the code does today                                                                                                                                                                                                                                                               |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| C-CDA R2.1, read                                         | The recognition catalogs and the R2.1 required-section tables are written against R2.1. `CCDA_CONFORMANCE_RELEASE` is `"R2.1"`.                                                                                                                                                        |
-| C-CDA R2.1, build                                        | `buildCcda` emits a CCD, a Referral Note, an inpatient Discharge Summary, a Progress Note, a History and Physical or a Consultation Note with R2.1 templates and stamps. `pnpm conformance` checks what it emits against the normative R2.1 Schematron.                                |
-| Companion Guide R4.1                                     | Named as the target, **not yet traced**. No Companion Guide constraint is in the tables, and `pnpm conformance` runs the R2.1 Schematron only, so a clean result says nothing about the Companion Guide.                                                                               |
-| A document stamped for 3.0.0 to 5.0.0, read              | Read leniently. Its clinical reading is the same as the same document stamped for R2.1.                                                                                                                                                                                                |
-| A document stamped for 3.0.0 to 5.0.0, required sections | Checked against the **5.0.0** required sections for the document type: `REQUIRED_SECTION_MISSING` can fire, and `requiredSectionStatus(type, { stamp: "r30-stamped" })` reports `release: "5.0.0"`. A Diagnostic Imaging Report, which 5.0.0 does not have, is reported not evaluated. |
-| A document stamped for 3.0.0 to 5.0.0 and for R2.1       | Read as R2.1: its required sections are evaluated against the R2.1 tables, so `REQUIRED_SECTION_MISSING` can fire. The later stamp still draws `TEMPLATE_EXTENSION_UNMODELED_RELEASE` when it is on the `templateId` that resolves the type.                                           |
-| A document stamped for 3.0.0 to 5.0.0, build             | Not built. `buildCcda` emits R2.1 only.                                                                                                                                                                                                                                                |
+| Part of the target                                       | What the code does today                                                                                                                                                                                                                                                                    |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C-CDA R2.1, read                                         | The recognition catalogs and the R2.1 required-section tables are written against R2.1. `CCDA_CONFORMANCE_RELEASE` is `"R2.1"`.                                                                                                                                                             |
+| C-CDA R2.1, build                                        | `buildCcda` emits a CCD, a Referral Note, an inpatient Discharge Summary, a Progress Note, a History and Physical or a Consultation Note with R2.1 templates and stamps. `pnpm conformance` checks what it emits against the normative R2.1 Schematron.                                     |
+| Companion Guide R4.1                                     | Named as the target, **not yet traced**. No Companion Guide constraint is in the tables, and `pnpm conformance` runs the R2.1 Schematron only, so a clean result says nothing about the Companion Guide.                                                                                    |
+| A document stamped for 3.0.0 to 5.0.0, read              | Read leniently. Its clinical reading is the same as the same document stamped for R2.1.                                                                                                                                                                                                     |
+| A document stamped for 3.0.0 to 5.0.0, required sections | Checked against the **5.0.0** required sections for the document type: `CCDA_REQUIRED_SECTION_MISSING` can fire, and `requiredSectionStatus(type, { stamp: "r30-stamped" })` reports `release: "5.0.0"`. A Diagnostic Imaging Report, which 5.0.0 does not have, is reported not evaluated. |
+| A document stamped for 3.0.0 to 5.0.0 and for R2.1       | Read as R2.1: its required sections are evaluated against the R2.1 tables, so `CCDA_REQUIRED_SECTION_MISSING` can fire. The later stamp still draws `CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE` when it is on the `templateId` that resolves the type.                                      |
+| A document stamped for 3.0.0 to 5.0.0, build             | Not built. `buildCcda` emits R2.1 only.                                                                                                                                                                                                                                                     |
 
 ## USCDI and the C-CDA version that carries it
 
@@ -84,24 +84,24 @@ in two steps:
   the resolving `templateId`'s own `@extension`. This follows the context of the R2.1 Schematron
   rule, which matches a document carrying the stamped root anywhere among its `templateId`s.
 - **The stamp warnings** read the resolving `templateId`'s own `@extension` only:
-  `TEMPLATE_EXTENSION_ABSENT` when it has none, `TEMPLATE_EXTENSION_UNMODELED_RELEASE` when it has one
+  `CCDA_TEMPLATE_EXTENSION_ABSENT` when it has none, `CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE` when it has one
   that is not `2015-08-01`.
 
 So a dual-stamped document, the usual backward-compatible shape of a 3.0.0 or later document, is
 read as R2.1 and its required sections are checked against R2.1's tables, even though it can draw a
 stamp warning. Section and entry `templateId`s play no part in this.
 
-| `templateId`s with the resolving root             | Reading             | Warnings                                                                  | Required sections                                 |
-| ------------------------------------------------- | ------------------- | ------------------------------------------------------------------------- | ------------------------------------------------- |
-| `2015-08-01`                                      | `r21-stamped`       | none                                                                      | evaluated against R2.1                            |
-| `2015-08-01` first, then `2024-05-01`             | `r21-stamped`       | none                                                                      | evaluated against R2.1                            |
-| `2024-05-01` first, then `2015-08-01`             | `r21-stamped`       | `TEMPLATE_EXTENSION_UNMODELED_RELEASE`                                    | evaluated against R2.1                            |
-| no extension first, then `2015-08-01`             | `r21-stamped`       | `TEMPLATE_EXTENSION_ABSENT`                                               | evaluated against R2.1                            |
-| `2024-05-01`, and no `2015-08-01` on that root    | `r30-stamped`       | `TEMPLATE_EXTENSION_UNMODELED_RELEASE`                                    | evaluated against 5.0.0 (not evaluated for a DIR) |
-| no extension, and no `2015-08-01` on that root    | `unstamped`         | `TEMPLATE_EXTENSION_ABSENT`                                               | evaluated against the reduced unstamped set       |
-| any other value, and no `2015-08-01` on that root | `unmodeled-release` | `TEMPLATE_EXTENSION_UNMODELED_RELEASE`, `REQUIRED_SECTIONS_NOT_EVALUATED` | not evaluated                                     |
+| `templateId`s with the resolving root             | Reading             | Warnings                                                                            | Required sections                                 |
+| ------------------------------------------------- | ------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `2015-08-01`                                      | `r21-stamped`       | none                                                                                | evaluated against R2.1                            |
+| `2015-08-01` first, then `2024-05-01`             | `r21-stamped`       | none                                                                                | evaluated against R2.1                            |
+| `2024-05-01` first, then `2015-08-01`             | `r21-stamped`       | `CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE`                                         | evaluated against R2.1                            |
+| no extension first, then `2015-08-01`             | `r21-stamped`       | `CCDA_TEMPLATE_EXTENSION_ABSENT`                                                    | evaluated against R2.1                            |
+| `2024-05-01`, and no `2015-08-01` on that root    | `r30-stamped`       | `CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE`                                         | evaluated against 5.0.0 (not evaluated for a DIR) |
+| no extension, and no `2015-08-01` on that root    | `unstamped`         | `CCDA_TEMPLATE_EXTENSION_ABSENT`                                                    | evaluated against the reduced unstamped set       |
+| any other value, and no `2015-08-01` on that root | `unmodeled-release` | `CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE`, `CCDA_REQUIRED_SECTIONS_NOT_EVALUATED` | not evaluated                                     |
 
-The `2024-05-01` stamp still draws `TEMPLATE_EXTENSION_UNMODELED_RELEASE`, whose message says what
+The `2024-05-01` stamp still draws `CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE`, whose message says what
 is and is not read: the required sections are checked against 5.0.0, while sections and entries are
 read with the R2.1 catalogs, so a template added after R2.1 may be kept as narrative only.
 
@@ -175,9 +175,9 @@ doc.findSection("allergies")?.title; // => "Allergies"
 // C-CDA 5.0.0 CCD. This CCD carries only Allergies, so the other five
 // sections 5.0.0 requires of a CCD are reported missing.
 const codes = doc.warnings.map((w) => w.code);
-codes.includes("TEMPLATE_EXTENSION_UNMODELED_RELEASE"); // => true
-codes.includes("REQUIRED_SECTIONS_NOT_EVALUATED"); // => false
-codes.filter((code) => code === "REQUIRED_SECTION_MISSING").length; // => 5
+codes.includes("CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE"); // => true
+codes.includes("CCDA_REQUIRED_SECTIONS_NOT_EVALUATED"); // => false
+codes.filter((code) => code === "CCDA_REQUIRED_SECTION_MISSING").length; // => 5
 
 // The status names the release the sections were checked against.
 requiredSectionStatus("ccd", { stamp: "r30-stamped" }).release; // => "5.0.0"
@@ -223,13 +223,13 @@ doc.documentType; // => "ccd"
 
 // The resolving templateId carries 2024-05-01, so the stamp warning fires...
 const codes = doc.warnings.map((w) => w.code);
-codes.includes("TEMPLATE_EXTENSION_UNMODELED_RELEASE"); // => true
+codes.includes("CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE"); // => true
 
 // ...but the R2.1 stamp on the same root makes the reading R2.1, so the
 // required sections ARE evaluated against R2.1's CCD list. This CCD carries
 // only Allergies, so the other five R2.1 requires are reported missing.
-codes.includes("REQUIRED_SECTIONS_NOT_EVALUATED"); // => false
-codes.filter((code) => code === "REQUIRED_SECTION_MISSING").length; // => 5
+codes.includes("CCDA_REQUIRED_SECTIONS_NOT_EVALUATED"); // => false
+codes.filter((code) => code === "CCDA_REQUIRED_SECTION_MISSING").length; // => 5
 ```
 
 ## Document types
@@ -241,7 +241,7 @@ of R2.1's document types and the Patient Generated Document header, 13 values of
 - **Diagnostic Imaging Report is R2.1-only.** C-CDA 3.0.0 removed it
   ([C-CDA change log](https://hl7.org/cda/us/ccda/changes.html), read 2026-11-11). We still recognize
   it, as R2.1 defines it; a document claiming it with the `2024-05-01` stamp names a template the
-  later releases do not have, and reads with `TEMPLATE_EXTENSION_UNMODELED_RELEASE` like any other.
+  later releases do not have, and reads with `CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE` like any other.
   Stamped `2024-05-01` alone, its required sections are reported not evaluated, because 5.0.0 has
   no Diagnostic Imaging Report to check them against.
 - The other 11 types are in 5.0.0 too, and a document of any of them stamped `2024-05-01` is checked
@@ -276,13 +276,13 @@ it; the change log itself is the full record.
 | Interpreter Needed                  | added in 4.0.0         | no      | Nothing reads it.                                                                                                                                                       |
 | Advance Directive Existence         | added in 4.0.0         | no      | The Advance Directives section is framed (`findSection("advanceDirectives")`); no entry in it is read.                                                                  |
 | Sex Parameter For Clinical Use      | added in 4.0.0         | no      | Nothing reads it.                                                                                                                                                       |
-| Instruction Observation             | added in 4.0.0         | no      | Nothing reads it. Unlike R2.1's Instruction, it draws no `PLAN_ENTRY_NOT_MODELED`.                                                                                      |
+| Instruction Observation             | added in 4.0.0         | no      | Nothing reads it. Unlike R2.1's Instruction, it draws no `CCDA_PLAN_ENTRY_NOT_MODELED`.                                                                                 |
 | Age Range Observation               | added in 4.0.0         | no      | Nothing reads it.                                                                                                                                                       |
 | Sex Observation                     | stamp changed in 4.0.0 | no      | Nothing reads it.                                                                                                                                                       |
-| Pregnancy Section                   | added in 5.0.0         | no      | Not in the section catalog: framed as a narrative-only section with `UNKNOWN_SECTION_CODE`, nothing dropped.                                                            |
+| Pregnancy Section                   | added in 5.0.0         | no      | Not in the section catalog: framed as a narrative-only section with `CCDA_UNKNOWN_SECTION_CODE`, nothing dropped.                                                       |
 | Basic Industry and Occupation       | added in 5.0.0         | no      | Nothing reads it.                                                                                                                                                       |
 | Care Plan Act                       | added in 5.0.0         | no      | Nothing reads it.                                                                                                                                                       |
-| Notes Section                       | new version in 5.0.0   | no      | Its root is not in the section catalog. Framed as a narrative-only section with `UNKNOWN_SECTION_CODE`, unless its `<code>` is a LOINC the catalog knows.               |
+| Notes Section                       | new version in 5.0.0   | no      | Its root is not in the section catalog. Framed as a narrative-only section with `CCDA_UNKNOWN_SECTION_CODE`, unless its `<code>` is a LOINC the catalog knows.          |
 | Note Activity                       | new version in 5.0.0   | no      | Nothing reads it.                                                                                                                                                       |
 | Family History Organizer            | new version in 5.0.0   | no      | `getFamilyHistory()` matches the organizer by its R2.1 root (`2.16.840.1.113883.10.20.22.4.45`) and reads it as R2.1's; the 5.0.0 changes are not read.                 |
 
@@ -294,7 +294,7 @@ are R2.1's ([C-CDA change log](https://hl7.org/cda/us/ccda/changes.html), read 2
 - Smoking Status, Meaningful Use, deprecated in 3.0.0: read by `getSmokingStatus()` and emitted by
   `buildCcda`.
 - Instruction, deprecated in 4.0.0 in favor of Instruction Observation: recognized only to report
-  `PLAN_ENTRY_NOT_MODELED`; its content is not read.
+  `CCDA_PLAN_ENTRY_NOT_MODELED`; its content is not read.
 - The US Realm Header's `administrativeGenderCode`, optional from 4.0.0: R2.1 requires it, and the
   builder emits it.
 

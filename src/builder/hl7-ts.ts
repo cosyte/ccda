@@ -21,7 +21,7 @@ import { parseV3DateTime } from "../model/types/_shared.js";
  * source of truth for the v3 TS grammar in this library, so the builder emits
  * **exactly** the set of timestamps the parser reads back cleanly. Any date the
  * builder accepts here round-trips through {@link parseCcda} without a
- * `MALFORMED_DATETIME` warning; any date it would reject is refused at build
+ * `CCDA_MALFORMED_DATETIME` warning; any date it would reject is refused at build
  * time rather than serialized.
  *
  * Valid forms are variable-precision `YYYY[MM[DD[HH[MM[SS]]]]]` with an optional

@@ -24,7 +24,7 @@
  * time, which is the question `getPlannedItems()` answers.
  *
  * **Those three are no longer excluded in silence: each is REPORTED**
- * (`PLAN_ENTRY_NOT_MODELED`, one warning per matching root) where planned items
+ * (`CCDA_PLAN_ENTRY_NOT_MODELED`, one warning per matching root) where planned items
  * are read. That decision was taken 2026-08-06 and it settles only the
  * *reporting*: they are still not {@link PlannedItem}s, still reach no model
  * field, and still survive only in the re-serialized document. **A Goal
@@ -150,23 +150,23 @@ export type PlannedItemKind =
  *
  * **Absence has three shapes there and only two of them are `undefined`, so do
  * not test this field for truthiness and stop.** It is `undefined` when no arm
- * carries a `<code>` at all (beside `MISSING_PRODUCT_CODE`) and when the arms
- * name different drugs (beside `MEDICATION_PRODUCT_ARM_CONFLICT`). But an arm
+ * carries a `<code>` at all (beside `CCDA_MISSING_PRODUCT_CODE`) and when the arms
+ * name different drugs (beside `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT`). But an arm
  * whose `<code>` asserts neither a symbol nor a `nullFlavor` yields a **truthy
  * but empty `CD`**, and a `nullFlavor`-only one yields a `CD` carrying just that
- * marking. Neither is `MISSING_PRODUCT_CODE`, an arm did carry a `<code>`. Read
+ * marking. Neither is `CCDA_MISSING_PRODUCT_CODE`, an arm did carry a `<code>`. Read
  * `code?.code`, not `code`.
  *
  * On the two `substanceAdministration` variants that empty shape is **no longer
  * silent**: the field is slot-checked exactly as its performed twin's product
- * is, so it draws `MISSING_CODE_VALUE`. `medicationActivity` is checked at the
+ * is, so it draws `CCDA_MISSING_CODE_VALUE`. `medicationActivity` is checked at the
  * `medication` binding (RxNorm/NDC, as a performed Medication Activity's `drug`
  * is) and `immunizationActivity` at the `vaccine` binding (**CVX only**, as an
  * Immunization Activity's `vaccine` is), so a product code carrying no
- * `@codeSystem` or one outside its binding draws `MISSING_CODE_SYSTEM` or
- * `UNEXPECTED_CODE_SYSTEM`. The two bindings differ: **NDC is expected on a drug
+ * `@codeSystem` or one outside its binding draws `CCDA_MISSING_CODE_SYSTEM` or
+ * `CCDA_UNEXPECTED_CODE_SYSTEM`. The two bindings differ: **NDC is expected on a drug
  * and unexpected on a vaccine**, so an NDC-coded planned vaccine draws
- * `UNEXPECTED_CODE_SYSTEM` where an NDC-coded planned drug does not, matching
+ * `CCDA_UNEXPECTED_CODE_SYSTEM` where an NDC-coded planned drug does not, matching
  * each variant's performed twin rather than each other. A `nullFlavor`-only `CD`
  * is a complete statement and stays silent, as it does everywhere else. The
  * other five variants are **not** slot-checked: their `code` is the planned act,
@@ -207,7 +207,7 @@ export interface PlannedItem {
  * against CVX). Appending rather than inserting keeps that act reading exactly
  * as it read before `…22.4.120` was recognized at all, which is the difference
  * between a measured no-op and a row that could go from warned to silent (a
- * CVX-coded act read as a planned medication draws `UNEXPECTED_CODE_SYSTEM`;
+ * CVX-coded act read as a planned medication draws `CCDA_UNEXPECTED_CODE_SYSTEM`;
  * read as a planned immunization it draws nothing). Nothing in a document that
  * stacks the two templates ranks them, so the tie is broken by not moving.
  * A matrix row pins it. @internal
@@ -238,7 +238,7 @@ const PLANNED_VARIANTS: ReadonlyArray<{
  * The three templates the Plan of Treatment Section and the Planned Intervention
  * Act admit alongside the seven planned kinds, which this module recognizes and
  * does **not** return as a {@link PlannedItem}. Each one is reported
- * (`PLAN_ENTRY_NOT_MODELED`) where planned items are read, rather than excluded
+ * (`CCDA_PLAN_ENTRY_NOT_MODELED`) where planned items are read, rather than excluded
  * in silence.
  *
  * **Recognizing a template for a warning is not modelling it, and this list must
@@ -265,7 +265,7 @@ const UNMODELED_PLAN_ENTRY_ROOTS: ReadonlyMap<string, UnmodeledPlanEntry> = new 
 
 /**
  * The catalog keys of the sections whose *direct* entries draw
- * `PLAN_ENTRY_NOT_MODELED`.
+ * `CCDA_PLAN_ENTRY_NOT_MODELED`.
  *
  * **Two, and the second is traced rather than assumed.** The C-CDA R2.1
  * Interventions Section (V3) admits a Handoff Communication Participants act as a
@@ -394,7 +394,7 @@ const PLANNED_CODE_SLOTS: ReadonlyMap<PlannedItemKind, "medication" | "vaccine">
  * is planned and none of which carries a planned root), and the same three
  * non-item templates the section itself admits (Instruction `…22.4.20`, Handoff
  * Communication Participants `…22.4.141`, Nutrition Recommendation `…22.4.130`).
- * **Those three are now REPORTED at both levels** (`PLAN_ENTRY_NOT_MODELED`),
+ * **Those three are now REPORTED at both levels** (`CCDA_PLAN_ENTRY_NOT_MODELED`),
  * still not returned. The performed acts are not, and must not be: they are
  * modelled elsewhere and reached by their own extractors, so a "not modelled"
  * report on one would be false.
@@ -580,7 +580,7 @@ function buildPlannedItem(
  * twin's `drug` / `vaccine`, so it gets the same check. **The two bindings are
  * not the same binding**: `medication` expects RxNorm **or** NDC, `vaccine`
  * expects CVX alone, so an NDC-coded planned vaccine draws
- * `UNEXPECTED_CODE_SYSTEM` and an NDC-coded planned drug does not. Each variant
+ * `CCDA_UNEXPECTED_CODE_SYSTEM` and an NDC-coded planned drug does not. Each variant
  * matches its own performed twin, which is the bar; matching each other would
  * mean inventing a binding for one of them.
  *
@@ -588,12 +588,12 @@ function buildPlannedItem(
  * earlier wording overstated it.** It used to say binding them "would mean
  * inventing a value set this repo cannot cite without the normative R2.1
  * artifacts". That is true of the *system* checks only. `checkCodeSlot` fires
- * `MISSING_CODE_VALUE` and `MISSING_CODE_SYSTEM` **before** it reads
+ * `CCDA_MISSING_CODE_VALUE` and `CCDA_MISSING_CODE_SYSTEM` **before** it reads
  * `SLOT_BINDINGS[slot]` at all: the first asks whether the element names any
  * symbol or declares a `nullFlavor`, the second whether an asserted symbol names
  * any system. Neither consults a binding, so both could be raised on a planned
  * act's `<code>` today without citing a value set. Only
- * `UNEXPECTED_CODE_SYSTEM`, `DEPRECATED_CODE_SYSTEM` and the adapter tier need
+ * `CCDA_UNEXPECTED_CODE_SYSTEM`, `CCDA_DEPRECATED_CODE_SYSTEM` and the adapter tier need
  * one. So the honest statement is that this package **has chosen** not to report
  * an empty or system-less `<code>` on the five act-coded planned kinds, not that
  * it cannot. **Do not quietly widen it either way**: raising those two on five
@@ -601,20 +601,20 @@ function buildPlannedItem(
  * decision and its own base-measured matrix, exactly as wiring this variant did.
  *
  * **What this makes reachable, stated exactly rather than roundly.** Four codes,
- * not five: `MISSING_CODE_VALUE`, `MISSING_CODE_SYSTEM`, `UNEXPECTED_CODE_SYSTEM`
- * and (with a caller-supplied `TerminologyAdapter`) `SEMANTIC_CODE_INVALID`.
- * `DEPRECATED_CODE_SYSTEM` is **not** among them: neither the `medication` nor
+ * not five: `CCDA_MISSING_CODE_VALUE`, `CCDA_MISSING_CODE_SYSTEM`, `CCDA_UNEXPECTED_CODE_SYSTEM`
+ * and (with a caller-supplied `TerminologyAdapter`) `CCDA_SEMANTIC_CODE_INVALID`.
+ * `CCDA_DEPRECATED_CODE_SYSTEM` is **not** among them: neither the `medication` nor
  * the `vaccine` binding declares any deprecated system, so that code cannot fire
  * at either slot on a *performed* medication or immunization either, and parity
  * is the whole claim here. An ICD-9 OID on a drug or a vaccine draws
- * `UNEXPECTED_CODE_SYSTEM` in both places.
+ * `CCDA_UNEXPECTED_CODE_SYSTEM` in both places.
  *
- * **The gap it closes.** `MEDICATION_PRODUCT_ARM_UNEXPECTED` and
- * `MEDICATION_PRODUCT_ARM_REPEATED` are deliberately tolerable, and that rests
+ * **The gap it closes.** `CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED` and
+ * `CCDA_MEDICATION_PRODUCT_ARM_REPEATED` are deliberately tolerable, and that rests
  * on an argument: every state in which they fire without a `<code>` having been
  * selected and read normally carries an unquietable companion, and on the shape
  * where an arm's `<code>` asserts neither a symbol nor a `nullFlavor` that named
- * companion is `MISSING_CODE_VALUE`. It could not fire here, so the argument was
+ * companion is `CCDA_MISSING_CODE_VALUE`. It could not fire here, so the argument was
  * false at this call site and only at this call site: a planned medication whose
  * only arm was `<manufacturedLabeledDrug><code/></manufacturedLabeledDrug>` had
  * **no drug identity at all** and carried a single profile-quietable warning,
@@ -664,12 +664,12 @@ function checkPlannedCodeSlot(
  * this repo can cite) read its *act type* into the drug slot
  * and never call {@link consumableProductCode} at all. Everything that function
  * says was therefore unreachable at this call site:
- * `MEDICATION_PRODUCT_ARM_CONFLICT` above all, so two `manufacturedProduct`
+ * `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT` above all, so two `manufacturedProduct`
  * arms naming two **different drugs** went completely unmentioned on the Plan
  * of Treatment, which is the section describing what a patient is about to be
- * given; and with it `MISSING_PRODUCT_CODE`, `MEDICATION_PRODUCT_ARM_UNEXPECTED`,
- * `MEDICATION_PRODUCT_ARM_REPEATED`, `MEDICATION_PRODUCT_CODE_REPEATED` and
- * `MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY`. `CODE_NARRATIVE_MISMATCH` was
+ * given; and with it `CCDA_MISSING_PRODUCT_CODE`, `CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED`,
+ * `CCDA_MEDICATION_PRODUCT_ARM_REPEATED`, `CCDA_MEDICATION_PRODUCT_CODE_REPEATED` and
+ * `CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY`. `CCDA_CODE_NARRATIVE_MISMATCH` was
  * reachable but blind to its subject: it reconciled the act code's label
  * against a narrative that describes the drug, so it could not see a structured
  * drug contradicting the narrative drug, and fired on well-formed documents
@@ -718,7 +718,7 @@ function plannedCodeElement(
   // Medication or Immunization Activity: a planned dose of nothing is not a
   // lesser gap. The one exception is a product withheld because the arms named
   // different products, which already drew the stronger
-  // `MEDICATION_PRODUCT_ARM_CONFLICT`; "no arm yielded a code" would be false
+  // `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT`; "no arm yielded a code" would be false
   // there, so the backstop stands down.
   if (productEl === undefined && conflicted !== true) ctx.emit(missingProductCode(positionOf(el)));
   return productEl;

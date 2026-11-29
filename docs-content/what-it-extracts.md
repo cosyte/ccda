@@ -37,18 +37,18 @@ description: "Everything the parser reads out of a document, from the header and
   merged). "No Known Allergies" is a distinct `noKnownAllergy` flag, never confused with a `nullFlavor`.
 
 Two safety-critical reconciliations stay conservative: a coded value that disagrees with its narrative
-surfaces **both** (`CODE_NARRATIVE_MISMATCH`) and picks no winner, and a missing `doseQuantity` /
+surfaces **both** (`CCDA_CODE_NARRATIVE_MISMATCH`) and picks no winner, and a missing `doseQuantity` /
 `routeCode` is preserved-as-absent and flagged, never silently defaulted.
 
 The drug (and a vaccine) is read from **either arm** of the CDA R2 `ManufacturedProduct` choice:
 `manufacturedMaterial`, which C-CDA's medication templates are written around, or
-`manufacturedLabeledDrug`, which is read too and flagged `MEDICATION_PRODUCT_ARM_UNEXPECTED`. The
+`manufacturedLabeledDrug`, which is read too and flagged `CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED`. The
 alternate arm carries the same `CE`, and whenever a code is selected it goes through the same
 code-system checks, so reading it is strictly safer than the alternative of returning
 `drug: undefined` while dose and route survive. If no arm yields a code, that is
-`MISSING_PRODUCT_CODE` (safety-critical), never a silent `undefined`.
+`CCDA_MISSING_PRODUCT_CODE` (safety-critical), never a silent `undefined`.
 
-**Which arm is read, and every `MEDICATION_PRODUCT_*` / `MISSING_PRODUCT_CODE` warning below, applies
+**Which arm is read, and every `MEDICATION_PRODUCT_*` / `CCDA_MISSING_PRODUCT_CODE` warning below, applies
 at the four `consumable` call sites equally**: a performed Medication Activity, a performed
 Immunization Activity, a **Planned Medication Activity**, and a **Planned Immunization Activity**.
 On a planned medication, `code` on a `getPlannedItems()`
@@ -65,13 +65,13 @@ A **Planned Immunization Activity** is the same shape one substance over: its `c
 
 **The code-system and terminology checks apply to a planned drug too.** Because that `code` is the
 drug rather than an act, it is checked against the `medication` binding exactly as a performed
-Medication Activity's `drug` is: `MISSING_CODE_VALUE`, `MISSING_CODE_SYSTEM`,
-`UNEXPECTED_CODE_SYSTEM` and, when you supply a `TerminologyAdapter`, `SEMANTIC_CODE_INVALID` all
+Medication Activity's `drug` is: `CCDA_MISSING_CODE_VALUE`, `CCDA_MISSING_CODE_SYSTEM`,
+`CCDA_UNEXPECTED_CODE_SYSTEM` and, when you supply a `TerminologyAdapter`, `CCDA_SEMANTIC_CODE_INVALID` all
 fire on a planned drug, code for code with its performed twin. Until `0.0.3` none of them could, so a
 planned drug asserting a `@code` with no `@codeSystem`, or an empty `<code/>`, was read and left
-unremarked. `DEPRECATED_CODE_SYSTEM` is the one that does not apply, in both places alike: the
+unremarked. `CCDA_DEPRECATED_CODE_SYSTEM` is the one that does not apply, in both places alike: the
 `medication` binding declares no deprecated systems, so an ICD-9-CM OID on a drug is
-`UNEXPECTED_CODE_SYSTEM`.
+`CCDA_UNEXPECTED_CODE_SYSTEM`.
 
 **The other five planned kinds are not code-system checked**, and that is deliberate. Their `code` is
 the planned act itself (a LOINC observation, a CPT encounter, a SNOMED act, procedure, or supply), and
@@ -80,21 +80,21 @@ them is read and left unremarked. Test `item.code?.code`, not `item.code`.
 
 A document carrying **more than one arm** is handled on what the arms say. That means both arms of
 the choice, and a **repeated** arm of one kind: two sibling `manufacturedMaterial`s naming different
-drugs is the same silent pick, one arm kind in. `MEDICATION_PRODUCT_ARM_UNEXPECTED` fires on the
+drugs is the same silent pick, one arm kind in. `CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED` fires on the
 presence of the `manufacturedLabeledDrug` arm either way. If only one arm names a product (the
 others asserting a `nullFlavor`-only `<code>`, or no `<code>` at all) the one that names it is read,
 whichever arm that is, because a null value is an exceptional value and not a competing one. If they
 name the **same** product it is redundant, and the material arm is read as before. Only when they
-name **different** products does the parser refuse to choose: `MEDICATION_PRODUCT_ARM_CONFLICT`
-(safety-critical) fires, `drug` / `vaccine` is `undefined`, and `MISSING_PRODUCT_CODE` is suppressed
+name **different** products does the parser refuse to choose: `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT`
+(safety-critical) fires, `drug` / `vaccine` is `undefined`, and `CCDA_MISSING_PRODUCT_CODE` is suppressed
 behind it because "no arm yielded a code" would be false. Nothing is lost, `serializeCcda` re-emits
 the parsed DOM, so every arm round-trips byte-for-byte. The cost is stated rather than hidden: with
 no code selected, the code-system and terminology checks have nothing to run on for that slot, which
 is why the conflict warning is safety-critical and why it is scoped this narrowly. It is also why
-`MEDICATION_PRODUCT_ARM_UNEXPECTED` can stay tolerable: wherever no product identity comes back it is
-not alone, because `MEDICATION_PRODUCT_ARM_CONFLICT` (the arms disagreed), `MISSING_PRODUCT_CODE` (no
+`CCDA_MEDICATION_PRODUCT_ARM_UNEXPECTED` can stay tolerable: wherever no product identity comes back it is
+not alone, because `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT` (the arms disagreed), `CCDA_MISSING_PRODUCT_CODE` (no
 arm carried a `<code>` at all, which is what a name-only `LabeledDrug` produces) or
-`MISSING_CODE_VALUE` (an element was selected and asserts neither a symbol nor a `nullFlavor`) is
+`CCDA_MISSING_CODE_VALUE` (an element was selected and asserts neither a symbol nor a `nullFlavor`) is
 beside it, and all three are safety-critical and unquietable by a profile. That third one belongs in
 the list and was missing from it until `0.0.3`: the enumeration covered the shapes where _selection_
 failed, not every shape where _identity_ is absent.
@@ -115,14 +115,14 @@ in, never lifted out of a `<translation>` (which this package preserves but neve
 Among repeated arms of one kind, the first that names a product is the one read.
 
 **When no arm's lead `<code>` asserts a primary `@code` and the product is named in a
-`<translation>`, that is `MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY` (safety-critical).** Read that as
+`<translation>`, that is `CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY` (safety-critical).** Read that as
 written: selection looks at each arm's **first** `<code>` and no other, so an arm carrying a _second_
 `<code>` that does assert a primary is still a slot with no selected product and still draws this
-code (with `MEDICATION_PRODUCT_CODE_REPEATED` beside it). The message said "no arm asserts a primary
+code (with `CCDA_MEDICATION_PRODUCT_CODE_REPEATED` beside it). The message said "no arm asserts a primary
 `@code`" and called the translation the _only_ place the product was named until `0.0.3`, both of
 which were false on exactly that shape. The reading is unchanged: `med.drug`
 comes back as the selection rule always picked it, and `drug.code` is `undefined`. Only the silence
-changes. `MISSING_PRODUCT_CODE` cannot fire, an arm did carry a `<code>`, and the code-system checks
+changes. `CCDA_MISSING_PRODUCT_CODE` cannot fire, an arm did carry a `<code>`, and the code-system checks
 are quiet by design on a `nullFlavor`-only slot, so a consumer reading `med.drug?.code` used to get a
 medication with a dose, a route and a timing and no drug, with no warning at all, over a document
 that names the drug one element down. **Where the coding is reachable depends on which arm holds it,
@@ -133,12 +133,12 @@ have to **search that list** rather than read `[0]`, because a `<code>` may carr
 it is not (two arms, neither asserting a primary, the translation on the one that was not selected),
 no product-naming coding is on the returned `CD` at all and the coding is reachable only through
 `doc.toString()`, which re-emits every arm verbatim. On the `nullFlavor`-marked idiom it is the lone
-signal; on the variant that asserts neither a symbol nor a `nullFlavor`, `MISSING_CODE_VALUE` fires
+signal; on the variant that asserts neither a symbol nor a `nullFlavor`, `CCDA_MISSING_CODE_VALUE` fires
 beside it, at every consumable call site alike, a planned medication's drug and a planned
 vaccination's vaccine included (see above). It stands
-down behind `MEDICATION_PRODUCT_ARM_CONFLICT`, the stronger statement about the same slot.
+down behind `CCDA_MEDICATION_PRODUCT_ARM_CONFLICT`, the stronger statement about the same slot.
 
-**A repeated arm is reported whether or not it agrees** (`MEDICATION_PRODUCT_ARM_REPEATED`, tolerable
+**A repeated arm is reported whether or not it agrees** (`CCDA_MEDICATION_PRODUCT_ARM_REPEATED`, tolerable
 by a profile). Repeated arms that disagree are refused as above; repeated arms that agree used to be
 reduced to one with nothing said, so a document asserting the same product three times reported
 identically to one asserting it once. Like the presence warning, it is keyed to the arms rather than
@@ -146,7 +146,7 @@ to their codings, so an arm carrying no `<code>` counts too. Cardinality and agr
 facts with separate codes.
 
 **Every `<code>` an arm carries is compared, not just the first**, and a repeated one is reported
-(`MEDICATION_PRODUCT_CODE_REPEATED`, safety-critical). `Material.code` and `LabeledDrug.code` are each
+(`CCDA_MEDICATION_PRODUCT_CODE_REPEATED`, safety-critical). `Material.code` and `LabeledDrug.code` are each
 at most one in CDA R2, so a second `<code>` on one arm is outside the model exactly as a second arm
 is; reading only the first dropped it before anything compared it, so an arm writing Lisinopril and
 Aspirin as sibling `<code>`s handed back Lisinopril and said nothing. That is the conflict rule's own
@@ -157,12 +157,12 @@ positioned on it.
 **Selection was deliberately not widened with the comparison, so what you read does not change.** A
 second `<code>` is a new candidate rather than a new arm, and it sits earlier in document order than a
 later arm's; selection ranks on "names a product" alone, so admitting it would displace an
-equally-symboled but richer sibling coding, taking `CODE_NARRATIVE_MISMATCH`, `MISSING_CODE_VALUE`, or
+equally-symboled but richer sibling coding, taking `CCDA_CODE_NARRATIVE_MISMATCH`, `CCDA_MISSING_CODE_VALUE`, or
 a `<translation>` list down with it, in exchange for a symbol that was already identical. Only the
 arm's lead `<code>` is selected, which is why the new code is **safety-critical** rather than
 tolerable: on the shape where the lead asserts a `nullFlavor` and the sibling names the drug, it is
 the only signal, `med.drug?.code` is `undefined` over a document that names the drug one element
-along, and that is `MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY`'s harm with a sibling `<code>` in place
+along, and that is `CCDA_MEDICATION_PRODUCT_CODE_TRANSLATION_ONLY`'s harm with a sibling `<code>` in place
 of a `<translation>`. It over-fires on the benign identical repeat as the price of that: deciding from
 what the codings say whether the cardinality gets named is the inversion the repeated-arm code
 already refuses.
@@ -196,14 +196,14 @@ loud safety-critical code, under-firing costs one of two strengths handed back i
   machinery, no reference range.
 - **Immunizations**: Immunization Activities via `getImmunizations()`: the CVX `vaccine`, `dose`,
   `route`, `effectiveTime`, and `statusCode`. A refusal (`negationInd="true"`) is a distinct `refused`
-  flag (`IMMUNIZATION_REFUSED`), never confused with a `nullFlavor`.
+  flag (`CCDA_IMMUNIZATION_REFUSED`), never confused with a `nullFlavor`.
 
 Every physical quantity is checked against a **computable, zero-dependency UCUM grammar**
-(`isValidUcumUnit`, `isUcumCaseSuspect`): a non-UCUM unit is flagged (`NON_UCUM_UNIT`) and a
-letter-case slip caught (`UCUM_CASE_SUSPECT`), but the **raw unit is always preserved, never
+(`isValidUcumUnit`, `isUcumCaseSuspect`): a non-UCUM unit is flagged (`CCDA_NON_UCUM_UNIT`) and a
+letter-case slip caught (`CCDA_UCUM_CASE_SUSPECT`), but the **raw unit is always preserved, never
 normalized away**. A `REAL` value (`<value xsi:type="REAL" value="7.25"/>`) is the `real` arm: the
 number in `value` and the verbatim token in `raw`, like `integer`. An unrecognized `value xsi:type`
-is typed `unsupported` and reported with `RESULT_VALUE_TYPE_UNHANDLED`. The element's text, if it has
+is typed `unsupported` and reported with `CCDA_RESULT_VALUE_TYPE_UNHANDLED`. The element's text, if it has
 any, is kept in `raw`; content held in its attributes or child elements (an `MO` amount, an `RTO`
 ratio) is not kept in the typed model, though `doc.toString()` still carries it. See the
 [cases reported against other parsers](./limitations.md#cases-reported-against-other-parsers).
@@ -215,19 +215,19 @@ ratio) is not kept in the typed model, though `doc.toString()` still carries it.
   assessment `<observation>` (`…22.4.13`), kept apart by a `kind` discriminant. **`moodCode` is
   safety-critical:** a performed procedure (`EVN`) and a planned/ordered one
   (`INT`/`RQO`/`PRMS`/`PRP`/`APT`/`ARQ`) become a `disposition` of `"performed"` vs `"planned"` and are
-  **never conflated**: a missing mood is `PLANNED_VS_PERFORMED_AMBIGUOUS`, an unrecognized mood is
-  `PROCEDURE_MOOD_UNEXPECTED`, both leaving `disposition` undefined rather than guessing. A device
+  **never conflated**: a missing mood is `CCDA_PLANNED_VS_PERFORMED_AMBIGUOUS`, an unrecognized mood is
+  `CCDA_PROCEDURE_MOOD_UNEXPECTED`, both leaving `disposition` undefined rather than guessing. A device
   the procedure used or placed (`participant typeCode="DEV"`, a Product Instance on an implant) is
   kept on `devices`: its `ids` (the UDI) and its device `code`. A Procedure Activity Procedure in a
   Medical Equipment section, which is how C-CDA R2.1 records an implant (CONF:1098-31885), is read
-  there and is not flagged `SECTION_PLACEMENT_SUSPECT`.
+  there and is not flagged `CCDA_SECTION_PLACEMENT_SUSPECT`.
 - **Encounters** via `getEncounters()`: the Encounter Activity (`…22.4.49`): the visit type `code`,
   `statusCode`, and visit-period `effectiveTime`.
 - **Social History: Smoking Status** via `getSmokingStatus()`: the Smoking Status (Meaningful Use)
   observation (`…22.4.78`). An explicitly-unknown status (a `nullFlavor` or an "unknown" SNOMED concept)
-  sets `unknown: true` and emits `SMOKING_STATUS_UNKNOWN`, never silently read as "never smoked"; a
+  sets `unknown: true` and emits `CCDA_SMOKING_STATUS_UNKNOWN`, never silently read as "never smoked"; a
   value outside the Current Smoking Status value set is preserved and flagged
-  `SMOKING_STATUS_CODE_UNRECOGNIZED`.
+  `CCDA_SMOKING_STATUS_CODE_UNRECOGNIZED`.
 
 ## Plan of treatment, status, and history sections
 
@@ -240,7 +240,7 @@ ratio) is not kept in the typed model, though `doc.toString()` still carries it.
   (`…22.4.130`) and Goal Observation (`…22.4.121`), none of which is an act to be performed on the
   patient at a future time. A Goal Observation is the clearest: it is `moodCode="GOL"`, which this
   parser classifies as neither performed nor planned. **The first three are no longer excluded in
-  silence: each is reported as `PLAN_ENTRY_NOT_MODELED`, once per matching root, as a direct
+  silence: each is reported as `CCDA_PLAN_ENTRY_NOT_MODELED`, once per matching root, as a direct
   `<entry>` and nested in a Planned Intervention Act.** Reporting is not modeling:
   they are still not returned, still on no model field, and still reachable only through
   `doc.toString()`. **Where the report fires is a bound this library chose, not a statement about
@@ -300,7 +300,7 @@ document can carry a relative's, a donor's, or a contact's clinical statement in
 document, and every read path documented above as the patient's own data must not hand one back.
 
 **An entry under a subject declaration is withheld from every record-target read path and flagged
-`SUBJECT_CONTEXT_OVERRIDE` (safety-critical, no profile may tolerate it).** Four rules decide it, and
+`CCDA_SUBJECT_CONTEXT_OVERRIDE` (safety-critical, no profile may tolerate it).** Four rules decide it, and
 each is a decision rather than an implementation detail:
 
 - **Presence is the trigger.** A `<subject>` is an override whatever it names. Nothing is compared with

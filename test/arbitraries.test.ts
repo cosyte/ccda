@@ -317,9 +317,9 @@ describe("documentText", () => {
     const texts = draw(documentText({ maxEntries: 1 }), 60);
     const codes = new Set(texts.flatMap((t) => parseCcda(t).warnings.map((w) => w.code)));
     for (const c of [
-      "ENCODING_BOM_STRIPPED",
-      "UNKNOWN_NAMESPACE_PREFIX",
-      "TEMPLATE_EXTENSION_ABSENT",
+      "CCDA_ENCODING_BOM_STRIPPED",
+      "CCDA_UNKNOWN_NAMESPACE_PREFIX",
+      "CCDA_TEMPLATE_EXTENSION_ABSENT",
     ]) {
       expect(codes, c).toContain(c);
     }
@@ -348,10 +348,10 @@ describe("hostileInput", () => {
       }
       expect(accepted).toBeGreaterThan(0);
       for (const c of [
-        "NOT_WELL_FORMED_XML",
-        "XXE_OR_DTD_PRESENT",
-        "ELEMENT_DEPTH_LIMIT_EXCEEDED",
-        "NOT_A_CLINICAL_DOCUMENT",
+        "CCDA_NOT_WELL_FORMED_XML",
+        "CCDA_XXE_OR_DTD_PRESENT",
+        "CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED",
+        "CCDA_NOT_A_CLINICAL_DOCUMENT",
       ]) {
         expect(refused, c).toContain(c);
       }

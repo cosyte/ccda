@@ -28,45 +28,47 @@ describe("parseCcda, document recognition", () => {
   it.each(DOC_TYPES)("recognizes the $key document type", ({ key, oid }) => {
     const doc = parseCcda(buildCcda({ docTypeOid: oid }));
     expect(doc.documentType).toBe(key);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.UNKNOWN_DOCUMENT_TEMPLATE);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE);
   });
 
-  it("emits MISSING_TEMPLATE_ID when the root carries no templateId", () => {
+  it("emits CCDA_MISSING_TEMPLATE_ID when the root carries no templateId", () => {
     const doc = parseCcda(buildCcda({ includeHeaderTemplate: false, includeDocTemplate: false }));
     expect(doc.documentType).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MISSING_TEMPLATE_ID);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MISSING_TEMPLATE_ID);
   });
 
-  it("emits UNKNOWN_DOCUMENT_TEMPLATE for an unrecognized document OID", () => {
+  it("emits CCDA_UNKNOWN_DOCUMENT_TEMPLATE for an unrecognized document OID", () => {
     const doc = parseCcda(buildCcda({ docTypeOid: "1.2.3.4.5", includeHeaderTemplate: false }));
     expect(doc.documentType).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.UNKNOWN_DOCUMENT_TEMPLATE);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_UNKNOWN_DOCUMENT_TEMPLATE);
   });
 
-  it("emits TEMPLATE_EXTENSION_ABSENT when the R2.1 stamp is missing", () => {
+  it("emits CCDA_TEMPLATE_EXTENSION_ABSENT when the R2.1 stamp is missing", () => {
     const doc = parseCcda(buildCcda({ extension: undefined }));
     expect(doc.documentType).toBe("ccd");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.TEMPLATE_EXTENSION_ABSENT);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT);
   });
 });
 
 /**
  * A stamp naming a release later than R2.1 is a different fact from no
- * stamp at all, and through `0.0.15` both drew `TEMPLATE_EXTENSION_ABSENT`,
+ * stamp at all, and through `0.0.15` both drew `CCDA_TEMPLATE_EXTENSION_ABSENT`,
  * whose frozen message says the templateId carries no stamp and may pre-date
  * R2.1: false in both halves for a `2024-05-01` document.
  */
 describe("parseCcda, the release stamp on the resolving templateId", () => {
   /** AC1: absent and unmodelled never share a code. */
-  it("emits a code distinct from TEMPLATE_EXTENSION_ABSENT for a non-R2.1 stamp", () => {
+  it("emits a code distinct from CCDA_TEMPLATE_EXTENSION_ABSENT for a non-R2.1 stamp", () => {
     const { r11Origin, postR21 } = stampFixtures();
-    expect(codes(parseCcda(r11Origin).warnings)).toContain(WARNING_CODES.TEMPLATE_EXTENSION_ABSENT);
+    expect(codes(parseCcda(r11Origin).warnings)).toContain(
+      WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
+    );
 
     const later = codes(parseCcda(postR21).warnings);
-    expect(later).toContain(WARNING_CODES.TEMPLATE_EXTENSION_UNMODELED_RELEASE);
-    expect(later).not.toContain(WARNING_CODES.TEMPLATE_EXTENSION_ABSENT);
-    expect(WARNING_CODES.TEMPLATE_EXTENSION_UNMODELED_RELEASE).not.toBe(
-      WARNING_CODES.TEMPLATE_EXTENSION_ABSENT,
+    expect(later).toContain(WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE);
+    expect(later).not.toContain(WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT);
+    expect(WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE).not.toBe(
+      WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
     );
   });
 
@@ -75,18 +77,18 @@ describe("parseCcda, the release stamp on the resolving templateId", () => {
     const doc = parseCcda(stampFixtures().postR21);
     expect(doc.documentType).toBe("ccd");
     const stampWarnings = doc.warnings.filter(
-      (w) => w.code === WARNING_CODES.TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+      (w) => w.code === WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
     );
     expect(stampWarnings).toHaveLength(1);
     // It names the matched document-type root, exactly as its sibling does.
     expect(stampWarnings[0]?.position.templateId).toBe("2.16.840.1.113883.10.20.22.1.2");
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.TEMPLATE_EXTENSION_ABSENT);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT);
   });
 
   /** AC2: the reported stamp is a package literal, never the document's bytes. */
   it("names the stamp from the package's own closed table, and names none otherwise", () => {
     const known = parseCcda(stampFixtures().postR21).warnings.find(
-      (w) => w.code === WARNING_CODES.TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+      (w) => w.code === WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
     );
     expect(known?.message).toContain(POST_R21_STAMP);
     expect(known?.message).toContain("R3.0 or later");
@@ -95,7 +97,7 @@ describe("parseCcda, the release stamp on the resolving templateId", () => {
     // A stamp-shaped value this package does not own: the message names no
     // stamp at all rather than echoing the document's.
     const foreign = parseCcda(buildCcda({ extension: "1999-12-31" })).warnings.find(
-      (w) => w.code === WARNING_CODES.TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+      (w) => w.code === WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
     );
     expect(foreign?.message).toBeDefined();
     expect(foreign?.message).not.toContain("1999-12-31");
@@ -151,10 +153,10 @@ describe("parseCcda, the release stamp on the resolving templateId", () => {
     // The two differ in the stamp diagnostic and the required-section verdict,
     // and in nothing else.
     const stampAndVerdict = new Set<string>([
-      WARNING_CODES.TEMPLATE_EXTENSION_ABSENT,
-      WARNING_CODES.TEMPLATE_EXTENSION_UNMODELED_RELEASE,
-      WARNING_CODES.REQUIRED_SECTION_MISSING,
-      WARNING_CODES.REQUIRED_SECTIONS_NOT_EVALUATED,
+      WARNING_CODES.CCDA_TEMPLATE_EXTENSION_ABSENT,
+      WARNING_CODES.CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE,
+      WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING,
+      WARNING_CODES.CCDA_REQUIRED_SECTIONS_NOT_EVALUATED,
     ]);
     const other = (doc: typeof a): string[] =>
       codes(doc.warnings).filter((c) => !stampAndVerdict.has(c));
@@ -193,24 +195,24 @@ describe("parseCcda, header + patient", () => {
   it("returns undefined MRN when the id carries no extension", () => {
     const doc = parseCcda(buildCcda({ mrnExtension: undefined }));
     expect(doc.getMrn()).toBeUndefined();
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MISSING_ASSIGNING_AUTHORITY);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MISSING_ASSIGNING_AUTHORITY);
   });
 
-  it("emits MULTIPLE_RECORD_TARGETS when more than one record target is present", () => {
+  it("emits CCDA_MULTIPLE_RECORD_TARGETS when more than one record target is present", () => {
     const doc = parseCcda(buildCcda({ recordTargets: 2 }));
     expect(doc.header.recordTargets.length).toBe(2);
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MULTIPLE_RECORD_TARGETS);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MULTIPLE_RECORD_TARGETS);
   });
 
   it("tolerates an invalid administrativeGenderCode nullFlavor", () => {
     const doc = parseCcda(buildCcda({ genderNullFlavor: "BOGUS" }));
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.INVALID_NULL_FLAVOR);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_INVALID_NULL_FLAVOR);
     expect(doc.getPatient()?.genderCode?.nullFlavor).toBe("BOGUS");
   });
 
   it("flags a malformed effective time", () => {
     const doc = parseCcda(buildCcda().replace('value="20240101120000-0500"', 'value="not-a-date"'));
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MALFORMED_DATETIME);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MALFORMED_DATETIME);
     expect(doc.header.effectiveTime?.date).toBeUndefined();
     expect(doc.header.effectiveTime?.raw).toBe("not-a-date");
   });
@@ -230,14 +232,14 @@ describe("parseCcda, sections", () => {
   it("falls back to LOINC recognition and warns", () => {
     const doc = parseCcda(buildCcda({ sections: LOINC_ONLY_SECTION }));
     expect(doc.findSection("problems")?.recognizedBy).toBe("loinc");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.SECTION_MATCHED_BY_LOINC_FALLBACK);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK);
   });
 
   it("retains an unrecognized section as narrative-only and warns", () => {
     const doc = parseCcda(buildCcda({ sections: UNKNOWN_SECTION }));
     expect(doc.sections[0]?.key).toBeUndefined();
     expect(doc.sections[0]?.narrativeText).toBe("Unknown content.");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.UNKNOWN_SECTION_CODE);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_UNKNOWN_SECTION_CODE);
   });
 });
 
@@ -333,8 +335,8 @@ describe("parseCcda, the Interventions Section joins the catalog", () => {
     // run against base, then against the change, and the two readings diffed.
     // The catalog gained one entry, so the only honest question is which
     // documents move and in which direction. Base read, in full (every row also
-    // carries the fixture's own constant `MISSING_ASSIGNING_AUTHORITY`, and
-    // `RSM` abbreviates `REQUIRED_SECTION_MISSING`):
+    // carries the fixture's own constant `CCDA_MISSING_ASSIGNING_AUTHORITY`, and
+    // `RSM` abbreviates `CCDA_REQUIRED_SECTION_MISSING`):
     //
     // READ THE ROWS BELOW AS THEY WERE MEASURED, THEN APPLY ONE UNIFORM DELTA.
     // The `RSM(...)` shorthand below is the *historical* base reading and is left
@@ -343,23 +345,23 @@ describe("parseCcda, the Interventions Section joins the catalog", () => {
     // in this matrix additionally and uniformly carries
     // `RSM(socialHistory)` + `RSM(vitalSigns)` -- none of these documents has
     // either section. That is a constant added to every row, exactly like the
-    // fixture's own `MISSING_ASSIGNING_AUTHORITY`, so it shifts no row relative
+    // fixture's own `CCDA_MISSING_ASSIGNING_AUTHORITY`, so it shifts no row relative
     // to another and leaves all four classes of move below intact. The snapshot
     // is the authority on the literal current strings.
     //
-    //   rows 1-4, 6, 7  key=none by=none        | RSM(a,m,p,r) UNKNOWN_SECTION_CODE
-    //   row 5           key=problems by=loinc   | RSM(a,m,r)   SECTION_MATCHED_BY_LOINC_FALLBACK
+    //   rows 1-4, 6, 7  key=none by=none        | RSM(a,m,p,r) CCDA_UNKNOWN_SECTION_CODE
+    //   row 5           key=problems by=loinc   | RSM(a,m,r)   CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK
     //   rows 8, 9, 10   key=planOfTreatment     | RSM(a,m,p,r)
-    //   row 11          key=none by=none        | RSM(a,m,p,r) UNKNOWN_SECTION_CODE
-    //   row 12          key=problems by=loinc   | RSM(a,m,r)   SECTION_MATCHED_BY_LOINC_FALLBACK
+    //   row 11          key=none by=none        | RSM(a,m,p,r) CCDA_UNKNOWN_SECTION_CODE
+    //   row 12          key=problems by=loinc   | RSM(a,m,r)   CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK
     //   row 13          key=results by=templateId | RSM(a,m,p)
     //
     // THERE ARE FOUR CLASSES OF MOVE, NOT TWO. An earlier cut of this test
-    // claimed two, because `said` filtered to `SECTION_*` + `UNKNOWN_SECTION_CODE`
+    // claimed two, because `said` filtered to `SECTION_*` + `CCDA_UNKNOWN_SECTION_CODE`
     // and the shape set had no double-stamped section. Both holes are closed
     // above: nothing is filtered, and rows 8-10 exist.
     //
-    // 1. `UNKNOWN_SECTION_CODE` IS WITHDRAWN (rows 1-4, 6, 7). For a section
+    // 1. `CCDA_UNKNOWN_SECTION_CODE` IS WITHDRAWN (rows 1-4, 6, 7). For a section
     //    resolving to nothing else, base had no root matching `…21.2.3` and
     //    `sectionForLoinc("62387-6")` was `undefined`, so it always fell through
     //    to the unknown-code branch. NOTE THE PRECISE SCOPE: this is NOT "every
@@ -369,13 +371,13 @@ describe("parseCcda, the Interventions Section joins the catalog", () => {
     //    was silent at base, because `recognize()` returns on the first matching
     //    `templateId` and never reaches the code branch.
     //
-    // 2. ROW 5: `SECTION_MATCHED_BY_LOINC_FALLBACK` STANDS DOWN, AND IT NEEDS
+    // 2. ROW 5: `CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK` STANDS DOWN, AND IT NEEDS
     //    ITS OWN ARGUMENT, because unlike the above it is a warning base fired
     //    on a document base ALSO recognized. A section carrying the Interventions
     //    templateId under a Problems `<code>` was framed by base as
     //    `key=problems`, off the LOINC fallback, because the root matched
     //    nothing. It now matches, so recognition resolves on the PRIMARY path
-    //    and the fallback is not taken. `SECTION_MATCHED_BY_LOINC_FALLBACK` says
+    //    and the fallback is not taken. `CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK` says
     //    "no recognized templateId was present, the code was used instead";
     //    after this change that sentence is simply false about this document, so
     //    emitting it would be a warning misdescribing what it is about. This is
@@ -384,7 +386,7 @@ describe("parseCcda, the Interventions Section joins the catalog", () => {
     //    worse one: base handed back an Interventions Section framed as a
     //    patient's Problems list.
     //
-    // 3. ROW 5 ALSO GAINS `REQUIRED_SECTION_MISSING(problems)`, AND THIS IS THE
+    // 3. ROW 5 ALSO GAINS `CCDA_REQUIRED_SECTION_MISSING(problems)`, AND THIS IS THE
     //    MOVE THE OLD FILTER HID. `validateRequiredSections` builds `presentKeys`
     //    from the very `key` the catalog assigns, so re-framing this section from
     //    `problems` to `interventions` means the CCD's SHALL Problems section is
@@ -418,10 +420,10 @@ describe("parseCcda, the Interventions Section joins the catalog", () => {
     //    is most confusable with.
     //
     // 6. THE LAST MOVE IS A PURE GAIN.
-    //    `SECTION_MATCHED_BY_LOINC_FALLBACK` on row 4 replaces the unknown-code
+    //    `CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK` on row 4 replaces the unknown-code
     //    warning on the code-only shape: the section is still reported as
     //    deviating, now as the narrower and truer fact. And
-    //    `SECTION_PLACEMENT_SUSPECT` on row 7 fires where base was silent,
+    //    `CCDA_SECTION_PLACEMENT_SUSPECT` on row 7 fires where base was silent,
     //    because `flagMisplacedEntries` returns early on an unrecognized section
     //    -- recognizing the section is what makes a misplaced entry inside it
     //    visible at all. A Planned Act is not an entry the Interventions Section
@@ -443,20 +445,20 @@ describe("parseCcda, the Interventions Section joins the catalog", () => {
       ["control: Results (…22.2.3, one arc away)", resultsSection],
     ];
     // NOTHING IS FILTERED OUT OF `said`. An earlier cut of this matrix kept only
-    // `SECTION_*` and `UNKNOWN_SECTION_CODE`, which structurally could not see
-    // `REQUIRED_SECTION_MISSING` -- a safety-critical code (`profiles/safety.ts`,
+    // `SECTION_*` and `CCDA_UNKNOWN_SECTION_CODE`, which structurally could not see
+    // `CCDA_REQUIRED_SECTION_MISSING` -- a safety-critical code (`profiles/safety.ts`,
     // "Conformance floor") that this change genuinely moves, because
     // `validateRequiredSections` builds `presentKeys` from the very `key` the
     // catalog now assigns. A filtered projection cannot support a monotonicity
     // claim: it can only confirm the codes someone already thought of. Every
     // code the document raises is snapshotted here.
-    // `REQUIRED_SECTION_MISSING` is emitted once per absent SHALL section, so
+    // `CCDA_REQUIRED_SECTION_MISSING` is emitted once per absent SHALL section, so
     // the bare code would repeat and say nothing about WHICH section went
     // missing, which is the entire content of the move. The key is carried in
     // the message; it is surfaced here so a row that loses `problems` reads as
     // losing `problems`.
     const say = (w: CcdaWarning): string => {
-      if (w.code !== WARNING_CODES.REQUIRED_SECTION_MISSING) return w.code;
+      if (w.code !== WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING) return w.code;
       return `${w.code}(${/requires a "([^"]+)" section/.exec(w.message)?.[1] ?? "?"})`;
     };
     const matrix = shapes.map(([name, sections]) => {
@@ -468,19 +470,19 @@ describe("parseCcda, the Interventions Section joins the catalog", () => {
     });
     expect(matrix).toMatchInlineSnapshot(`
       [
-        "V3 stamp + LOINC (conformant): key=interventions by=templateId | MISSING_ASSIGNING_AUTHORITY REQUIRED_SECTION_MISSING(allergies) REQUIRED_SECTION_MISSING(medications) REQUIRED_SECTION_MISSING(problems) REQUIRED_SECTION_MISSING(results) REQUIRED_SECTION_MISSING(socialHistory) REQUIRED_SECTION_MISSING(vitalSigns)",
-        "V2 stamp (2014-06-09): key=interventions by=templateId | MISSING_ASSIGNING_AUTHORITY REQUIRED_SECTION_MISSING(allergies) REQUIRED_SECTION_MISSING(medications) REQUIRED_SECTION_MISSING(problems) REQUIRED_SECTION_MISSING(results) REQUIRED_SECTION_MISSING(socialHistory) REQUIRED_SECTION_MISSING(vitalSigns)",
-        "unversioned root (R1.1): key=interventions by=templateId | MISSING_ASSIGNING_AUTHORITY REQUIRED_SECTION_MISSING(allergies) REQUIRED_SECTION_MISSING(medications) REQUIRED_SECTION_MISSING(problems) REQUIRED_SECTION_MISSING(results) REQUIRED_SECTION_MISSING(socialHistory) REQUIRED_SECTION_MISSING(vitalSigns)",
-        "LOINC only, no templateId: key=interventions by=loinc | MISSING_ASSIGNING_AUTHORITY REQUIRED_SECTION_MISSING(allergies) REQUIRED_SECTION_MISSING(medications) REQUIRED_SECTION_MISSING(problems) REQUIRED_SECTION_MISSING(results) REQUIRED_SECTION_MISSING(socialHistory) REQUIRED_SECTION_MISSING(vitalSigns) SECTION_MATCHED_BY_LOINC_FALLBACK",
-        "templateId + a wrong section code: key=interventions by=templateId | MISSING_ASSIGNING_AUTHORITY REQUIRED_SECTION_MISSING(allergies) REQUIRED_SECTION_MISSING(medications) REQUIRED_SECTION_MISSING(problems) REQUIRED_SECTION_MISSING(results) REQUIRED_SECTION_MISSING(socialHistory) REQUIRED_SECTION_MISSING(vitalSigns)",
-        "conformant entry (Planned Intervention Act): key=interventions by=templateId | MISSING_ASSIGNING_AUTHORITY REQUIRED_SECTION_MISSING(allergies) REQUIRED_SECTION_MISSING(medications) REQUIRED_SECTION_MISSING(problems) REQUIRED_SECTION_MISSING(results) REQUIRED_SECTION_MISSING(socialHistory) REQUIRED_SECTION_MISSING(vitalSigns)",
-        "misplaced entry (a Planned Act): key=interventions by=templateId | MISSING_ASSIGNING_AUTHORITY REQUIRED_SECTION_MISSING(allergies) REQUIRED_SECTION_MISSING(medications) REQUIRED_SECTION_MISSING(problems) REQUIRED_SECTION_MISSING(results) REQUIRED_SECTION_MISSING(socialHistory) REQUIRED_SECTION_MISSING(vitalSigns) SECTION_PLACEMENT_SUSPECT",
-        "double-stamped, Interventions first: key=interventions by=templateId | MISSING_ASSIGNING_AUTHORITY REQUIRED_SECTION_MISSING(allergies) REQUIRED_SECTION_MISSING(medications) REQUIRED_SECTION_MISSING(problems) REQUIRED_SECTION_MISSING(results) REQUIRED_SECTION_MISSING(socialHistory) REQUIRED_SECTION_MISSING(vitalSigns)",
-        "double-stamped, Plan of Treatment first: key=planOfTreatment by=templateId | MISSING_ASSIGNING_AUTHORITY REQUIRED_SECTION_MISSING(allergies) REQUIRED_SECTION_MISSING(medications) REQUIRED_SECTION_MISSING(problems) REQUIRED_SECTION_MISSING(results) REQUIRED_SECTION_MISSING(socialHistory) REQUIRED_SECTION_MISSING(vitalSigns)",
-        "double-stamped, foreign root + 62387-6: key=planOfTreatment by=templateId | MISSING_ASSIGNING_AUTHORITY REQUIRED_SECTION_MISSING(allergies) REQUIRED_SECTION_MISSING(medications) REQUIRED_SECTION_MISSING(problems) REQUIRED_SECTION_MISSING(results) REQUIRED_SECTION_MISSING(socialHistory) REQUIRED_SECTION_MISSING(vitalSigns)",
-        "control: unrecognized LOINC: key=none by=none | MISSING_ASSIGNING_AUTHORITY REQUIRED_SECTION_MISSING(allergies) REQUIRED_SECTION_MISSING(medications) REQUIRED_SECTION_MISSING(problems) REQUIRED_SECTION_MISSING(results) REQUIRED_SECTION_MISSING(socialHistory) REQUIRED_SECTION_MISSING(vitalSigns) UNKNOWN_SECTION_CODE",
-        "control: Problems by LOINC fallback: key=problems by=loinc | MISSING_ASSIGNING_AUTHORITY REQUIRED_SECTION_MISSING(allergies) REQUIRED_SECTION_MISSING(medications) REQUIRED_SECTION_MISSING(results) REQUIRED_SECTION_MISSING(socialHistory) REQUIRED_SECTION_MISSING(vitalSigns) SECTION_MATCHED_BY_LOINC_FALLBACK",
-        "control: Results (…22.2.3, one arc away): key=results by=templateId | MISSING_ASSIGNING_AUTHORITY REQUIRED_SECTION_MISSING(allergies) REQUIRED_SECTION_MISSING(medications) REQUIRED_SECTION_MISSING(problems) REQUIRED_SECTION_MISSING(socialHistory) REQUIRED_SECTION_MISSING(vitalSigns)",
+        "V3 stamp + LOINC (conformant): key=interventions by=templateId | CCDA_MISSING_ASSIGNING_AUTHORITY CCDA_REQUIRED_SECTION_MISSING(allergies) CCDA_REQUIRED_SECTION_MISSING(medications) CCDA_REQUIRED_SECTION_MISSING(problems) CCDA_REQUIRED_SECTION_MISSING(results) CCDA_REQUIRED_SECTION_MISSING(socialHistory) CCDA_REQUIRED_SECTION_MISSING(vitalSigns)",
+        "V2 stamp (2014-06-09): key=interventions by=templateId | CCDA_MISSING_ASSIGNING_AUTHORITY CCDA_REQUIRED_SECTION_MISSING(allergies) CCDA_REQUIRED_SECTION_MISSING(medications) CCDA_REQUIRED_SECTION_MISSING(problems) CCDA_REQUIRED_SECTION_MISSING(results) CCDA_REQUIRED_SECTION_MISSING(socialHistory) CCDA_REQUIRED_SECTION_MISSING(vitalSigns)",
+        "unversioned root (R1.1): key=interventions by=templateId | CCDA_MISSING_ASSIGNING_AUTHORITY CCDA_REQUIRED_SECTION_MISSING(allergies) CCDA_REQUIRED_SECTION_MISSING(medications) CCDA_REQUIRED_SECTION_MISSING(problems) CCDA_REQUIRED_SECTION_MISSING(results) CCDA_REQUIRED_SECTION_MISSING(socialHistory) CCDA_REQUIRED_SECTION_MISSING(vitalSigns)",
+        "LOINC only, no templateId: key=interventions by=loinc | CCDA_MISSING_ASSIGNING_AUTHORITY CCDA_REQUIRED_SECTION_MISSING(allergies) CCDA_REQUIRED_SECTION_MISSING(medications) CCDA_REQUIRED_SECTION_MISSING(problems) CCDA_REQUIRED_SECTION_MISSING(results) CCDA_REQUIRED_SECTION_MISSING(socialHistory) CCDA_REQUIRED_SECTION_MISSING(vitalSigns) CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK",
+        "templateId + a wrong section code: key=interventions by=templateId | CCDA_MISSING_ASSIGNING_AUTHORITY CCDA_REQUIRED_SECTION_MISSING(allergies) CCDA_REQUIRED_SECTION_MISSING(medications) CCDA_REQUIRED_SECTION_MISSING(problems) CCDA_REQUIRED_SECTION_MISSING(results) CCDA_REQUIRED_SECTION_MISSING(socialHistory) CCDA_REQUIRED_SECTION_MISSING(vitalSigns)",
+        "conformant entry (Planned Intervention Act): key=interventions by=templateId | CCDA_MISSING_ASSIGNING_AUTHORITY CCDA_REQUIRED_SECTION_MISSING(allergies) CCDA_REQUIRED_SECTION_MISSING(medications) CCDA_REQUIRED_SECTION_MISSING(problems) CCDA_REQUIRED_SECTION_MISSING(results) CCDA_REQUIRED_SECTION_MISSING(socialHistory) CCDA_REQUIRED_SECTION_MISSING(vitalSigns)",
+        "misplaced entry (a Planned Act): key=interventions by=templateId | CCDA_MISSING_ASSIGNING_AUTHORITY CCDA_REQUIRED_SECTION_MISSING(allergies) CCDA_REQUIRED_SECTION_MISSING(medications) CCDA_REQUIRED_SECTION_MISSING(problems) CCDA_REQUIRED_SECTION_MISSING(results) CCDA_REQUIRED_SECTION_MISSING(socialHistory) CCDA_REQUIRED_SECTION_MISSING(vitalSigns) CCDA_SECTION_PLACEMENT_SUSPECT",
+        "double-stamped, Interventions first: key=interventions by=templateId | CCDA_MISSING_ASSIGNING_AUTHORITY CCDA_REQUIRED_SECTION_MISSING(allergies) CCDA_REQUIRED_SECTION_MISSING(medications) CCDA_REQUIRED_SECTION_MISSING(problems) CCDA_REQUIRED_SECTION_MISSING(results) CCDA_REQUIRED_SECTION_MISSING(socialHistory) CCDA_REQUIRED_SECTION_MISSING(vitalSigns)",
+        "double-stamped, Plan of Treatment first: key=planOfTreatment by=templateId | CCDA_MISSING_ASSIGNING_AUTHORITY CCDA_REQUIRED_SECTION_MISSING(allergies) CCDA_REQUIRED_SECTION_MISSING(medications) CCDA_REQUIRED_SECTION_MISSING(problems) CCDA_REQUIRED_SECTION_MISSING(results) CCDA_REQUIRED_SECTION_MISSING(socialHistory) CCDA_REQUIRED_SECTION_MISSING(vitalSigns)",
+        "double-stamped, foreign root + 62387-6: key=planOfTreatment by=templateId | CCDA_MISSING_ASSIGNING_AUTHORITY CCDA_REQUIRED_SECTION_MISSING(allergies) CCDA_REQUIRED_SECTION_MISSING(medications) CCDA_REQUIRED_SECTION_MISSING(problems) CCDA_REQUIRED_SECTION_MISSING(results) CCDA_REQUIRED_SECTION_MISSING(socialHistory) CCDA_REQUIRED_SECTION_MISSING(vitalSigns)",
+        "control: unrecognized LOINC: key=none by=none | CCDA_MISSING_ASSIGNING_AUTHORITY CCDA_REQUIRED_SECTION_MISSING(allergies) CCDA_REQUIRED_SECTION_MISSING(medications) CCDA_REQUIRED_SECTION_MISSING(problems) CCDA_REQUIRED_SECTION_MISSING(results) CCDA_REQUIRED_SECTION_MISSING(socialHistory) CCDA_REQUIRED_SECTION_MISSING(vitalSigns) CCDA_UNKNOWN_SECTION_CODE",
+        "control: Problems by LOINC fallback: key=problems by=loinc | CCDA_MISSING_ASSIGNING_AUTHORITY CCDA_REQUIRED_SECTION_MISSING(allergies) CCDA_REQUIRED_SECTION_MISSING(medications) CCDA_REQUIRED_SECTION_MISSING(results) CCDA_REQUIRED_SECTION_MISSING(socialHistory) CCDA_REQUIRED_SECTION_MISSING(vitalSigns) CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK",
+        "control: Results (…22.2.3, one arc away): key=results by=templateId | CCDA_MISSING_ASSIGNING_AUTHORITY CCDA_REQUIRED_SECTION_MISSING(allergies) CCDA_REQUIRED_SECTION_MISSING(medications) CCDA_REQUIRED_SECTION_MISSING(problems) CCDA_REQUIRED_SECTION_MISSING(socialHistory) CCDA_REQUIRED_SECTION_MISSING(vitalSigns)",
       ]
     `);
   });
@@ -513,7 +515,7 @@ describe("parseCcda, encoding", () => {
   it("strips a leading BOM and warns", () => {
     const doc = parseCcda(buildCcda({ withBom: true }));
     expect(doc.documentType).toBe("ccd");
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.ENCODING_BOM_STRIPPED);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_ENCODING_BOM_STRIPPED);
   });
 });
 
@@ -527,7 +529,7 @@ describe("parseCcda, strict mode", () => {
   it("forwards warnings to onWarning in lenient mode", () => {
     const seen: string[] = [];
     parseCcda(buildCcda({ recordTargets: 2 }), { onWarning: (w) => seen.push(w.code) });
-    expect(seen).toContain(WARNING_CODES.MULTIPLE_RECORD_TARGETS);
+    expect(seen).toContain(WARNING_CODES.CCDA_MULTIPLE_RECORD_TARGETS);
   });
 
   it("contains a throwing onWarning handler instead of aborting the parse", () => {
@@ -536,7 +538,7 @@ describe("parseCcda, strict mode", () => {
         throw new Error("noisy handler");
       },
     });
-    expect(codes(doc.warnings)).toContain(WARNING_CODES.MULTIPLE_RECORD_TARGETS);
+    expect(codes(doc.warnings)).toContain(WARNING_CODES.CCDA_MULTIPLE_RECORD_TARGETS);
   });
 });
 
@@ -544,25 +546,25 @@ describe("parseCcda, fatal errors", () => {
   it("rejects a declared DTD/DOCTYPE", () => {
     const xml = `<?xml version="1.0"?>\n<!DOCTYPE foo>\n${buildCcda({ xmlDecl: false })}`;
     expect(() => parseCcda(xml)).toThrow(
-      expect.objectContaining({ code: FATAL_CODES.XXE_OR_DTD_PRESENT }),
+      expect.objectContaining({ code: FATAL_CODES.CCDA_XXE_OR_DTD_PRESENT }),
     );
   });
 
   it("rejects input over the size cap", () => {
     expect(() => parseCcda(buildCcda(), { limits: { maxInputBytes: 10 } })).toThrow(
-      expect.objectContaining({ code: FATAL_CODES.INPUT_SIZE_LIMIT_EXCEEDED }),
+      expect.objectContaining({ code: FATAL_CODES.CCDA_INPUT_SIZE_LIMIT_EXCEEDED }),
     );
   });
 
   it("rejects nesting beyond the depth cap", () => {
     expect(() => parseCcda(buildCcda(), { limits: { maxDepth: 2 } })).toThrow(
-      expect.objectContaining({ code: FATAL_CODES.ELEMENT_DEPTH_LIMIT_EXCEEDED }),
+      expect.objectContaining({ code: FATAL_CODES.CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED }),
     );
   });
 
   it("rejects more elements than the node-count cap", () => {
     expect(() => parseCcda(buildCcda(), { limits: { maxNodeCount: 5 } })).toThrow(
-      expect.objectContaining({ code: FATAL_CODES.NODE_COUNT_LIMIT_EXCEEDED }),
+      expect.objectContaining({ code: FATAL_CODES.CCDA_NODE_COUNT_LIMIT_EXCEEDED }),
     );
   });
 
@@ -579,13 +581,13 @@ describe("parseCcda, fatal errors", () => {
 
   it("rejects a well-formed non-ClinicalDocument root", () => {
     expect(() => parseCcda(`<Foo xmlns="urn:hl7-org:v3"/>`)).toThrow(
-      expect.objectContaining({ code: FATAL_CODES.NOT_A_CLINICAL_DOCUMENT }),
+      expect.objectContaining({ code: FATAL_CODES.CCDA_NOT_A_CLINICAL_DOCUMENT }),
     );
   });
 
   it("rejects a ClinicalDocument outside the HL7 v3 namespace", () => {
     expect(() => parseCcda(`<ClinicalDocument/>`)).toThrow(
-      expect.objectContaining({ code: FATAL_CODES.NOT_A_CLINICAL_DOCUMENT }),
+      expect.objectContaining({ code: FATAL_CODES.CCDA_NOT_A_CLINICAL_DOCUMENT }),
     );
   });
 });

@@ -12,11 +12,11 @@ describe("describe() on an unscoped tolerance", () => {
   it("lists the code and rationale with no section or template scope", () => {
     const p = defineCcdaProfile({
       name: "site",
-      tolerate: [{ code: "DEPRECATED_LOINC", rationale: "legacy feed" }],
+      tolerate: [{ code: "CCDA_DEPRECATED_LOINC", rationale: "legacy feed" }],
     });
     const text = p.describe?.() ?? "";
     expect(text).toContain("tolerates 1 quirk(s):");
-    expect(text).toContain("    - DEPRECATED_LOINC: legacy feed");
+    expect(text).toContain("    - CCDA_DEPRECATED_LOINC: legacy feed");
     expect(text).not.toContain("@section");
     expect(text).not.toContain("@template");
   });

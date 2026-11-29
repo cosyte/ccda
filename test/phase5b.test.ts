@@ -368,7 +368,7 @@ describe("assessment scale observation, direct section entry, domain from sectio
     expect(scale?.value?.kind).not.toBe("integer");
     expect(scale?.value?.kind).toBe("unsupported");
     // And it is flagged, never dropped silently.
-    expect(doc.warnings.map((w) => w.code)).toContain("RESULT_VALUE_TYPE_UNHANDLED");
+    expect(doc.warnings.map((w) => w.code)).toContain("CCDA_RESULT_VALUE_TYPE_UNHANDLED");
   });
 
   it("keeps the two domains separate when both scale sections are present", () => {
@@ -463,7 +463,7 @@ describe("required-section (SHALL), Care Plan", () => {
     // The default fixture carries allergies + problems, neither is a Care Plan SHALL.
     const doc = parseCcda(buildCcda({ docTypeOid: oidFor("carePlan") }));
     const messaged = doc.warnings
-      .filter((w) => w.code === WARNING_CODES.REQUIRED_SECTION_MISSING)
+      .filter((w) => w.code === WARNING_CODES.CCDA_REQUIRED_SECTION_MISSING)
       .map((w) => w.message);
     expect(messaged.some((m) => m.includes("healthConcerns"))).toBe(true);
     expect(messaged.some((m) => m.includes("goals"))).toBe(true);

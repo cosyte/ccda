@@ -3,7 +3,7 @@
  * {@link CcdaProfile} into a warning transform the parser's emitter runs. A
  * profile never touches extracted clinical values, it operates purely at the
  * warning layer, downgrading a deviation it *expects* into a
- * `PROFILE_QUIRK_APPLIED` warning (flagged `expected`, carrying the original
+ * `CCDA_PROFILE_QUIRK_APPLIED` warning (flagged `expected`, carrying the original
  * `toleratedCode`) while leaving every un-expected warning untouched.
  *
  * This is deliberately a pure function over one warning at a time: it composes
@@ -39,7 +39,7 @@ function toleranceApplies(tolerance: QuirkTolerance, warning: CcdaWarning): bool
 
 /**
  * Apply a profile to a single warning. Returns a downgraded
- * `PROFILE_QUIRK_APPLIED` warning when the profile expects this deviation;
+ * `CCDA_PROFILE_QUIRK_APPLIED` warning when the profile expects this deviation;
  * otherwise returns the original warning unchanged (referential identity
  * preserved, so an un-tolerated warning is never reallocated). A warning that
  * is already `expected` (e.g. re-processed) is passed through untouched.
@@ -49,8 +49,8 @@ function toleranceApplies(tolerance: QuirkTolerance, warning: CcdaWarning): bool
  * import { applyProfile, ccdaProfiles, parseCcda } from "@cosyte/ccda";
  * const w = parseCcda(raw).warnings[0]!;
  * const out = applyProfile(ccdaProfiles.smartScorecard, w);
- * console.log(out.code); // "PROFILE_QUIRK_APPLIED"
- * console.log(out.toleratedCode); // "DEPRECATED_LOINC"
+ * console.log(out.code); // "CCDA_PROFILE_QUIRK_APPLIED"
+ * console.log(out.toleratedCode); // "CCDA_DEPRECATED_LOINC"
  * ```
  */
 export function applyProfile(profile: CcdaProfile, warning: CcdaWarning): CcdaWarning {

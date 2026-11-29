@@ -3,7 +3,7 @@
  * variable-precision `YYYYMMDDHHMMSS[.S][±ZZZZ]` form. The composite preserves
  * the raw string and the parsed `Date`; a value that does not match the v3 TS
  * shape is preserved as `raw` with `date` left `undefined` and a
- * `MALFORMED_DATETIME` warning emitted.
+ * `CCDA_MALFORMED_DATETIME` warning emitted.
  */
 
 import { attr, positionOf } from "../dom.js";
@@ -35,13 +35,13 @@ export interface TS {
 
 /**
  * Parse a `TS` element into a typed {@link TS}. Returns `undefined` when the
- * element is absent. Emits `MALFORMED_DATETIME` (and omits `date`) when a
+ * element is absent. Emits `CCDA_MALFORMED_DATETIME` (and omits `date`) when a
  * non-empty `@value` does not parse. Never throws.
  *
  * A `@nullFlavor` declared beside a populated `@value` is a contradiction:
- * `CONTRADICTORY_NULL_FLAVOR` is emitted, `raw` and `nullFlavor` are preserved
+ * `CCDA_CONTRADICTORY_NULL_FLAVOR` is emitted, `raw` and `nullFlavor` are preserved
  * verbatim, and the derived `date` is withheld. That is the same treatment
- * `MALFORMED_DATETIME` already gives an unparseable value, and the same rule
+ * `CCDA_MALFORMED_DATETIME` already gives an unparseable value, and the same rule
  * {@link parsePq} applies to `value`: the parser declines to manufacture a
  * computable reading it has been told is not the document's value, while never
  * dropping the document's own bytes.

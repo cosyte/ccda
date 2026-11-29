@@ -30,7 +30,7 @@ export interface ST {
  * element is absent. Never throws.
  *
  * A `@nullFlavor` declared beside non-empty text emits
- * `CONTRADICTORY_NULL_FLAVOR`. The text is **kept**: it is the document's own
+ * `CCDA_CONTRADICTORY_NULL_FLAVOR`. The text is **kept**: it is the document's own
  * content with no verbatim copy elsewhere, so withholding it would delete what
  * the document said (see {@link parsePq}).
  *

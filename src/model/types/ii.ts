@@ -42,7 +42,7 @@ export interface II {
  * carry.
  *
  * A `@nullFlavor` declared beside an `@extension` emits
- * `CONTRADICTORY_NULL_FLAVOR`: the element says both "this identifier is
+ * `CCDA_CONTRADICTORY_NULL_FLAVOR`: the element says both "this identifier is
  * unknown" and "this identifier is 12345". Only `@extension` counts as the
  * contradicted assertion; a `@root` alone is a namespace without a local
  * identifier, so no identifier value is produced and the shape stays silent.
@@ -73,9 +73,9 @@ export interface II {
  * type and its required-section SHALL set. That is left alone on purpose: a
  * `templateId` is a conformance assertion about the *document's shape*, not an
  * identifier for a person or a record, so a mis-read costs a spurious or
- * missing `REQUIRED_SECTION_MISSING` rather than a misattributed clinical fact.
+ * missing `CCDA_REQUIRED_SECTION_MISSING` rather than a misattributed clinical fact.
  * Declining to recognize would also make the parser less informative, not
- * safer, replacing a working document type with `UNKNOWN_DOCUMENT_TEMPLATE`.
+ * safer, replacing a working document type with `CCDA_UNKNOWN_DOCUMENT_TEMPLATE`.
  * Note too that the shape stays silent here by the rule above: `@root` is not
  * the contradicted assertion, only `@extension` is.
  *
@@ -96,7 +96,7 @@ export function parseIi(el: Element | undefined, ctx: ParseCtx): II | undefined 
 
 /**
  * Read an `II` element's four attributes into a typed {@link II} and emit
- * NOTHING: no `INVALID_NULL_FLAVOR`, no `CONTRADICTORY_NULL_FLAVOR`, no warning
+ * NOTHING: no `CCDA_INVALID_NULL_FLAVOR`, no `CCDA_CONTRADICTORY_NULL_FLAVOR`, no warning
  * of any kind. The fields it produces are exactly {@link parseIi}'s, which is
  * this function plus the two checks.
  *
@@ -157,7 +157,7 @@ export function readIi(el: Element): II {
  * **That list is load-bearing for this bound, so mind what it contains.** It
  * held eight of the code system's seventeen concepts through `0.0.4`, which
  * meant a conforming `nullFlavor="PINF"` both drew a false
- * `INVALID_NULL_FLAVOR` and read `<withheld>` here. It is the whole code system
+ * `CCDA_INVALID_NULL_FLAVOR` and read `<withheld>` here. It is the whole code system
  * now, so a conforming token is echoed and only a token outside the system is
  * withheld. The bound itself did not change: it is membership in a closed set of
  * literals this package owns, never a shape test, because at the point a token

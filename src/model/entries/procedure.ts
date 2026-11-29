@@ -9,8 +9,8 @@
  * **`moodCode` is safety-critical here.** A performed procedure (`EVN`) and a
  * planned/ordered one (`INT`/`RQO`/…) are **never conflated**: the mood is
  * modeled as a `disposition` of `"performed"` vs `"planned"`. A missing mood is
- * `PLANNED_VS_PERFORMED_AMBIGUOUS` (disposition left undefined); an unrecognized
- * mood is `PROCEDURE_MOOD_UNEXPECTED`, both extract the procedure, neither
+ * `CCDA_PLANNED_VS_PERFORMED_AMBIGUOUS` (disposition left undefined); an unrecognized
+ * mood is `CCDA_PROCEDURE_MOOD_UNEXPECTED`, both extract the procedure, neither
  * guesses its disposition.
  *
  * **A device the procedure used or placed is kept.** Each
@@ -220,8 +220,8 @@ function readDevices(
 
 /**
  * Classify a procedure's `@moodCode` into a {@link ProcedureDisposition}.
- * Emits `PLANNED_VS_PERFORMED_AMBIGUOUS` for a missing mood and
- * `PROCEDURE_MOOD_UNEXPECTED` for an unrecognized one, returning `undefined`
+ * Emits `CCDA_PLANNED_VS_PERFORMED_AMBIGUOUS` for a missing mood and
+ * `CCDA_PROCEDURE_MOOD_UNEXPECTED` for an unrecognized one, returning `undefined`
  * in both cases (disposition is never guessed). @internal
  */
 function classifyMood(

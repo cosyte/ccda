@@ -42,7 +42,7 @@ describe("author participations with sparse parts", () => {
     expect(author?.person).toStrictEqual({});
     expect(author?.unidentified).toBe(false);
     expect(author?.identifiers[0]?.extension).toBe("AUTH-1");
-    expect(doc.warnings.map((w) => w.code)).not.toContain(WARNING_CODES.UNIDENTIFIED_AUTHOR);
+    expect(doc.warnings.map((w) => w.code)).not.toContain(WARNING_CODES.CCDA_UNIDENTIFIED_AUTHOR);
   });
 
   it("reads a device author with neither model nor software name, and an unnamed organization", () => {
@@ -153,7 +153,7 @@ describe("a document body that is neither structured nor a usable nonXMLBody", (
 
 describe("withWarnings preserves what the source document carried", () => {
   const extra: CcdaWarning = {
-    code: WARNING_CODES.SECTION_PLACEMENT_SUSPECT,
+    code: WARNING_CODES.CCDA_SECTION_PLACEMENT_SUSPECT,
     message: "synthetic",
     position: {},
   };

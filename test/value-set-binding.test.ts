@@ -33,8 +33,8 @@ const codes = (warnings: readonly CcdaWarning[]): string[] => warnings.map((w) =
 function bindingFindings(warnings: readonly CcdaWarning[]): readonly CcdaWarning[] {
   return warnings.filter(
     (w) =>
-      w.code === WARNING_CODES.VALUE_SET_BINDING_VIOLATED ||
-      w.code === WARNING_CODES.VALUE_SET_BINDING_NOT_EVALUATED,
+      w.code === WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED ||
+      w.code === WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED,
   );
 }
 
@@ -91,7 +91,7 @@ describe("value-set membership at a Required binding", () => {
 
     const found = bindingFindings(doc.warnings);
     expect(found).toHaveLength(1);
-    expect(found[0]?.code).toBe(WARNING_CODES.VALUE_SET_BINDING_VIOLATED);
+    expect(found[0]?.code).toBe(WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED);
     expect(found[0]?.valueSet).toBe(binding.valueSet);
     expect(found[0]?.message).toContain("medication");
     // The offending value is nowhere in the finding, and the model still has it.
@@ -155,7 +155,7 @@ describe("value-set membership at a Required binding", () => {
       { path: "manufacturedMaterial" },
       { emit: (w) => emitted.push(w), valueSets: watching },
     );
-    expect(codes(emitted)).toStrictEqual([WARNING_CODES.VALUE_SET_BINDING_VIOLATED]);
+    expect(codes(emitted)).toStrictEqual([WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED]);
   });
 
   it("AC-2: the checker asks nothing when no source is in the parse context", () => {
@@ -192,9 +192,9 @@ describe("a binding the source cannot evaluate", () => {
 
     const found = bindingFindings(doc.warnings);
     expect(found).toHaveLength(1);
-    expect(found[0]?.code).toBe(WARNING_CODES.VALUE_SET_BINDING_NOT_EVALUATED);
+    expect(found[0]?.code).toBe(WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED);
     expect(found[0]?.valueSet).toBe(binding.valueSet);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.VALUE_SET_BINDING_VIOLATED);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED);
   });
 
   it("AC-4: a declared absence of opinion stays silent, which is a different answer", () => {
@@ -249,7 +249,7 @@ describe("a Preferred binding is never reported at Required severity", () => {
       { path: "manufacturedMaterial" },
       { emit: (w) => emitted.push(w), valueSets: rejectsEverything },
     );
-    expect(codes(emitted)).toStrictEqual([WARNING_CODES.VALUE_SET_BINDING_VIOLATED]);
+    expect(codes(emitted)).toStrictEqual([WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED]);
   });
 });
 
@@ -266,9 +266,9 @@ describe("a parse with no source is the parse this library always produced", () 
     // nothing structural fires and, with no source, nothing else does either:
     // the library forms no opinion about membership it was not given.
     const doc = parseCcda(xml);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.UNEXPECTED_CODE_SYSTEM);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.VALUE_SET_BINDING_VIOLATED);
-    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.VALUE_SET_BINDING_NOT_EVALUATED);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_UNEXPECTED_CODE_SYSTEM);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED);
+    expect(codes(doc.warnings)).not.toContain(WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED);
   });
 
   it("AC-2: supplying a source adds value-set findings and moves nothing else", () => {
@@ -276,8 +276,8 @@ describe("a parse with no source is the parse this library always produced", () 
     const withSource = parseCcda(xml, { valueSets: rejectsEverything }).warnings;
     const others = withSource.filter(
       (w) =>
-        w.code !== WARNING_CODES.VALUE_SET_BINDING_VIOLATED &&
-        w.code !== WARNING_CODES.VALUE_SET_BINDING_NOT_EVALUATED,
+        w.code !== WARNING_CODES.CCDA_VALUE_SET_BINDING_VIOLATED &&
+        w.code !== WARNING_CODES.CCDA_VALUE_SET_BINDING_NOT_EVALUATED,
     );
     // Same findings, same messages, same positions, same order.
     expect(shapeOf(others)).toStrictEqual(shapeOf(baseline));

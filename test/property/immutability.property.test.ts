@@ -25,7 +25,7 @@ import { propertyRun, propertyTimeout } from "./_property.js";
 vi.setConfig({ testTimeout: propertyTimeout() });
 
 const EXTRA_WARNING: CcdaWarning = {
-  code: "SECTION_PLACEMENT_SUSPECT",
+  code: "CCDA_SECTION_PLACEMENT_SUSPECT",
   message: "synthetic post-parse annotation",
   position: {},
 };

@@ -295,7 +295,7 @@ export const TIER2_BARE_AUTHOR = participationDoc({
  * TIER 2. A Problems section holding ONE Problem Concern Act whose `<id>`
  * declares a `nullFlavor` beside an `@extension`: the act says both "this
  * identifier is unknown" and "this identifier is prob-act-plain". The
- * extraction walk reads that `<id>`, so `CONTRADICTORY_NULL_FLAVOR` is its
+ * extraction walk reads that `<id>`, so `CCDA_CONTRADICTORY_NULL_FLAVOR` is its
  * deviation to report, and one deviation is reported once.
  */
 export const TIER2_CONTRADICTORY_ENTRY_ID = participationDoc({

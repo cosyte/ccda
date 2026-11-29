@@ -181,7 +181,7 @@ describe("the committed public-export inventory", () => {
     // The warning codes are a published contract, so the union that names them has to be IN the
     // baseline rather than merely adjacent to it: this is the entry that makes a renamed code drift.
     const warningCode = inventory.exports.find((entry) => entry.name === "WarningCode");
-    expect(warningCode?.members).toContain('"CODE_NARRATIVE_MISMATCH"');
+    expect(warningCode?.members).toContain('"CCDA_CODE_NARRATIVE_MISMATCH"');
   });
 
   it("carries no absolute path from the machine that generated it", () => {

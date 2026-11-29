@@ -6,26 +6,26 @@
  * runs around both the same way:
  *
  * - **No DTD / DOCTYPE.** Any `<!DOCTYPE` or `<!ENTITY` declaration is rejected
- *   outright (`XXE_OR_DTD_PRESENT`) before the DOM is built, this is the
+ *   outright (`CCDA_XXE_OR_DTD_PRESENT`) before the DOM is built, this is the
  *   XXE / external-entity defense.
  * - **No external entity resolver.** `@xmldom/xmldom` is DOM-only and never
  *   dereferences external/system entities (no filesystem or network fetch);
- *   we additionally cap custom entity references (`ENTITY_EXPANSION_LIMIT`) as
+ *   we additionally cap custom entity references (`CCDA_ENTITY_EXPANSION_LIMIT`) as
  *   billion-laughs defense-in-depth.
  * - **Size / depth / node-count caps.** Oversized payloads
- *   (`INPUT_SIZE_LIMIT_EXCEEDED`), pathological nesting
- *   (`ELEMENT_DEPTH_LIMIT_EXCEEDED`), and pathological fan-out
- *   (`NODE_COUNT_LIMIT_EXCEEDED`) are rejected.
+ *   (`CCDA_INPUT_SIZE_LIMIT_EXCEEDED`), pathological nesting
+ *   (`CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED`), and pathological fan-out
+ *   (`CCDA_NODE_COUNT_LIMIT_EXCEEDED`) are rejected.
  * - **Base64 quarantine.** Embedded base64 (`<text mediaType=... representation="B64">`,
  *   nonXMLBody) is never decoded here, it survives as inert text in the DOM.
  *
- * A UTF-8 BOM is stripped (emitting `ENCODING_BOM_STRIPPED`). Malformed XML
- * surfaces as `NOT_WELL_FORMED_XML`, and so does an element holding two attributes with one
+ * A UTF-8 BOM is stripped (emitting `CCDA_ENCODING_BOM_STRIPPED`). Malformed XML
+ * surfaces as `CCDA_NOT_WELL_FORMED_XML`, and so does an element holding two attributes with one
  * namespace and local name under two prefixes, which `@xmldom/xmldom` would build with one of them
  * dropped. Everything here is pure and synchronous.
  *
  * It also owns the **foreign-namespace sweep** that raises
- * `UNKNOWN_NAMESPACE_PREFIX`, which is a placement decision rather than an
+ * `CCDA_UNKNOWN_NAMESPACE_PREFIX`, which is a placement decision rather than an
  * accident. The model layer's child lookups (`../model/dom.ts`) are scoped to
  * `urn:hl7-org:v3`, so an element outside the recognized set is invisible to
  * every stage above this one: there is no navigation step that could notice it.
@@ -170,19 +170,19 @@ export function resolveLimits(overrides?: CcdaParseLimits): ResolvedLimits {
  * DTD/DOCTYPE, entity-reference cap), then build a DOM with a hardened
  * `@xmldom/xmldom` `DOMParser`, then enforce the depth / node-count caps on
  * the constructed tree. Returns the root `Document`. Emits
- * `ENCODING_BOM_STRIPPED` via `emit` when a BOM was removed.
+ * `CCDA_ENCODING_BOM_STRIPPED` via `emit` when a BOM was removed.
  *
  * Throws a {@link CcdaParseError} carrying a PHI-free {@link CcdaPosition} for
  * any safety violation or malformed XML, never returns a partially-built
  * document.
  *
- * `UNKNOWN_NAMESPACE_PREFIX` goes to `reportForeignNamespace` rather than to
+ * `CCDA_UNKNOWN_NAMESPACE_PREFIX` goes to `reportForeignNamespace` rather than to
  * `emit`, and that separation is load-bearing rather than tidy. This function
  * runs before `parseCcda`'s root gate and before any clinical parsing, and in
  * strict mode the emitter escalates the **first** warning it is handed. Routing
  * a whole-document observation through `emit` here would therefore let it
- * preempt `NOT_A_CLINICAL_DOCUMENT` on a document that is not a C-CDA at all,
- * and preempt a safety-critical per-element code such as `MISSING_CODE_SYSTEM`
+ * preempt `CCDA_NOT_A_CLINICAL_DOCUMENT` on a document that is not a C-CDA at all,
+ * and preempt a safety-critical per-element code such as `CCDA_MISSING_CODE_SYSTEM`
  * on one that is. `parseCcda` passes a collector and replays it **after** the
  * model is built, so those keep their precedence. The parameter defaults to
  * `emit` for a caller using this function on its own, where there is no later
@@ -340,7 +340,7 @@ export function normalizeLineEndings(source: string): string {
 }
 
 /**
- * Strip a leading byte order mark (emitting `ENCODING_BOM_STRIPPED`), refuse an input over the
+ * Strip a leading byte order mark (emitting `CCDA_ENCODING_BOM_STRIPPED`), refuse an input over the
  * size cap, and run the gate scan. Returns the text a tree is built from and what the scan found.
  * `editCcda` runs it alone on a text it already knows is written and within the other limits.
  *
@@ -360,8 +360,8 @@ export function acceptSource(
   const byteLength = Buffer.byteLength(source, "utf8");
   if (byteLength > limits.maxInputBytes) {
     throw new CcdaParseError(
-      FATAL_CODES.INPUT_SIZE_LIMIT_EXCEEDED,
-      FATAL_MESSAGES.INPUT_SIZE_LIMIT_EXCEEDED,
+      FATAL_CODES.CCDA_INPUT_SIZE_LIMIT_EXCEEDED,
+      FATAL_MESSAGES.CCDA_INPUT_SIZE_LIMIT_EXCEEDED,
       {},
     );
   }
@@ -388,9 +388,9 @@ export function rebuildDom(
 }
 
 /**
- * The gate, in one scan of the text ({@link gatePattern}): throw `XXE_OR_DTD_PRESENT` for a declared
- * DTD or entity anywhere, else `ENTITY_EXPANSION_LIMIT` when the custom entity references exceed
- * the cap, else `NOT_WELL_FORMED_XML` when the text holds a character XML 1.0 forbids, written
+ * The gate, in one scan of the text ({@link gatePattern}): throw `CCDA_XXE_OR_DTD_PRESENT` for a declared
+ * DTD or entity anywhere, else `CCDA_ENTITY_EXPANSION_LIMIT` when the custom entity references exceed
+ * the cap, else `CCDA_NOT_WELL_FORMED_XML` when the text holds a character XML 1.0 forbids, written
  * raw or as a character reference; return whether the text holds a carriage return, the one
  * character the end-of-line handling rewrites.
  *
@@ -398,7 +398,7 @@ export function rebuildDom(
  * error (section 2.2, and the Legal Character constraint of section 4.1), so the text is not XML,
  * every conforming parser rejects it, and a document read from it would carry the character into
  * any XML written back out. The fatal names no character and no place, like every other
- * `NOT_WELL_FORMED_XML`. A forbidden character written raw is refused wherever it sits, comments,
+ * `CCDA_NOT_WELL_FORMED_XML`. A forbidden character written raw is refused wherever it sits, comments,
  * CDATA sections and processing instructions included, since none of them may hold one. A
  * character reference is refused only where XML expands it, in text content and attribute values:
  * inside a comment, a CDATA section or a processing instruction `&#1;` is plain text, not a
@@ -431,8 +431,8 @@ function gateScan(source: string, limits: ResolvedLimits): boolean {
     const first = token.charCodeAt(0);
     if (first === LESS_THAN) {
       throw new CcdaParseError(
-        FATAL_CODES.XXE_OR_DTD_PRESENT,
-        FATAL_MESSAGES.XXE_OR_DTD_PRESENT,
+        FATAL_CODES.CCDA_XXE_OR_DTD_PRESENT,
+        FATAL_MESSAGES.CCDA_XXE_OR_DTD_PRESENT,
         {},
       );
     }
@@ -458,8 +458,8 @@ function gateScan(source: string, limits: ResolvedLimits): boolean {
   }
   if (over) {
     throw new CcdaParseError(
-      FATAL_CODES.ENTITY_EXPANSION_LIMIT,
-      FATAL_MESSAGES.ENTITY_EXPANSION_LIMIT,
+      FATAL_CODES.CCDA_ENTITY_EXPANSION_LIMIT,
+      FATAL_MESSAGES.CCDA_ENTITY_EXPANSION_LIMIT,
       {},
     );
   }
@@ -469,8 +469,8 @@ function gateScan(source: string, limits: ResolvedLimits): boolean {
     (markupExcluded && misplacedCharacter(source))
   ) {
     throw new CcdaParseError(
-      FATAL_CODES.NOT_WELL_FORMED_XML,
-      FATAL_MESSAGES.NOT_WELL_FORMED_XML,
+      FATAL_CODES.CCDA_NOT_WELL_FORMED_XML,
+      FATAL_MESSAGES.CCDA_NOT_WELL_FORMED_XML,
       {},
     );
   }
@@ -634,7 +634,7 @@ function keepLineEndings(source: string): string {
 /**
  * Construct the DOM with a hardened parser. The `onError` handler tolerates
  * `warning`/`error` levels (Postel's Law, the lenient parser recovers what it
- * can) but converts any `fatalError` into a PHI-safe `NOT_WELL_FORMED_XML`
+ * can) but converts any `fatalError` into a PHI-safe `CCDA_NOT_WELL_FORMED_XML`
  * fatal. `@xmldom/xmldom` also throws directly for some malformed inputs; those
  * are caught and normalized to the same fatal. A null document element is left
  * for the caller's root gate to reject. An element `@xmldom/xmldom` built with fewer attributes than
@@ -656,8 +656,8 @@ function buildDom(source: string, lineBreaksToNormalize: boolean, locate = true)
     onError: (level: "warning" | "error" | "fatalError"): void => {
       if (level === "fatalError") {
         throw new CcdaParseError(
-          FATAL_CODES.NOT_WELL_FORMED_XML,
-          FATAL_MESSAGES.NOT_WELL_FORMED_XML,
+          FATAL_CODES.CCDA_NOT_WELL_FORMED_XML,
+          FATAL_MESSAGES.CCDA_NOT_WELL_FORMED_XML,
           {},
         );
       }
@@ -671,15 +671,15 @@ function buildDom(source: string, lineBreaksToNormalize: boolean, locate = true)
     /* v8 ignore next -- @xmldom/xmldom wraps an error thrown from onError in its own ParseError, so no CcdaParseError reaches this catch; kept so one would pass through unchanged */
     if (err instanceof CcdaParseError) throw err;
     throw new CcdaParseError(
-      FATAL_CODES.NOT_WELL_FORMED_XML,
-      FATAL_MESSAGES.NOT_WELL_FORMED_XML,
+      FATAL_CODES.CCDA_NOT_WELL_FORMED_XML,
+      FATAL_MESSAGES.CCDA_NOT_WELL_FORMED_XML,
       {},
     );
   }
   if (MERGED_ATTRIBUTES.has(doc)) {
     throw new CcdaParseError(
-      FATAL_CODES.NOT_WELL_FORMED_XML,
-      FATAL_MESSAGES.NOT_WELL_FORMED_XML,
+      FATAL_CODES.CCDA_NOT_WELL_FORMED_XML,
+      FATAL_MESSAGES.CCDA_NOT_WELL_FORMED_XML,
       {},
     );
   }
@@ -800,15 +800,15 @@ function enforceShapeLimits(
     total > max ? (Number.isFinite(max) ? Math.max(1, Math.floor(max) + 1) : 1) : Infinity;
   if (tooDeep !== undefined && tooDeepAt <= overCountAt) {
     throw new CcdaParseError(
-      FATAL_CODES.ELEMENT_DEPTH_LIMIT_EXCEEDED,
-      FATAL_MESSAGES.ELEMENT_DEPTH_LIMIT_EXCEEDED,
+      FATAL_CODES.CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED,
+      FATAL_MESSAGES.CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED,
       positionOf(tooDeep),
     );
   }
   if (overCountAt !== Infinity) {
     throw new CcdaParseError(
-      FATAL_CODES.NODE_COUNT_LIMIT_EXCEEDED,
-      FATAL_MESSAGES.NODE_COUNT_LIMIT_EXCEEDED,
+      FATAL_CODES.CCDA_NODE_COUNT_LIMIT_EXCEEDED,
+      FATAL_MESSAGES.CCDA_NODE_COUNT_LIMIT_EXCEEDED,
       {},
     );
   }
@@ -833,8 +833,8 @@ function enforceShapeLimits(
  * Walk the constructed DOM iteratively (no recursion, itself a depth-attack
  * surface) to enforce `maxDepth` and `maxNodeCount`, and to sweep for elements
  * outside the recognized namespace set. Counts element nodes only; throws
- * `ELEMENT_DEPTH_LIMIT_EXCEEDED` for over-deep nesting and
- * `NODE_COUNT_LIMIT_EXCEEDED` for excessive fan-out.
+ * `CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED` for over-deep nesting and
+ * `CCDA_NODE_COUNT_LIMIT_EXCEEDED` for excessive fan-out.
  *
  * **The namespace sweep reports once per distinct foreign namespace**, not once
  * per foreign element: a vendor extension block is one deviation however many
@@ -867,7 +867,7 @@ function enforceStructureLimits(
   limits: ResolvedLimits,
   reportForeignNamespace: (warning: CcdaWarning) => void,
 ): void {
-  /* v8 ignore next -- buildDom has already thrown NOT_WELL_FORMED_XML for a source with no root element, and readTree returns none */
+  /* v8 ignore next -- buildDom has already thrown CCDA_NOT_WELL_FORMED_XML for a source with no root element, and readTree returns none */
   if (root === null) return;
 
   let nodeCount = 0;
@@ -884,15 +884,15 @@ function enforceStructureLimits(
       nodeCount += 1;
       if (depth > limits.maxDepth) {
         throw new CcdaParseError(
-          FATAL_CODES.ELEMENT_DEPTH_LIMIT_EXCEEDED,
-          FATAL_MESSAGES.ELEMENT_DEPTH_LIMIT_EXCEEDED,
+          FATAL_CODES.CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED,
+          FATAL_MESSAGES.CCDA_ELEMENT_DEPTH_LIMIT_EXCEEDED,
           positionOf(node),
         );
       }
       if (nodeCount > limits.maxNodeCount) {
         throw new CcdaParseError(
-          FATAL_CODES.NODE_COUNT_LIMIT_EXCEEDED,
-          FATAL_MESSAGES.NODE_COUNT_LIMIT_EXCEEDED,
+          FATAL_CODES.CCDA_NODE_COUNT_LIMIT_EXCEEDED,
+          FATAL_MESSAGES.CCDA_NODE_COUNT_LIMIT_EXCEEDED,
           {},
         );
       }

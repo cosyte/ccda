@@ -21,13 +21,13 @@ type only of a document carrying no other document-type `templateId`. Diagnostic
 R2.1-only: C-CDA 3.0.0 removed it, and the other 11 types are in 5.0.0 too
 ([versions we read and build](./spec-notes-versions.md)). Recognition is fail-safe:
 
-- No `templateId` at all → `MISSING_TEMPLATE_ID`, `documentType` is `undefined`.
-- `templateId`s present but none map to a known type → `UNKNOWN_DOCUMENT_TEMPLATE`, still parsed as a
+- No `templateId` at all → `CCDA_MISSING_TEMPLATE_ID`, `documentType` is `undefined`.
+- `templateId`s present but none map to a known type → `CCDA_UNKNOWN_DOCUMENT_TEMPLATE`, still parsed as a
   generic `ClinicalDocument`.
 - A matched type whose `templateId` carries **no** `@extension` version stamp at all →
-  `TEMPLATE_EXTENSION_ABSENT`, matched by root alone (it may pre-date R2.1).
+  `CCDA_TEMPLATE_EXTENSION_ABSENT`, matched by root alone (it may pre-date R2.1).
 - A matched type whose `templateId` carries an `@extension` that is **not** the R2.1 stamp
-  (`2015-08-01`) → `TEMPLATE_EXTENSION_UNMODELED_RELEASE`. A different code, because it is a
+  (`2015-08-01`) → `CCDA_TEMPLATE_EXTENSION_UNMODELED_RELEASE`. A different code, because it is a
   different document: one written for a release later than the one these tables target.
 
 The generic US Realm Header / CDA-base templates are deliberately **not** in the type table, so they
@@ -77,14 +77,14 @@ A `2024-05-01` document is parsed leniently, and its clinical reading is identic
 document stamped `2015-08-01`. What changes is the conformance claim: its required sections are
 checked against the C-CDA 5.0.0 document profiles, and `requiredSectionStatus` names
 `release: "5.0.0"`. A document in the `unmodeled-release` state is read the same way, and its
-required-section obligation is reported **unevaluated** (`REQUIRED_SECTIONS_NOT_EVALUATED`, and
+required-section obligation is reported **unevaluated** (`CCDA_REQUIRED_SECTIONS_NOT_EVALUATED`, and
 `evaluation: "not-evaluated"` on `requiredSectionStatus`) rather than computed under a reading that
 does not reach it.
 
 ## The US Realm header
 
 `getPatient()` returns the first `recordTarget` patient (a document with more than one emits
-`MULTIPLE_RECORD_TARGETS` and this resolves the first); `getMrn()` returns the patient's medical record
+`CCDA_MULTIPLE_RECORD_TARGETS` and this resolves the first); `getMrn()` returns the patient's medical record
 number, the **first** `patientRole/id` extension, via `pickMrn`, and `undefined` when that id
 carries a `nullFlavor`: reading it out would be a selection rather than a report, and a bare
 `string` has nowhere to carry the marking that qualified it. It withholds rather than falling
@@ -132,7 +132,7 @@ authenticator, and an informant are never read as the author.
 
 An `<author>` whose `assignedAuthor` carries neither an `assignedPerson` nor an
 `assignedAuthoringDevice` is kept, marked `unidentified: true`, and reported with
-`UNIDENTIFIED_AUTHOR`. It still conducts to nested levels. Dropping it would turn "the document names
+`CCDA_UNIDENTIFIED_AUTHOR`. It still conducts to nested levels. Dropping it would turn "the document names
 an author whose identity it never states" into "the document names no author", which is a more
 reassuring claim than the document supports.
 
@@ -228,15 +228,15 @@ doc.header.encompassingEncounter; // => undefined
 Every `<section>` is framed by `templateId` root (primary) with a LOINC `code` fallback:
 
 - Recognized by `templateId` → `recognizedBy: "templateId"`.
-- Recognized only by LOINC code → `SECTION_MATCHED_BY_LOINC_FALLBACK`, `recognizedBy: "loinc"`.
+- Recognized only by LOINC code → `CCDA_SECTION_MATCHED_BY_LOINC_FALLBACK`, `recognizedBy: "loinc"`.
 - Neither recognizes it, but it carries the Hospital Course root (`1.3.6.1.4.1.19376.1.5.3.1.3.5`) →
   `key: "hospitalCourse"`, `recognizedBy: "templateId"`, no warning. Asked last and by that root
   only, so it never changes a key the first two found and its LOINC code alone recognizes nothing.
-- Neither recognizes it → `UNKNOWN_SECTION_CODE`, retained as **narrative-only** (nothing is dropped).
+- Neither recognizes it → `CCDA_UNKNOWN_SECTION_CODE`, retained as **narrative-only** (nothing is dropped).
 
 Entries are recognized differently: by `templateId` root alone, with no fallback, in whatever section
 they sit. A section's direct entry whose statement carries no `templateId` is therefore read by no
-extractor, and it raises `MISSING_TEMPLATE_ID` on that statement so the loss is reported.
+extractor, and it raises `CCDA_MISSING_TEMPLATE_ID` on that statement so the loss is reported.
 
 `findSection(key)` walks top-level sections then their subsections (depth-first); `allSections()`
 returns every section flattened in document order. Each section carries its `title`, `code`,
