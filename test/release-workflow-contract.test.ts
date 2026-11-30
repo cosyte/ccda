@@ -31,12 +31,12 @@ const WORKFLOW_PATH = ".github/workflows/release.yml";
 
 /**
  * The shared release pipeline this caller exists to invoke, pinned to the commit of the published
- * reference every caller in `.github/workflows/` names (`workflows-2026-11-28-ee3e8abed802`, written
+ * reference every caller in `.github/workflows/` names (`workflows-2026-11-29-8c4385954cad`, written
  * beside it as a comment, which the reader below drops). Moving the reference moves this constant in
  * the same change.
  */
 const SHARED_RELEASE_WORKFLOW =
-  "cosyte/.github/.github/workflows/release.yml@ee3e8abed80294c3bb6bfcb4a6e54330be2df8b1";
+  "cosyte/.github/.github/workflows/release.yml@8c4385954cad27276f39241deb085b397e9cf837";
 
 const ROOT = join(import.meta.dirname, "..");
 

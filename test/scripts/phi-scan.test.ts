@@ -566,9 +566,23 @@ describe("phi-scan: a finding never carries the text it matched", () => {
     expect(r.code, `stderr: ${r.stderr}`).toBe(1);
     expect(r.stderr).toContain("12 hit(s) across 1 file(s)");
 
+    // Each token is looked for in any letter case, and each one of seven or more digits (the
+    // phone, the SSNs, the birth date, the MRN) by its last seven digits in any punctuation a
+    // phone or an SSN is written with: a report that upper-cased a name, or printed the phone as
+    // `(216) 448-7712`, would carry the same identifier as the token written in the fixture.
     const output = `${r.stdout}${r.stderr}`;
+    const folded = output.toLowerCase();
     for (const [what, token] of Object.entries(planted)) {
-      expect(output, `the planted ${what} is in the scanner's output`).not.toContain(token);
+      expect(folded, `the planted ${what} is in the scanner's output`).not.toContain(
+        token.toLowerCase(),
+      );
+      const digits = token.replace(/\D/g, "");
+      if (digits.length >= 7) {
+        const spaced = new RegExp(digits.slice(-7).split("").join("[\\s().+-]{0,2}"));
+        expect(output, `the planted ${what}'s digits are in the scanner's output`).not.toMatch(
+          spaced,
+        );
+      }
     }
 
     // What a finding does carry: the locus each token was found at.
