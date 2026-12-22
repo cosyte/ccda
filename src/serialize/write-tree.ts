@@ -38,7 +38,7 @@ import {
   type TreeInstruction,
   type TreeNode,
 } from "../parser/xml-tree.js";
-import { XML_DECLARATION } from "./serialize-dom.js";
+import { withDeclaration } from "./serialize-dom.js";
 
 /** The XHTML namespace, whose childless elements `@xmldom/xmldom` writes by HTML's rules. @internal */
 const XHTML_NS = "http://www.w3.org/1999/xhtml";
@@ -108,7 +108,7 @@ export function writeSource(source: string, lineBreaksToNormalize: boolean): str
   if (doc.writtenEnd !== -1) return writtenText(text, doc.writtenEnd);
   const body = writeElement(doc.root);
   if (body === undefined) return undefined;
-  return declared(doc.prolog + body + doc.epilog);
+  return withDeclaration(doc.prolog + body + doc.epilog);
 }
 
 /**
@@ -119,12 +119,7 @@ export function writeSource(source: string, lineBreaksToNormalize: boolean): str
  * @internal
  */
 export function writtenText(text: string, writtenEnd: number): string {
-  return declared(writtenEnd === text.length ? text : text.slice(0, writtenEnd));
-}
-
-/** The XML with the declaration `serializeDocument` adds to one that starts with none. @internal */
-function declared(xml: string): string {
-  return xml.startsWith("<?xml") ? xml : `${XML_DECLARATION}\n${xml}`;
+  return withDeclaration(writtenEnd === text.length ? text : text.slice(0, writtenEnd));
 }
 
 /** Write an element and everything in it, or `undefined` for one written another way there. @internal */
