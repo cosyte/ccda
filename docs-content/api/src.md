@@ -614,7 +614,7 @@ The spec-clean XML text.
 
 ###### Throws
 
-If this document was hand-constructed (not produced by
+`Error` If this document was hand-constructed (not produced by
   [parseCcda](#parseccda)) and so retains no source document to emit.
 
 ###### Example
@@ -8723,7 +8723,7 @@ The parsed document, the parse of the spec-clean XML just emitted,
 
 #### Throws
 
-When `documentType` is anything other than a
+`CcdaBuildError` When `documentType` is anything other than a
   [BuildableDocumentType](#buildabledocumenttype) (the six types this builder supports; only an
   omitted, `undefined` one defaults to a CCD, and `null` or a non-string is
   refused), when a type-specific input is supplied to a type that does not
@@ -9165,7 +9165,7 @@ A frozen, immutable profile with `describe()` attached.
 
 #### Throws
 
-on any invalid definition.
+`CcdaProfileDefinitionError` on any invalid definition.
 
 #### Example
 
@@ -9250,7 +9250,7 @@ A new [CcdaDocument](#ccdadocument), the re-parse of the edited XML, plus any
 
 #### Throws
 
-when the source is not a `CcdaDocument` or has
+`CcdaEditError` when the source is not a `CcdaDocument` or has
   no retained XML, has no
   `structuredBody` to edit, violates an add/replace precondition, would drop a
   SHALL required section, or (when stamping a revision) has no usable
@@ -9259,7 +9259,7 @@ when the source is not a `CcdaDocument` or has
 
 #### Throws
 
-when a section's content violates a builder guard (an
+`CcdaBuildError` when a section's content violates a builder guard (an
   invalid timestamp, a resolved problem without a resolution date, …).
 
 #### Example
@@ -10333,7 +10333,7 @@ The parsed document plus any recovered Tier-2 warnings.
 
 #### Throws
 
-on any Tier-3 fatal, or, when `options.strict`
+`CcdaParseError` on any Tier-3 fatal, or, when `options.strict`
   is `true`, on the first Tier-2 deviation.
 
 #### Example
@@ -11383,7 +11383,7 @@ The XML text. A quirk the parser tolerated is written back as it
 
 #### Throws
 
-If `doc` was hand-constructed (neither produced by
+`Error` If `doc` was hand-constructed (neither produced by
   `parseCcda` nor by `buildCcda`) and therefore retains no source document to
   emit. To construct a document from scratch, use `buildCcda`, whose result is
   the parse of the XML it emitted and so serializes normally.

@@ -781,13 +781,16 @@ describe("phi-scan: enumeration TOCTOU", () => {
   it("still REFUSES a non-ENOENT read failure on an untracked file", () => {
     // Replaced by a directory rather than deleted: EISDIR is a scan that failed,
     // not a file that went away, so the tolerance must not swallow it.
+    // The engine opens the file and checks it is the one it listed, so the swap is
+    // refused there, or at the read when the directory took the file's inode.
+    // Deno words that read error "Is a directory", with the code off the message.
     const repo = makeScanRepo({ git: true });
     const decoy = join(repo, BUNDLED);
     writeFileSync(decoy, "export default {};\n");
     const r = runScannerIn(repo, gitShim(`rm -f '${decoy}'\nmkdir -p '${decoy}'`));
     expect(r.code, `stderr: ${r.stderr}`).toBe(2);
     expect(r.stderr).toMatch(/could not read/);
-    expect(r.stderr).toMatch(/EISDIR/);
+    expect(r.stderr).toMatch(/EISDIR|Is a directory|changed between the check and the read/);
   });
 
   it("REFUSES the whole sweep when git cannot say what is tracked", () => {
@@ -1965,7 +1968,7 @@ describe("phi-scan: the completeness rule", () => {
    * All a report says about the violator: its path and the rule that fired, never the
    * SSN itself. These two lines are the evidence that a run opened the violator.
    */
-  const VIOLATOR_HIT = `[phi-scan] HIT: ${VIOLATOR}\n  segment=(ssn) (dashed SSN pattern)\n`;
+  const VIOLATOR_HIT = `[phi-scan] HIT: ${VIOLATOR}\n  segment=(ssn) line 1 (dashed SSN pattern)\n`;
   const CLEAN = "nothing to see here\n";
 
   /**
