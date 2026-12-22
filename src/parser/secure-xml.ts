@@ -777,8 +777,13 @@ function checkingDomBuilder(DOMParser: ReturnType<typeof xmldom>["DOMParser"]): 
   return checkingBuilder;
 }
 
-/** The class {@link checkingDomBuilder} describes, made from `@xmldom/xmldom`'s own. @internal */
-function extendDomBuilder(Base: DomBuilderClass): DomBuilderClass {
+/**
+ * The class {@link checkingDomBuilder} describes, made from `@xmldom/xmldom`'s own. That function
+ * calls it once and keeps the class, so it is exported for a test to call it itself.
+ *
+ * @internal
+ */
+export function extendDomBuilder(Base: DomBuilderClass): DomBuilderClass {
   return class extends Base {
     override startElement(
       namespaceURI: string | null,

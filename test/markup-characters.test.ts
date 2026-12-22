@@ -13,7 +13,7 @@
  * and the data of a processing instruction.
  */
 
-import type { CharacterData, Element } from "@xmldom/xmldom";
+import { DOMParser, type CharacterData, type Element } from "@xmldom/xmldom";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import {
@@ -23,6 +23,7 @@ import {
   parseSecureXml,
   resolveLimits,
 } from "../src/index.js";
+import { extendDomBuilder } from "../src/parser/secure-xml.js";
 import { prefetch, wellFormed } from "./_helpers/libxml2.js";
 
 /**
@@ -223,5 +224,14 @@ describe.each(UNPAIRED)("after %s", (_name, malformed) => {
       const written = parseCcda(doc(inner.replaceAll("\u{f0000}", ""))).toString();
       expect(parseCcda(written).toString()).toBe(written);
     }
+  });
+});
+
+describe("the DOM builder that checks names", () => {
+  it("is a class that extends the one the DOM library builds with", () => {
+    const { domHandler: Base } = new DOMParser() as unknown as {
+      readonly domHandler: Parameters<typeof extendDomBuilder>[0];
+    };
+    expect(Object.getPrototypeOf(extendDomBuilder(Base))).toBe(Base);
   });
 });
