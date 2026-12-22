@@ -52,6 +52,7 @@ describe("propertyRun", () => {
       runs: "COSYTE_PROPERTY_RUNS",
       seed: "COSYTE_PROPERTY_SEED",
       path: "COSYTE_PROPERTY_PATH",
+      seconds: "COSYTE_PROPERTY_SECONDS",
     });
   });
 });
