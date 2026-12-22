@@ -656,7 +656,8 @@ function keepLineEndings(source: string): string {
  * are caught and normalized to the same fatal. A null document element is left
  * for the caller's root gate to reject. An element `@xmldom/xmldom` built with fewer attributes than
  * its start tag carried, two of them sharing a namespace and a local name, is refused after the
- * build with the same fatal ({@link checkingDomBuilder}).
+ * build with the same fatal, and so is a name holding a character XML 1.0 allows in none
+ * ({@link checkingDomBuilder}).
  *
  * @internal
  */
@@ -693,7 +694,7 @@ function buildDom(source: string, lineBreaksToNormalize: boolean, locate = true)
       {},
     );
   }
-  if (MERGED_ATTRIBUTES.has(doc)) {
+  if (ILL_FORMED.has(doc)) {
     throw new CcdaParseError(
       CCDA_FATAL_CODES.CCDA_NOT_WELL_FORMED_XML,
       FATAL_MESSAGES.CCDA_NOT_WELL_FORMED_XML,
@@ -709,6 +710,7 @@ function buildDom(source: string, lineBreaksToNormalize: boolean, locate = true)
  */
 interface SaxAttributes {
   readonly length: number;
+  getQName(index: number): string;
 }
 
 /** The part of `@xmldom/xmldom`'s DOM builder ({@link checkingDomBuilder}) this module touches. @internal */
@@ -721,6 +723,7 @@ interface DomBuilder {
     qName: string,
     attrs: SaxAttributes,
   ): void;
+  processingInstruction(target: string, data: string): void;
 }
 
 /** A DOM builder class, as `DOMParser`'s `domHandler` option takes it. @internal */
@@ -728,17 +731,18 @@ type DomBuilderClass = new (options: object) => DomBuilder;
 
 /**
  * Every document {@link buildDom} built in which an element came out with fewer attributes than
- * its start tag carried. Weak, so a document refused or dropped is not kept. @internal
+ * its start tag carried, or a name holds a character XML 1.0 allows in none. Weak, so a document
+ * refused or dropped is not kept. @internal
  */
-const MERGED_ATTRIBUTES = new WeakSet<Document>();
+const ILL_FORMED = new WeakSet<Document>();
 
 /** {@link checkingDomBuilder}'s class, made the first time a DOM is built. @internal */
 let checkingBuilder: DomBuilderClass | undefined;
 
 /**
- * `@xmldom/xmldom`'s own DOM builder, with one thing added: an element left holding fewer
- * attributes than its start tag carried marks its document in {@link MERGED_ATTRIBUTES}, which
- * {@link buildDom} refuses after the build.
+ * `@xmldom/xmldom`'s own DOM builder, with two checks added. An element left holding fewer
+ * attributes than its start tag carried, or a name holding a character XML 1.0 allows in none,
+ * marks its document in {@link ILL_FORMED}, which {@link buildDom} refuses after the build.
  *
  * Namespaces in XML 1.0 (section 6.3) makes an element not well formed when two of its attributes
  * have the same local name and prefixes bound to the same namespace (`p:a` and `q:a`, with `p` and
@@ -749,6 +753,15 @@ let checkingBuilder: DomBuilderClass | undefined;
  * where the element is built, and that comparison is the whole check: with a written name repeated
  * already fatal, a shorter element means exactly such a pair. It is one comparison per element,
  * so the parse stays linear in the text and inside the limits it already enforces.
+ *
+ * XML 1.0 ends the characters a name may hold at U+EFFFF (productions [4] and [4a]);
+ * `@xmldom/xmldom` lets a name run to U+10FFFF. {@link misplacedCharacter} refuses such a character
+ * from the text alone, but it pairs quotes tag by tag, and a malformed tag with an odd number of
+ * them, which `@xmldom/xmldom` recovers from as text, leaves it taking markup for attribute values
+ * from there on. A name it missed that way was read and written out, and the XML written, where
+ * the malformed tag is escaped text and the quotes pair again, was refused by the next parse. So
+ * the names the parser read are checked where the tree is built, whatever the walk made of the
+ * text: elements, attributes and processing instruction targets.
  *
  * The base class is the one `DOMParser` uses when no `domHandler` is given, read from a parser
  * rather than imported, as `@xmldom/xmldom` does not export it from its entry point.
@@ -774,7 +787,15 @@ function extendDomBuilder(Base: DomBuilderClass): DomBuilderClass {
       attrs: SaxAttributes,
     ): void {
       super.startElement(namespaceURI, localName, qName, attrs);
-      if (this.currentElement.attributes.length !== attrs.length) MERGED_ATTRIBUTES.add(this.doc);
+      let refused =
+        this.currentElement.attributes.length !== attrs.length || hasMarkupExcluded(qName);
+      for (let i = 0; i < attrs.length; i++) refused ||= hasMarkupExcluded(attrs.getQName(i));
+      if (refused) ILL_FORMED.add(this.doc);
+    }
+
+    override processingInstruction(target: string, data: string): void {
+      super.processingInstruction(target, data);
+      if (hasMarkupExcluded(target)) ILL_FORMED.add(this.doc);
     }
   };
 }

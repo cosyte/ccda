@@ -181,3 +181,47 @@ describe.each(CHARACTERS)("%s", (_name, ch) => {
     expect(outcomeOf(xml)).toBe("parsed");
   });
 });
+
+/**
+ * A malformed tag with an odd number of quotes. `@xmldom/xmldom` reads the first as an attribute
+ * with an unquoted value, and the second, which is no tag at all, as text. Either way the quotes
+ * after it no longer pair up for a check that reads the text tag by tag, until a `>` in an attribute
+ * value ends the tag that check thinks it is in.
+ */
+const UNPAIRED: readonly (readonly [string, string])[] = [
+  ["an attribute value missing its first quote", '<value nullFlavor=UNK" xsi:type="CD"/>'],
+  ["a tag that starts with a digit", '<10000-0" codeSystem="2.16.840.1.113883.6.301.5"/>'],
+];
+
+describe.each(UNPAIRED)("after %s", (_name, malformed) => {
+  const doc = (inner: string): string =>
+    '<ClinicalDocument xmlns="urn:hl7-org:v3" ' +
+    'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
+    `<title>x</title>${malformed}${inner}<id root="1" extension="a>b"/></ClinicalDocument>`;
+
+  // U+F0000 is a name character to `@xmldom/xmldom` and not to XML 1.0. The first two are the tags
+  // two failing runs of the idempotent-normalize property shrank to.
+  const NAMES: readonly (readonly [string, string])[] = [
+    [
+      "right after an attribute's closing quote",
+      '<translation code="75275-8"\u{f0000}\u2c00 codeSystem="2.16.840.1.113883.6.1"/>',
+    ],
+    [
+      "inside a name right after an attribute's closing quote",
+      '<templateId root="2.16.840.1.113883.10.20.22.2.15"a\u{10000}\u{f0000} extension="2015-08-01"/>',
+    ],
+    ["in an element name", "<ti\u{f0000}tle/>"],
+    ["in a processing instruction's target", "<?syn\u{f0000}thetic x?>"],
+  ];
+
+  it.each(NAMES)("refuses U+F0000 %s", (_label, inner) => {
+    expect(outcomeOf(doc(inner))).toBe("CCDA_NOT_WELL_FORMED_XML");
+  });
+
+  it("reads the same names without U+F0000, and writes text that reads back the same", () => {
+    for (const [, inner] of NAMES) {
+      const written = parseCcda(doc(inner.replaceAll("\u{f0000}", ""))).toString();
+      expect(parseCcda(written).toString()).toBe(written);
+    }
+  });
+});
