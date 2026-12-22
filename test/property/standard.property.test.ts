@@ -35,6 +35,7 @@ import {
   lenientNeverThrowsProperty,
   roundTripProperty,
 } from "@cosyte/test-utils";
+import type { Element, Node } from "@xmldom/xmldom";
 import fc from "fast-check";
 import { describe, it } from "vitest";
 
@@ -45,6 +46,8 @@ import {
   applyProfile,
   ccdaProfiles,
   parseCcda,
+  parseSecureXml,
+  resolveLimits,
   serializeCcda,
   type CcdaDocument,
   type CcdaProfile,
@@ -65,6 +68,7 @@ import {
   safeRepresentation,
 } from "../../src/parser/tokens.js";
 
+import { nearValid } from "./_near-valid.js";
 import { checkProperty, propertyRun, propertyTimeout } from "./_property.js";
 
 /** Each test's budget, scaled to the depth `COSYTE_PROPERTY_RUNS` sets. */
@@ -112,6 +116,51 @@ function parseOrFatal(raw: string): CcdaDocument | undefined {
     assert.ok(FATAL.has(err.code), `lenient parse threw the non-fatal code ${err.code}`);
     return undefined;
   }
+}
+
+/** The codes of a document's warnings, without the byte order mark's, which no written text has. */
+function warningCodes(doc: CcdaDocument): string[] {
+  return doc.warnings
+    .map((w) => w.code)
+    .filter((code) => code !== CCDA_WARNING_CODES.CCDA_ENCODING_BOM_STRIPPED);
+}
+
+/**
+ * What a text holds, node by node in document order, as `@xmldom/xmldom` reads it: the start and
+ * end of each element, its attributes, text, CDATA sections, comments and processing instructions.
+ * Text split in two reads as one run. Text outside the root is left out, and so is the XML
+ * declaration, which the writer adds.
+ */
+function content(xml: string): string[] {
+  const doc = parseSecureXml(xml, resolveLimits(), () => undefined);
+  const out: string[] = [];
+  let run = "";
+  const add = (item: string): void => {
+    if (run !== "") out.push(`text ${run}`);
+    run = "";
+    out.push(item);
+  };
+  let node: Node | null = doc.firstChild;
+  while (node !== null) {
+    if (node.nodeType === node.TEXT_NODE) {
+      if (node.parentNode !== doc) run += node.nodeValue ?? "";
+    } else if (node.nodeType === node.ELEMENT_NODE) {
+      const attributes = [...(node as Element).attributes].map((a) => [a.name, a.value]);
+      add(`<${node.nodeName} ${JSON.stringify(attributes)}`);
+    } else if (node.nodeName !== "xml") {
+      add(`${String(node.nodeType)} ${node.nodeName} ${node.nodeValue ?? ""}`);
+    }
+    if (node.firstChild !== null) {
+      node = node.firstChild;
+      continue;
+    }
+    while (node !== null && node.nextSibling === null) {
+      node = node.parentNode;
+      if (node !== null && node !== doc) add(`>${node.nodeName}`);
+    }
+    node = node?.nextSibling ?? null;
+  }
+  return out;
 }
 
 /** Every warning carries a registered code, a message and a position object. */
@@ -227,6 +276,40 @@ describe("property: idempotent normalize", () => {
         arbitrary: hostileInput(),
         normalize: (raw) => normalizeDocument(raw) ?? "",
       });
+    },
+    TIMEOUT,
+  );
+
+  it(
+    "a nearly valid document the parser accepts is written back as the same document",
+    () => {
+      // Beside the hostile property above, whose inputs the parser mostly refuses: most of these it
+      // accepts (`near-valid.test.ts` holds the generator to that), so most cases check a document.
+      // A refused one has nothing to write. A fixed point alone would let the first write lose
+      // something for good, so what was read and what the text holds are compared as well.
+      let drawn = 0;
+      let accepted = 0;
+      checkProperty(
+        "idempotent normalize (nearly valid)",
+        fc.property(nearValid(), ({ xml }) => {
+          drawn += 1;
+          const first = parseOrFatal(xml);
+          if (first === undefined) return;
+          accepted += 1;
+          const once = first.toString();
+          const second = parseCcda(once);
+          assert.equal(second.toString(), once);
+          assert.deepStrictEqual(
+            { ...model(second), warnings: [] },
+            { ...model(first), warnings: [] },
+          );
+          assert.deepStrictEqual(warningCodes(second), warningCodes(first));
+          assert.deepStrictEqual(content(once), content(xml));
+        }),
+      );
+      process.stdout.write(
+        `[property] idempotent normalize (nearly valid): accepted ${String(accepted)} of ${String(drawn)}\n`,
+      );
     },
     TIMEOUT,
   );
