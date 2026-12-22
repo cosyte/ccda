@@ -61,6 +61,17 @@ describe("a profile name that cannot be printed", () => {
   });
 });
 
+describe("a profile name made only of spaces", () => {
+  it("is refused with a message that shows the name", () => {
+    const error = refusal({ name: "  " });
+    expect(error.message).toBe(
+      "defineCcdaProfile: 'name' is required and must be a non-empty string. Received: \"  \".",
+    );
+    expect(error.code).toBe("CCDA_PROFILE_NAME_REQUIRED");
+    expect(error.profileName).toBe("  ");
+  });
+});
+
 describe("any other option that cannot be printed", () => {
   it.each(UNPRINTABLE)("refuses a tolerated code that is %s", (_label, value, shown) => {
     const error = refusal({ name: "site", tolerate: [{ code: value, rationale: "sample" }] });
