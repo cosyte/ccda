@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.1
+
+### Patch Changes
+
+- 762bb62: `parseCcda` and `parseSecureXml` now always throw `CCDA_NOT_WELL_FORMED_XML` for a tag, attribute or processing instruction name that holds a character from U+F0000 to U+10FFFF, which XML 1.0 allows in no name.
+
+  They already did, except after a malformed tag with an odd number of quotes, such as `<value nullFlavor=UNK" xsi:type="CD"/>`. There such a name was read, and `serializeCcda` wrote XML that `parseCcda` then refused. Text and attribute values keep these characters as before.
+
+- f44677c: `defineCcdaProfile` now throws its own `CcdaProfileDefinitionError` when a profile's `name` is a value that cannot be printed, such as a BigInt or an object that contains itself.
+
+  Before this, writing the refusal's message threw a plain `TypeError`, or whatever the value's own conversion threw, so a caller checking for `CcdaProfileDefinitionError` missed it. The message now shows such a value as its type, for example `[unprintable bigint]`. The same holds for the other options a refusal shows: a tolerated `code`. What is accepted and every other message are unchanged.
+
 ## 0.2.0
 
 ### Minor Changes
