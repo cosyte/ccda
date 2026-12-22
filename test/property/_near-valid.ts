@@ -168,7 +168,13 @@ const CODED = /^(?:code|codeSystem|root|extension|unit|displayName)$/u;
 /** Every fault, by name, with how often it is drawn. */
 const FAULTS = {
   // What is there, how often and in what order.
-  dropSection: [2, onElement((el) => localName(el.name) === "section", () => "")],
+  dropSection: [
+    2,
+    onElement(
+      (el) => localName(el.name) === "section",
+      () => "",
+    ),
+  ],
   repeatSection: [
     2,
     onElement(
@@ -177,8 +183,20 @@ const FAULTS = {
       (source) => source + source,
     ),
   ],
-  dropElement: [3, onElement(() => true, () => "")],
-  repeatElement: [3, onElement(() => true, (source) => source + source)],
+  dropElement: [
+    3,
+    onElement(
+      () => true,
+      () => "",
+    ),
+  ],
+  repeatElement: [
+    3,
+    onElement(
+      () => true,
+      (source) => source + source,
+    ),
+  ],
   emptyElement: [
     2,
     onElement(
@@ -206,7 +224,13 @@ const FAULTS = {
       );
     },
   ],
-  dropAttribute: [3, onAttribute(() => true, () => "")],
+  dropAttribute: [
+    3,
+    onAttribute(
+      () => true,
+      () => "",
+    ),
+  ],
   // Refused, always: XML allows an attribute once. Kept, rarely, so the refusal stays covered.
   repeatAttribute: [
     1,
@@ -571,8 +595,8 @@ const FAULTS = {
             source.slice(0, el.closeStart - el.start),
             source.replace(/>$/u, ""),
             `${source.slice(0, el.closeStart - el.start)}</${el.name.toUpperCase()}>`,
-            source.replace("<", "< "),
-            source.replace("<", "<<"),
+            `< ${source.slice(1)}`,
+            `<${source}`,
           ],
           pick,
         ) as string,
