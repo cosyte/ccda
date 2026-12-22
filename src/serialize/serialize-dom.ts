@@ -63,8 +63,21 @@ function keepCarriageReturns(node: Node): Node | string {
  * @internal
  */
 export function serializeDocument(doc: Document): string {
-  const xml = serializeNodes(doc);
-  return xml.startsWith("<?xml") ? xml : `${XML_DECLARATION}\n${xml}`;
+  return withDeclaration(serializeNodes(doc));
+}
+
+/**
+ * Written XML with {@link XML_DECLARATION} before it, unless it starts with a declaration of its
+ * own. Every writer adds the declaration here.
+ *
+ * A declaration is `<?xml` and white space (XML 1.0, productions [23] and [3]). The white space
+ * matters: `<?xml-stylesheet ...?>` is a processing instruction, and a document that started with
+ * one was written with no declaration when `<?xml` alone was looked for.
+ *
+ * @internal
+ */
+export function withDeclaration(xml: string): string {
+  return /^<\?xml[ \t\r\n]/u.test(xml) ? xml : `${XML_DECLARATION}\n${xml}`;
 }
 
 /**

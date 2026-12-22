@@ -4,6 +4,7 @@ import {
   parseCcda,
   serializeCcda,
   buildCcda as buildDocument,
+  editCcda,
   CcdaDocument,
   type CcdaWarning,
 } from "../src/index.js";
@@ -82,6 +83,52 @@ describe("serializeCcda, declaration handling", () => {
     const dom = parseSecureXml(buildCcda({ xmlDecl: false }), limits, () => {});
     const xml = serializeDocument(dom);
     expect(xml.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n')).toBe(true);
+  });
+
+  const ADDED = '<?xml version="1.0" encoding="UTF-8"?>\n';
+  const STYLESHEET = '<?xml-stylesheet type="text/xsl" href="CDA.xsl"?>\n';
+  const ROOT = '<ClinicalDocument xmlns="urn:hl7-org:v3"><title>z</title></ClinicalDocument>';
+
+  it("adds it to an edited document that starts with a stylesheet instruction", () => {
+    const built = buildDocument({ patient: { given: ["Jane"], family: "Doe" } }).toString();
+    const source = built.replace(/^<\?xml [^>]*\?>\n/u, STYLESHEET);
+    const edited = editCcda(parseCcda(source), {
+      sections: [{ kind: "medications", mode: "upsert", content: [] }],
+      revision: false,
+    }).toString();
+    expect(edited.startsWith(ADDED + STYLESHEET)).toBe(true);
+  });
+
+  // The three ways a parsed document's XML is written, each reached by one root.
+  describe.each([
+    ["returned as it stands", ROOT, ROOT],
+    ["written from the compact tree", ROOT.replace(/"/gu, "'"), ROOT],
+    [
+      "written from the @xmldom/xmldom tree",
+      ROOT.replace("<title>", '<br xmlns="http://www.w3.org/1999/xhtml"/><title>'),
+      ROOT.replace("<title>", '<br xmlns="http://www.w3.org/1999/xhtml"/><title>'),
+    ],
+  ])("%s", (_how, root, written) => {
+    it.each([
+      ["a stylesheet instruction", STYLESHEET],
+      ["another instruction whose name starts with xml", "<?xmlish x?>"],
+      ["an instruction", "<?synthetic x?>\n"],
+      ["a comment", "<!-- z -->\n"],
+      ["a comment that holds a declaration", '<!--<?xml version="1.0"?>-->\n'],
+      ["white space and a comment", "\n <!-- z -->"],
+    ])("adds a declaration to a document that starts with %s", (_label, prolog) => {
+      const once = serializeCcda(parseCcda(prolog + root));
+      expect(once).toBe(ADDED + prolog + written);
+      expect(serializeCcda(parseCcda(once))).toBe(once);
+      // A byte order mark before it changes nothing: the parser removes it.
+      expect(serializeCcda(parseCcda(`\ufeff${prolog}${root}`))).toBe(once);
+    });
+
+    it("keeps the declaration a document has, before a stylesheet instruction too", () => {
+      const source = `<?xml version="1.0"?>\n${STYLESHEET}`;
+      expect(serializeCcda(parseCcda(source + root))).toBe(source + written);
+      expect(serializeCcda(parseCcda(`\ufeff${source}${root}`))).toBe(source + written);
+    });
   });
 });
 
